@@ -5530,10 +5530,10 @@ impl Window {
         self.invalidator.debug_assert_paint();
 
         let scale_factor = self.scale_factor();
-        let content_mask = self.content_mask();
+        let content_mask = self.snapped_content_mask();
         let opacity = self.element_opacity();
         let color: Background = color.into();
-        self.rendered_frame.insert_primitive(PaintedPath::new(
+        self.rendered_frame.insert_primitive(PaintedPath::scaled(
             path,
             scale_factor,
             content_mask,
@@ -12413,6 +12413,33 @@ mod tests {
                 assert_eq!(snapped.right().0, (30.375 * scale).ceil());
                 assert_eq!(snapped.bottom().0, (40.375 * scale).ceil());
             });
+        });
+    }
+
+    #[gpui::test]
+    fn test_paths_and_quads_share_a_fractional_content_mask(cx: &mut TestAppContext) {
+        test_paint_at_scales(cx, |window| {
+            let square = Bounds::new(point(px(20.), px(20.)), size(px(40.), px(40.)));
+            let mask = Bounds::new(point(px(30.3), px(30.3)), size(px(10.1), px(10.1)));
+            window.with_content_mask(Some(ContentMask { bounds: mask }), |window| {
+                let mut path = crate::PathBuilder::fill();
+                path.add_polygon(
+                    &[
+                        square.origin,
+                        square.top_right(),
+                        square.bottom_right(),
+                        square.bottom_left(),
+                    ],
+                    true,
+                );
+                window.paint_quad(crate::fill(square, crate::red()));
+                window.paint_path(path.build().unwrap(), crate::red());
+            });
+            let scene = window.flatten_painted_scene();
+            assert_eq!(
+                scene.paths.last().unwrap().content_mask(),
+                &scene.quads.last().unwrap().content_mask,
+            );
         });
     }
 
