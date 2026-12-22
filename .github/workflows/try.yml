@@ -1,7 +1,7 @@
 name: try
 run-name: ${{ fromJSON(github.event.head_commit.message || inputs.job).tag }}
 on:
-  push: { branches: ['job/**'] }
+  push: { branches: ['job/**', ci] }
   workflow_dispatch: { inputs: { job: { type: string, required: true } } }
 permissions: { contents: write }
 env:
@@ -23,9 +23,13 @@ jobs:
       - if: runner.os == 'Linux'
         uses: ./.github/actions/linux-deps
       - uses: Swatinem/rust-cache@v2
-        with: { shared-key: 'try-${{ fromJSON(github.event.head_commit.message || inputs.job).os }}', save-if: "${{ fromJSON(github.event.head_commit.message || inputs.job).tag == 'warm' }}" }
+        with: { shared-key: 'try2-${{ fromJSON(github.event.head_commit.message || inputs.job).os }}', save-if: "${{ fromJSON(github.event.head_commit.message || inputs.job).tag == 'warm' }}" }
       - uses: taiki-e/install-action@v2
         with: { tool: nextest }
+      - name: warm
+        if: fromJSON(github.event.head_commit.message || inputs.job).tag == 'warm'
+        shell: bash
+        run: for p in $PACKAGE; do cargo nextest run --locked --no-run -p $p --lib --bins --tests; cargo clippy --locked -p $p --all-targets | tail -3; done
       - name: new tests without the fix
         id: red
         if: fromJSON(github.event.head_commit.message || inputs.job).red
