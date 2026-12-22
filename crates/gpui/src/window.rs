@@ -5509,10 +5509,10 @@ impl Window {
         self.invalidator.debug_assert_paint();
 
         let scale_factor = self.scale_factor();
-        let content_mask = self.content_mask();
+        let content_mask = self.snapped_content_mask();
         let opacity = self.element_opacity();
         let color: Background = color.into();
-        self.rendered_frame.insert_primitive(PaintedPath::new(
+        self.rendered_frame.insert_primitive(PaintedPath::scaled(
             path,
             scale_factor,
             content_mask,

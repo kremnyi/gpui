@@ -1892,7 +1892,16 @@ impl PaintedPath {
         content_mask: ContentMask<Pixels>,
         color: Background,
     ) -> Self {
-        let content_mask = content_mask.scale(scale_factor);
+        Self::scaled(path, scale_factor, content_mask.scale(scale_factor), color)
+    }
+
+    /// Like [`Self::new`], with a `content_mask` already in device pixels.
+    pub(crate) fn scaled(
+        path: Path,
+        scale_factor: f32,
+        content_mask: ContentMask<ScaledPixels>,
+        color: Background,
+    ) -> Self {
         let mut tiles = path.bin(scale_factor);
         tiles.retain_visible(content_mask.bounds);
         let paint = PathPaint {
