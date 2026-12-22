@@ -290,8 +290,8 @@ impl Element for Anchored {
             desired.origin.y = limits.origin.y + edges.top;
         }
 
-        let offset = desired.origin - bounds.origin;
-        let offset = point(offset.x.round(), offset.y.round());
+        // Snapped to device pixels, not logical ones, to stay on the anchor at fractional scales.
+        let offset = window.pixel_snap_point(desired.origin - bounds.origin);
 
         window.with_element_offset(offset, |window| {
             for child in &mut self.children {
@@ -770,7 +770,8 @@ mod tests {
                 100.75,
                 50.,
                 Anchor::TopLeft,
-                point(px(148.), px(125.)),
+                // The window has two device pixels per logical one.
+                point(px(148.), px(124.5)),
             ),
         ] {
             window
