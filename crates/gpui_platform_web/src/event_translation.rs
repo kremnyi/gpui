@@ -1,6 +1,5 @@
 use gpui::{Modifiers, TouchId};
 use gpui_util::collections::FxHashMap;
-use unicode_segmentation::UnicodeSegmentation;
 
 #[derive(Default)]
 pub(crate) struct TouchIds {
@@ -29,15 +28,23 @@ impl TouchIds {
 /// `keyCode` of a key press that an input method is handling.
 const INPUT_METHOD_KEY_CODE: u32 = 229;
 
+/// Whether an input method has taken a key press, so that GPUI must not act on it too.
+///
+/// `isComposing` cannot tell: it is still false for the key that starts a composition, and
+/// Safari clears it before the key that commits one.
+pub(crate) fn input_method_handles_key(key_code: u32) -> bool {
+    key_code == INPUT_METHOD_KEY_CODE
+}
+
 /// The text that a key with this DOM `key` value types. Named keys such as `Enter` are
 /// longer than one character. A non-ASCII character that an input method is composing
 /// with is left to the composition events.
 pub(crate) fn key_char_from_dom_key(key: &str, key_code: u32) -> Option<String> {
-    if key.is_ascii() {
-        return (key.len() == 1).then(|| key.to_string());
-    }
-    (key_code != INPUT_METHOD_KEY_CODE && key.graphemes(true).next() == Some(key))
-        .then(|| key.to_string())
+    let mut characters = key.chars();
+    let character = characters.next()?;
+    let types_text =
+        characters.next().is_none() && (character.is_ascii() || key_code != INPUT_METHOD_KEY_CODE);
+    types_text.then(|| key.to_string())
 }
 
 /// Drops Shift from symbol keystrokes, as GPUI's Linux platform does.
@@ -56,18 +63,7 @@ pub(crate) fn keystroke_modifiers(key: &str, mut modifiers: Modifiers) -> Modifi
 pub(crate) fn is_modifier_only_key(key: &str) -> bool {
     matches!(
         key,
-        "control"
-            | "alt"
-            | "altgraph"
-            | "fn"
-            | "fnlock"
-            | "numlock"
-            | "scrolllock"
-            | "shift"
-            | "platform"
-            | "capslock"
-            | "compose"
-            | "process"
+        "control" | "alt" | "altgraph" | "shift" | "platform" | "capslock" | "compose" | "process"
     )
 }
 
@@ -111,11 +107,12 @@ mod tests {
     }
 
     #[test]
-    fn combining_keys_preserve_the_whole_character() {
-        let key = "ḍ̇";
-        assert_eq!(key_char_from_dom_key(key, 68).as_deref(), Some(key));
-        assert_eq!(key_char_from_dom_key(key, 229), None);
-        assert_eq!(key_char_from_dom_key("Dead", 0), None);
+    fn keys_of_an_input_method_are_left_to_it() {
+        // macOS browsers name the key, such as `n` or `Enter`, but report this code.
+        assert!(input_method_handles_key(229));
+        for key_code in [8, 13, 27, 78] {
+            assert!(!input_method_handles_key(key_code), "{key_code}");
+        }
     }
 
     #[test]
@@ -135,17 +132,7 @@ mod tests {
     #[test]
     fn modifier_keys_are_not_keystrokes() {
         // DOM key names, lowercased as `dom_key_to_gpui_key` does.
-        for key in [
-            "Control",
-            "Alt",
-            "Shift",
-            "CapsLock",
-            "AltGraph",
-            "Fn",
-            "FnLock",
-            "NumLock",
-            "ScrollLock",
-        ] {
+        for key in ["Control", "Alt", "Shift", "CapsLock", "AltGraph"] {
             assert!(is_modifier_only_key(&key.to_lowercase()), "{key}");
         }
         for key in ["a", "enter", "@"] {

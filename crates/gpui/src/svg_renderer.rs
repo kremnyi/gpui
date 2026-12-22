@@ -378,7 +378,7 @@ impl ParsedSvg {
 }
 
 fn rasterize_image(tree: &usvg::Tree, size: SvgSize) -> Result<RenderImage, usvg::Error> {
-    let (size, mut image_scale_factor) = match size {
+    let (size, image_scale_factor) = match size {
         SvgSize::Size(size) => (SvgSize::Size(size), 1.0),
         SvgSize::ExactSize(size) => (SvgSize::ExactSize(size), 1.0),
         SvgSize::ScaleFactor(scale_factor) => (
@@ -386,13 +386,6 @@ fn rasterize_image(tree: &usvg::Tree, size: SvgSize) -> Result<RenderImage, usvg
             SMOOTH_SVG_SCALE_FACTOR,
         ),
     };
-    // A capped raster covers the same logical size with fewer pixels.
-    if let SvgSize::ScaleFactor(scale_factor) = size {
-        let longest_side = tree.size().width().max(tree.size().height()) * scale_factor;
-        if longest_side > MAX_SIZE.0 as f32 {
-            image_scale_factor *= MAX_SIZE.0 as f32 / longest_side;
-        }
-    }
     let pixmap = rasterize_tree(tree, size, MAX_SIZE)?;
     let (width, height) = (pixmap.width(), pixmap.height());
     let mut rgba = pixmap.take();
@@ -468,8 +461,7 @@ fn rasterize_tree(
             let width = i32::from(size.width);
             let height =
                 f64::from(width) * f64::from(svg_size.height()) / f64::from(svg_size.width());
-            // A subpixel height still needs one raster row for the full SVG.
-            (width as f32, height.max(1.0) as f32)
+            (width as f32, height as f32)
         }
         SvgSize::ExactSize(size) => (i32::from(size.width) as f32, i32::from(size.height) as f32),
         SvgSize::ScaleFactor(scale) => (svg_size.width() * scale, svg_size.height() * scale),
@@ -705,17 +697,6 @@ mod tests {
     }
 
     #[test]
-    fn capped_svg_image_keeps_its_layout_size() -> Result<()> {
-        let image = test_renderer().render_single_frame(
-            br#"<svg xmlns="http://www.w3.org/2000/svg" width="10000" height="100"></svg>"#,
-            1.0,
-        )?;
-
-        assert_eq!(image.render_size(0).width, crate::px(10_000.));
-        Ok(())
-    }
-
-    #[test]
     fn renders_parsed_svg_at_requested_size() -> Result<()> {
         let renderer = test_renderer();
         let svg = renderer.parse_svg(
@@ -833,45 +814,6 @@ mod tests {
         )?;
 
         assert_eq!(image.size(0), Size::new(DevicePixels(24), DevicePixels(12)));
-        Ok(())
-    }
-
-    #[test]
-    fn subpixel_svg_mask_covers_one_row() -> Result<()> {
-        let svg = test_renderer().parse_svg(
-            br#"<svg xmlns="http://www.w3.org/2000/svg" width="64" height="1">
-                <rect x="32" width="32" height="1"/>
-            </svg>"#,
-        )?;
-        let requested = size(DevicePixels(16), DevicePixels(16));
-        for limit in [MAX_SIZE, DevicePixels(8)] {
-            let mask = svg.render_alpha_mask(requested, limit)?;
-            let width = requested.width.min(limit);
-            assert_eq!(mask.size, size(width, DevicePixels(1)));
-            assert_eq!(mask.intrinsic_size, size(64., 1.));
-            assert_eq!(mask.bytes.len(), width.0 as usize);
-            let half = width.0 as usize / 2;
-            assert!(mask.bytes[..half].iter().all(|&alpha| alpha == 0));
-            assert!(mask.bytes[half..].iter().all(|&alpha| alpha == 255));
-        }
-        Ok(())
-    }
-
-    #[test]
-    fn width_constrained_svg_keeps_a_subpixel_height() -> Result<()> {
-        let renderer = test_renderer();
-        let svg = renderer
-            .parse_svg(br#"<svg xmlns="http://www.w3.org/2000/svg" width="64" height="1"/>"#)?;
-        let invalid = size(DevicePixels(0), DevicePixels(16));
-        assert!(matches!(
-            renderer.render_parsed(&svg, SvgSize::Size(invalid)),
-            Err(usvg::Error::InvalidSize)
-        ));
-        assert!(svg.render_alpha_mask(invalid, MAX_SIZE).is_err());
-
-        let requested = size(DevicePixels(16), DevicePixels(16));
-        let image = renderer.render_parsed(&svg, SvgSize::Size(requested))?;
-        assert_eq!(image.size(0), size(DevicePixels(16), DevicePixels(1)));
         Ok(())
     }
 

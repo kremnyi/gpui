@@ -159,25 +159,6 @@ fn test_send_local_executor_retains_scheduler() {
 }
 
 #[test]
-fn waking_a_local_task_after_its_scheduler_is_gone_from_another_thread() {
-    let scheduler = Arc::new(TestScheduler::new(TestSchedulerConfig::default()));
-    let (sender, receiver) = oneshot::channel::<()>();
-    scheduler
-        .foreground()
-        .spawn(async move {
-            receiver.await.ok();
-        })
-        .detach();
-    scheduler.run();
-    drop(scheduler);
-
-    std::thread::spawn(move || sender.send(()))
-        .join()
-        .expect("waking the task must not panic")
-        .expect("the task should still be waiting");
-}
-
-#[test]
 fn test_background_executor_spawn() {
     TestScheduler::once(async |scheduler| {
         let task = scheduler.background().spawn(async move { 42 });
@@ -220,45 +201,12 @@ fn test_dedicated_executor_spawn() {
 }
 
 #[test]
-fn dedicated_task_wakes_after_background_task_resumes() {
-    let scheduler = Arc::new(TestScheduler::new(TestSchedulerConfig::default()));
-    let background = scheduler.background();
-    let dedicated = DedicatedExecutor::new(&background);
-    let (sender, receiver) = oneshot::channel();
-    let task = dedicated.spawn(background.spawn_with_priority(Priority::High, receiver));
-
-    scheduler.run();
-    assert!(!task.is_ready());
-    sender.send(42).unwrap();
-    scheduler.run();
-    assert_eq!(task.now_or_never(), Some(Ok(42)));
-}
-
-#[test]
 fn test_dropping_dedicated_executor_cancels_queued_tasks() {
     TestScheduler::once(async |scheduler| {
         let dedicated = DedicatedExecutor::new(&scheduler.background());
         let task = dedicated.spawn(async move { 42 });
         drop(dedicated);
         assert_eq!(task.fallible().await, None);
-    });
-}
-
-#[test]
-fn dropping_dedicated_executor_from_its_session_cancels_queued_tasks() {
-    TestScheduler::once(async |scheduler| {
-        let dedicated = Arc::new(parking_lot::Mutex::new(Some(DedicatedExecutor::new(
-            &scheduler.background(),
-        ))));
-        let (dropping, queued) = {
-            let guard = dedicated.lock();
-            let executor = guard.as_ref().expect("executor was just created");
-            let owner = dedicated.clone();
-            let dropping = executor.spawn(async move { drop(owner.lock().take()) });
-            (dropping, executor.spawn(async { 42 }))
-        };
-        dropping.await;
-        assert_eq!(queued.fallible().await, None);
     });
 }
 
@@ -550,21 +498,6 @@ fn test_block() {
     // Block on receiving the value
     let result = scheduler.foreground().block_on(async { rx.await.unwrap() });
     assert_eq!(result, 42);
-}
-
-#[cfg(not(target_family = "wasm"))]
-#[test]
-fn block_on_releases_the_session_after_a_panic() {
-    let scheduler = Arc::new(TestScheduler::new(TestSchedulerConfig::default()));
-    let foreground = scheduler.foreground();
-    let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        foreground.block_on(async { panic!("failed while polling") });
-    }));
-    assert!(result.is_err());
-
-    let task = foreground.spawn(async { 42 });
-    scheduler.run();
-    assert_eq!(task.now_or_never(), Some(42));
 }
 
 #[test]

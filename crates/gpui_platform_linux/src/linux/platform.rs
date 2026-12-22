@@ -1385,26 +1385,6 @@ pub(super) fn log_cursor_icon_warning(message: impl std::fmt::Display) {
 #[cfg(any(feature = "wayland", feature = "x11"))]
 fn guess_ascii(keycode: Keycode, shift: bool) -> Option<char> {
     let c = match (keycode.raw(), shift) {
-        (10, false) => '1',
-        (10, true) => '!',
-        (11, false) => '2',
-        (11, true) => '@',
-        (12, false) => '3',
-        (12, true) => '#',
-        (13, false) => '4',
-        (13, true) => '$',
-        (14, false) => '5',
-        (14, true) => '%',
-        (15, false) => '6',
-        (15, true) => '^',
-        (16, false) => '7',
-        (16, true) => '&',
-        (17, false) => '8',
-        (17, true) => '*',
-        (18, false) => '9',
-        (18, true) => '(',
-        (19, false) => '0',
-        (19, true) => ')',
         (24, _) => 'q',
         (25, _) => 'w',
         (26, _) => 'e',
@@ -1542,13 +1522,6 @@ pub(super) fn keystroke_from_xkb(
             let name = xkb::keysym_get_name(key_sym).to_lowercase();
             if key_sym.is_keypad_key() {
                 name.replace("kp_", "")
-            // The number row can hold other digits or letters. If a second layout has ASCII
-            // digits there, ctrl-0..9 emit the control codes of those, like ctrl-[.
-            } else if (10..=19).contains(&keycode.raw())
-                && key_sym.raw() > 0x7f
-                && let Some(key_en) = guess_ascii(keycode, modifiers.shift)
-            {
-                String::from(key_en)
             } else if let Some(key) = key_utf8.chars().next()
                 && key_utf8.len() == 1
                 && key.is_ascii()
@@ -1970,44 +1943,6 @@ mod tests {
                 assert_eq!(keystroke.key, *expected, "{layout} {key_name}");
                 assert_eq!(keystroke.key_char.as_deref(), Some(*expected));
             }
-        }
-    }
-
-    #[cfg(any(feature = "wayland", feature = "x11"))]
-    #[test]
-    fn number_row_shortcuts_use_ascii_digits_on_every_layout() {
-        let context = xkb::Context::new(xkb::CONTEXT_NO_FLAGS);
-        for (layouts, active, first) in [
-            ("us,ir", 1, "1"),
-            ("ir", 0, "1"),
-            ("in", 0, "1"),
-            ("bd", 0, "1"),
-            ("cz", 0, "+"),
-        ] {
-            let keymap = xkb::Keymap::new_from_names(
-                &context,
-                "",
-                "pc105",
-                layouts,
-                "",
-                None,
-                xkb::COMPILE_NO_FLAGS,
-            )
-            .expect("test keymap should compile");
-            let mut state = State::new(&keymap);
-            let control = 1 << keymap.mod_get_index(xkb::MOD_NAME_CTRL);
-            state.update_mask(control, 0, 0, 0, 0, active);
-
-            let keys: Vec<_> = (1..=10)
-                .map(|position| {
-                    let keycode = keymap
-                        .key_by_name(&format!("AE{position:02}"))
-                        .expect("number row key should exist");
-                    keystroke_from_xkb(&state, modifiers_from_xkb(&state), keycode).key
-                })
-                .collect();
-            let expected = [first, "2", "3", "4", "5", "6", "7", "8", "9", "0"];
-            assert_eq!(keys, expected, "{layouts}");
         }
     }
 

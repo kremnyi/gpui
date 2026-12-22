@@ -6,7 +6,7 @@ use std::{
     collections::VecDeque,
     ffi::OsString,
     marker::PhantomData,
-    mem::DropGuard,
+    mem::{self, DropGuard},
     ops::{Deref, DerefMut},
     path::{Path, PathBuf},
     rc::{Rc, Weak},
@@ -3350,13 +3350,18 @@ impl App {
 
     /// Tell GPUI that an entity has changed and observers of it should be notified.
     pub fn notify(&mut self, entity_id: EntityId) {
-        // An asset may finish loading after its view is gone. Snapshot the
-        // windows still showing the entity without recreating its entry.
-        let live_invalidators: SmallVec<[WindowInvalidator; 2]> = self
-            .window_invalidators_by_entity
-            .get(&entity_id)
-            .into_iter()
-            .flatten()
+        let window_invalidators = mem::take(
+            self.window_invalidators_by_entity
+                .entry(entity_id)
+                .or_default(),
+        );
+
+        // `window_invalidators_by_entity` is monotonic, so an entry alone
+        // doesn't mean the window is currently rendering the entity. Filter
+        // through `tracked_entities` to keep invalidation tight to windows
+        // that actually display this entity right now.
+        let live_invalidators: SmallVec<[WindowInvalidator; 2]> = window_invalidators
+            .iter()
             .filter(|(window_id, _)| {
                 self.tracked_entities
                     .get(window_id)
@@ -3375,6 +3380,9 @@ impl App {
                 invalidator.invalidate_view(entity_id, self);
             }
         }
+
+        self.window_invalidators_by_entity
+            .insert(entity_id, window_invalidators);
     }
 
     /// Returns the name for this [`App`].
@@ -3950,41 +3958,6 @@ mod test {
         let entity = closed.insert_entity(reservation, |_| Created);
         assert_eq!(observed.get(), 2);
         assert!(cx.with_window(entity.entity_id(), |_, _| ()).is_none());
-    }
-
-    #[gpui::test]
-    fn late_asset_notification_does_not_restore_a_released_view(cx: &mut TestAppContext) {
-        let closing = cx.add_window(|_, _| Empty);
-        let remaining = cx.add_window(|_, _| Empty);
-        let closing_id = closing.root(cx).expect("window is open").entity_id();
-        let live_view = remaining.root(cx).expect("window is open");
-        let notifications = Rc::new(Cell::new(0));
-        let _observer = cx.update(|cx| {
-            let notifications = notifications.clone();
-            cx.observe(&live_view, move |_, _| {
-                notifications.set(notifications.get() + 1)
-            })
-        });
-
-        let (sender, receiver) = futures::channel::oneshot::channel();
-        let load = cx.update(|cx| {
-            crate::asset_cache::CachedLoad::new(
-                async move { receiver.await.expect("asset load completes") },
-                cx,
-            )
-        });
-        assert_eq!(load.use_by(closing_id), None);
-        assert_eq!(load.use_by(live_view.entity_id()), None);
-        closing
-            .update(cx, |_, window, _| window.remove_window())
-            .expect("window is open");
-        assert!(!cx.read(|cx| cx.window_invalidators_by_entity.contains_key(&closing_id)));
-
-        sender.send(42).expect("load is pending");
-        cx.run_until_parked();
-        assert_eq!(load.get(), Some(42));
-        assert_eq!(notifications.get(), 1);
-        assert!(!cx.read(|cx| cx.window_invalidators_by_entity.contains_key(&closing_id)));
     }
 
     #[gpui::test]

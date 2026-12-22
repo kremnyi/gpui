@@ -471,20 +471,7 @@ impl PlatformTextSystem for CosmicTextSystem {
     }
 
     fn layout_line(&self, text: &str, font_size: Pixels, runs: &[FontRun]) -> LineLayout {
-        let mut state = self.0.write();
-        let layout = state.layout_line(text, font_size, runs);
-        if let Some(sink) = state.missing_glyph_sink.clone() {
-            let indices = layout
-                .runs
-                .iter()
-                .flat_map(|run| &run.glyphs)
-                .filter(|glyph| glyph.id == GlyphId(0))
-                .map(|glyph| glyph.index);
-            let missing = state.missing_glyphs(text, runs, indices);
-            drop(state);
-            sink.report(missing);
-        }
-        layout
+        self.0.write().layout_line(text, font_size, runs)
     }
 
     fn recommended_rendering_mode(
@@ -1207,9 +1194,6 @@ impl CosmicTextSystemState {
         let mut max_descent = 0.0f32;
         let mut prev_font_id = None;
         for run in font_runs {
-            if run.len == 0 && !text.is_empty() {
-                continue;
-            }
             let run_end = offs + run.len;
 
             if prev_font_id != Some(run.font_id) {
@@ -1335,6 +1319,18 @@ impl CosmicTextSystemState {
             }
         }
 
+        let missing_glyphs = self.missing_glyph_sink.as_ref().map(|_| {
+            self.missing_glyphs(
+                text,
+                font_runs,
+                layout
+                    .glyphs
+                    .iter()
+                    .filter(|glyph| glyph.glyph_id == 0)
+                    .map(|glyph| glyph.start),
+            )
+        });
+
         let mut runs: Vec<ShapedRun> = Vec::new();
         for glyph in &layout.glyphs {
             let mut font_id = span_font_id(glyph.metadata);
@@ -1379,6 +1375,10 @@ impl CosmicTextSystemState {
                     glyphs: gpui::ShapedGlyphs::from_vec(vec![shaped_glyph]),
                 });
             }
+        }
+
+        if let Some((sink, missing_glyphs)) = self.missing_glyph_sink.as_ref().zip(missing_glyphs) {
+            sink.report(missing_glyphs);
         }
 
         let (ascent, descent) = if max_ascent > 0.0 || max_descent > 0.0 {
@@ -2318,30 +2318,6 @@ mod tests {
     }
 
     #[test]
-    fn missing_glyph_sink_can_read_font_state() -> Result<()> {
-        struct Sink(
-            std::sync::Weak<CosmicTextSystem>,
-            mpsc::Sender<MissingGlyph>,
-        );
-
-        impl MissingGlyphSink for Sink {
-            fn report(&self, glyphs: Vec<MissingGlyph>) {
-                assert!(self.0.upgrade().unwrap().0.try_read().is_some());
-                for glyph in glyphs {
-                    self.1.send(glyph).unwrap();
-                }
-            }
-        }
-
-        let system = Arc::new(text_system()?);
-        let (sender, receiver) = mpsc::channel();
-        system.set_missing_glyph_sink(Some(Arc::new(Sink(Arc::downgrade(&system), sender))));
-        layout_text(&system, "\u{05d0}")?;
-        assert_eq!(receiver.try_recv()?.grapheme(), "\u{05d0}");
-        Ok(())
-    }
-
-    #[test]
     fn rtl_layout_preserves_glyph_order_within_a_cluster() -> Result<()> {
         let text_system = text_system()?;
         text_system.add_fonts(vec![
@@ -2600,29 +2576,6 @@ mod tests {
             assert!(layout.width > Pixels::ZERO, "{text:?}");
         }
 
-        Ok(())
-    }
-
-    #[test]
-    fn empty_font_runs_leave_nonempty_line_metrics_unchanged() -> Result<()> {
-        let system = CosmicTextSystem::new_without_system_fonts("Lilex");
-        system.add_fonts(vec![
-            Cow::Borrowed(LILEX),
-            Cow::Borrowed(include_bytes!("../../gpui/test_fonts/GpuiTestColor.ttf")),
-        ])?;
-        let letter = FontRun {
-            len: 1,
-            font_id: system.font_id(&gpui::font("GpuiTestColor"))?,
-        };
-        let empty = FontRun {
-            len: 0,
-            font_id: system.font_id(&gpui::font("Lilex"))?,
-        };
-        let metrics = |runs: &[FontRun]| {
-            let layout = system.layout_line("A", gpui::px(20.), runs);
-            (layout.ascent, layout.descent)
-        };
-        assert_eq!(metrics(&[empty, letter]), metrics(&[letter]));
         Ok(())
     }
 

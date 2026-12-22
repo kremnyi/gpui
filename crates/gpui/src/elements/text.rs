@@ -610,83 +610,8 @@ struct TextLayoutInner {
     line_height: Pixels,
     wrap_width: Option<Pixels>,
     truncate_width: Option<Pixels>,
-    elisions: SmallVec<[TextElision; 1]>,
     size: Option<Size<Pixels>>,
     placement: Option<TextPlacement>,
-}
-
-/// Text replaced by an affix at the start or in the middle, which moves the text after it.
-#[derive(Clone)]
-struct TextElision {
-    /// Where the affix is in the laid out text.
-    affix: Range<usize>,
-    /// The source index the affix stands for, on the same side of the cut as its style.
-    affix_source_index: usize,
-    /// Where the text after the affix starts in the source.
-    resume_index: usize,
-}
-
-impl TextElision {
-    /// Finds the affix for which `shown` is `source` with a single part replaced.
-    fn find(source: &str, shown: &str, affix: &str, truncate_from: TruncateFrom) -> Option<Self> {
-        // Unlike `match_indices`, this also finds an affix that overlaps the text before
-        // it, as in "a." + "..." + "b".
-        let mut starts = (0..=shown.len()).filter(|&start| {
-            shown
-                .get(start..)
-                .is_some_and(|rest| rest.starts_with(affix))
-        });
-        starts.find_map(|start| {
-            let affix = start..start + affix.len();
-            let resume_index = source.len().checked_sub(shown.len() - affix.end)?;
-            (start <= resume_index
-                && source.starts_with(&shown[..start])
-                && source.ends_with(&shown[affix.end..]))
-            .then(|| Self {
-                affix,
-                affix_source_index: match truncate_from {
-                    TruncateFrom::Start => {
-                        source.floor_char_boundary(resume_index.saturating_sub(1))
-                    }
-                    TruncateFrom::End | TruncateFrom::Middle => start,
-                },
-                resume_index,
-            })
-        })
-    }
-
-    /// Finds the affixes in text that was truncated as a whole or in each hard line.
-    fn find_all(
-        source: &str,
-        shown: &str,
-        affix: &str,
-        truncate_from: TruncateFrom,
-    ) -> SmallVec<[Self; 1]> {
-        if let Some(elision) = Self::find(source, shown, affix, truncate_from) {
-            return SmallVec::from_buf([elision]);
-        }
-        let mut elisions = SmallVec::new();
-        let (mut source_start, mut shown_start) = (0, 0);
-        for (source, shown) in source.split('\n').zip(shown.split('\n')) {
-            if source != shown
-                && let Some(elision) = Self::find(source, shown, affix, truncate_from)
-            {
-                let Self {
-                    affix,
-                    affix_source_index,
-                    resume_index,
-                } = elision;
-                elisions.push(Self {
-                    affix: shown_start + affix.start..shown_start + affix.end,
-                    affix_source_index: source_start + affix_source_index,
-                    resume_index: source_start + resume_index,
-                });
-            }
-            source_start += source.len() + 1;
-            shown_start += shown.len() + 1;
-        }
-        elisions
-    }
 }
 
 #[derive(Clone, Copy)]
@@ -758,7 +683,7 @@ impl TextMeasure {
         cx: &mut App,
     ) -> LeafMeasurement {
         let Self {
-            text: source,
+            text,
             runs,
             text_style,
             font_size,
@@ -766,7 +691,6 @@ impl TextMeasure {
             element_state,
             ..
         } = self;
-        let text = source;
         let font_size = *font_size;
         let line_height = *line_height;
         let available_width = match available_space.width {
@@ -796,11 +720,7 @@ impl TextMeasure {
         let (truncate_width, truncation_affix, truncate_from) =
             if let Some(text_overflow) = text_style.text_overflow.clone() {
                 let width = match (known_dimensions.width, text_style.line_clamp, hard_line_end) {
-                    // The clamp hides hard lines, so start and middle truncation cut the
-                    // text as a whole, within the combined width of the visible rows.
-                    (None, Some(rows), None) if text.split('\n').nth(rows).is_some() => {
-                        available_width.map(|width| width * rows)
-                    }
+                    (None, Some(rows), None) => available_width.map(|width| width * rows),
                     _ => width,
                 };
 
@@ -828,31 +748,13 @@ impl TextMeasure {
             (SharedString::default(), Cow::Borrowed(&[][..]))
         } else if let Some(hard_line_end) = hard_line_end {
             let mut line_wrapper = cx.text_system().line_wrapper(text_style.font(), font_size);
-            // As with wrapped text, blank lines past the clamp are dropped without an
-            // affix, unless the last visible row overflows.
-            let fitting = text[hard_line_end..]
-                .trim()
-                .is_empty()
-                .then(|| line_wrapper.truncate_at_hard_break(text, hard_line_end, None, "", runs))
-                .filter(|(visible, runs)| {
-                    truncate_width.is_none_or(|truncate_width| {
-                        window
-                            .text_system()
-                            .shape_text(visible.clone(), font_size, runs, None, None)
-                            .log_err()
-                            .and_then(|lines| lines.last().map(|line| line.width()))
-                            .is_some_and(|width| width <= truncate_width)
-                    })
-                });
-            let (text, runs) = fitting.unwrap_or_else(|| {
-                line_wrapper.truncate_at_hard_break(
-                    text,
-                    hard_line_end,
-                    truncate_width,
-                    &truncation_affix,
-                    runs,
-                )
-            });
+            let (text, runs) = line_wrapper.truncate_at_hard_break(
+                text,
+                hard_line_end,
+                truncate_width,
+                &truncation_affix,
+                runs,
+            );
             (text, Cow::Owned(runs))
         } else if truncate_width.is_some()
             && let Some(max_lines) = text_style.line_clamp
@@ -892,10 +794,8 @@ impl TextMeasure {
                     &runs,
                     truncate_from,
                 )
-            } else if text.contains('\n')
-                && text_style
-                    .line_clamp
-                    .is_none_or(|max_lines| text.split('\n').nth(max_lines).is_none())
+            } else if text_style.line_clamp.is_none()
+                && text.contains('\n')
                 && let Some(lines) = window
                     .text_system()
                     .shape_text(text.clone(), font_size, &runs, None, None)
@@ -936,13 +836,6 @@ impl TextMeasure {
         } else {
             (text.clone(), Cow::Borrowed(runs.as_slice()))
         };
-        let elisions = match truncate_from {
-            TruncateFrom::Start | TruncateFrom::Middle if text != *source => {
-                TextElision::find_all(source, &text, &truncation_affix, truncate_from)
-            }
-            // Text before the cut keeps its indices.
-            TruncateFrom::Start | TruncateFrom::Middle | TruncateFrom::End => SmallVec::new(),
-        };
         // Text that fails to shape is measured as empty.
         let lines = window
             .text_system()
@@ -972,7 +865,6 @@ impl TextMeasure {
                 line_height,
                 wrap_width,
                 truncate_width,
-                elisions,
                 size: Some(size),
                 placement: None,
             });
@@ -1006,7 +898,6 @@ impl TextLayoutInner {
             line_height: self.line_height,
             wrap_width: self.wrap_width,
             truncate_width: self.truncate_width,
-            elisions: self.elisions.clone(),
             size: self.size,
             placement: None,
         }
@@ -1152,23 +1043,6 @@ impl TextLayout {
         }
 
         Err(line_start_ix.saturating_sub(1))
-    }
-
-    /// Like [`Self::index_for_position`], but returns an index into the text as it was before
-    /// truncation, or `None` if there is no text at the position.
-    fn source_index_for_position(&self, position: Point<Pixels>) -> Option<usize> {
-        let index = self.index_for_position(position).ok()?;
-        let element_state = self.0.borrow();
-        let elision = element_state
-            .as_ref()?
-            .elisions
-            .iter()
-            .rfind(|elision| elision.affix.start <= index);
-        Some(match elision {
-            Some(elision) if index < elision.affix.end => elision.affix_source_index,
-            Some(elision) => elision.resume_index + (index - elision.affix.end),
-            None => index,
-        })
     }
 
     /// Get the pixel position for the given byte index.
@@ -1445,7 +1319,7 @@ impl Element for InteractiveText {
                 let interactive_state = interactive_state.get_or_insert_default();
                 if let Some(click_listener) = self.click_listener.take() {
                     let mouse_position = window.mouse_position();
-                    if let Some(ix) = text_layout.source_index_for_position(mouse_position)
+                    if let Ok(ix) = text_layout.index_for_position(mouse_position)
                         && self
                             .clickable_ranges
                             .iter()
@@ -1462,8 +1336,7 @@ impl Element for InteractiveText {
                             if phase == DispatchPhase::Bubble
                                 && event.button == MouseButton::Left
                                 && hitbox.is_hovered(window)
-                                && let Some(index) =
-                                    text_layout.source_index_for_position(event.position)
+                                && let Ok(index) = text_layout.index_for_position(event.position)
                             {
                                 mouse_down.set(Some(index));
                                 window.refresh();
@@ -1492,8 +1365,8 @@ impl Element for InteractiveText {
                                 DispatchPhase::Bubble => {
                                     if let Some(mouse_down_index) = captured_mouse_down.take()
                                         && hitbox.is_hovered(window)
-                                        && let Some(mouse_up_index) =
-                                            text_layout.source_index_for_position(event.position)
+                                        && let Ok(mouse_up_index) =
+                                            text_layout.index_for_position(event.position)
                                     {
                                         click_listener(
                                             &clickable_ranges,
@@ -1536,7 +1409,7 @@ impl Element for InteractiveText {
                             return;
                         }
                         let updated = if hitbox.is_hovered(window) {
-                            text_layout.source_index_for_position(event.position)
+                            text_layout.index_for_position(event.position).ok()
                         } else {
                             None
                         };
@@ -1568,7 +1441,8 @@ impl Element for InteractiveText {
                         let text_layout = text_layout.clone();
                         move |window: &mut Window, cx: &mut App| {
                             text_layout
-                                .source_index_for_position(window.mouse_position())
+                                .index_for_position(window.mouse_position())
+                                .ok()
                                 .and_then(|position| tooltip_builder(position, window, cx))
                                 .map(|view| (view, tooltip_is_hoverable))
                         }
@@ -1733,9 +1607,6 @@ mod tests {
             ("a\n\nc", 2, 160., "a\n…"),
             ("long first row\nbbbb\nc", 2, 25., "long first row\nb…"),
             ("a\nbbbb\nc", 2, 13., "a\n…"),
-            ("a\n", 1, 160., "a"),
-            ("a\nb\r\n \n", 2, 160., "a\nb"),
-            ("a\nbbbb\n", 2, 25., "a\nb…"),
         ] {
             let text = StyledText::new(text);
             let layout = text.layout().clone();
@@ -1805,39 +1676,6 @@ mod tests {
                 assert!(line.decoration_runs.iter().all(|run| run.color == color));
                 let styled: u32 = line.decoration_runs.iter().map(|run| run.len).sum();
                 assert_eq!(styled as usize, line.text.len());
-            }
-        }
-    }
-
-    #[crate::test]
-    fn text_layout_truncates_nowrap_text_with_line_clamp(cx: &mut crate::TestAppContext) {
-        let window = cx.add_empty_window();
-        let end = TextOverflow::Truncate("…".into());
-        let start = TextOverflow::TruncateStart("…".into());
-        let middle = TextOverflow::TruncateMiddle("…".into());
-        // At 20px a character is 12px wide.
-        for (overflow, clamps, text, expected) in [
-            (&end, 1..4, "abcdefghij", "abc…"),
-            (&start, 1..4, "abcdefghij", "…hij"),
-            (&middle, 1..4, "abcdefghij", "ab…j"),
-            (&end, 3..6, "ab\ncdefghij\nk", "ab\ncde…\nk"),
-            (&start, 3..6, "ab\ncdefghij\nk", "ab\n…hij\nk"),
-            // The clamp hides a hard line.
-            (&start, 2..3, "abcdefghijkl\nmnop\nqrst", "…nop\nqrst"),
-        ] {
-            for max_lines in clamps {
-                let text = StyledText::new(text);
-                let layout = text.layout().clone();
-                window.draw(point(px(0.), px(0.)), size(px(60.), px(100.)), |_, _| {
-                    div()
-                        .w_full()
-                        .text_size(px(20.))
-                        .whitespace_nowrap()
-                        .text_overflow(overflow.clone())
-                        .line_clamp(max_lines)
-                        .child(text)
-                });
-                assert_eq!(layout.text(), expected, "clamp {max_lines}");
             }
         }
     }
@@ -2131,7 +1969,6 @@ mod tests {
             line_height: px(20.),
             wrap_width: Some(px(20.)),
             truncate_width: None,
-            elisions: SmallVec::new(),
             size: None,
             placement: None,
         }));
@@ -2143,7 +1980,6 @@ mod tests {
     struct LinkView {
         source: &'static str,
         ranges: Vec<Range<usize>>,
-        overflow: Option<TextOverflow>,
         layout: TextLayout,
         clicks: Rc<RefCell<Vec<usize>>>,
         hovers: Rc<RefCell<Vec<Option<usize>>>>,
@@ -2155,11 +1991,7 @@ mod tests {
             self.layout = text.layout().clone();
             let clicks = self.clicks.clone();
             let hovers = self.hovers.clone();
-            let container = match self.overflow.clone() {
-                Some(overflow) => div().whitespace_nowrap().text_overflow(overflow),
-                None => div(),
-            };
-            container.child(
+            div().child(
                 InteractiveText::new("links", text)
                     .on_hover(move |index, _, _, _| hovers.borrow_mut().push(index))
                     .on_click(self.ranges.clone(), move |index, _, _| {
@@ -2238,91 +2070,6 @@ mod tests {
         cx.simulate_mouse_down(after.at(middle), MouseButton::Left, Default::default());
         cx.simulate_mouse_up(after.at(end), MouseButton::Left, Default::default());
         assert_eq!(*after.clicks.borrow(), [1, 1]);
-    }
-
-    #[crate::test]
-    fn interactive_text_maps_truncated_text_to_its_source(cx: &mut TestAppContext) {
-        let source = "first and some more words before second";
-        let second = source.find("second").unwrap();
-        for (overflow, first_visible) in [
-            (TextOverflow::TruncateStart("…".into()), false),
-            (TextOverflow::TruncateMiddle("…".into()), true),
-        ] {
-            let (view, cx) = cx.add_window_view(|_, _| LinkView {
-                source,
-                ranges: vec![0..5, second..source.len()],
-                overflow: Some(overflow),
-                ..Default::default()
-            });
-            cx.simulate_resize(size(px(200.), px(100.)));
-            cx.run_until_parked();
-            let links = view.read_with(cx, |links, _| links.clone());
-            let shown = links.layout.text();
-            assert!(shown.contains('…') && shown.ends_with("second"), "{shown}");
-
-            let link = links.at(shown.find("second").unwrap() + 1);
-            cx.simulate_mouse_move(link, None, Default::default());
-            assert_eq!(*links.hovers.borrow(), [Some(second + 1)], "{shown}");
-            cx.simulate_click(link, Default::default());
-            assert_eq!(*links.clicks.borrow(), [1], "{shown}");
-
-            cx.simulate_click(links.at(0), Default::default());
-            let expected: &[_] = if first_visible { &[1, 0] } else { &[1] };
-            assert_eq!(*links.clicks.borrow(), expected, "{shown}");
-        }
-    }
-
-    #[crate::test]
-    fn interactive_text_maps_text_around_an_affix_that_repeats_it(cx: &mut TestAppContext) {
-        let source = "first. and some more words before second";
-        let second = source.find("second").unwrap();
-        let (view, cx) = cx.add_window_view(|_, _| LinkView {
-            source,
-            ranges: vec![0..5, second..source.len()],
-            overflow: Some(TextOverflow::TruncateMiddle("...".into())),
-            ..Default::default()
-        });
-        cx.simulate_resize(size(px(120.), px(100.)));
-        cx.run_until_parked();
-        let links = view.read_with(cx, |links, _| links.clone());
-        assert_eq!(links.layout.text(), "first....ond");
-
-        let link = links.at("first....o".len());
-        cx.simulate_mouse_move(link, None, Default::default());
-        cx.simulate_click(link, Default::default());
-        assert_eq!(*links.hovers.borrow(), [Some(source.len() - 2)]);
-        assert_eq!(*links.clicks.borrow(), [1]);
-    }
-
-    #[crate::test]
-    fn interactive_text_maps_each_truncated_line_to_its_source(cx: &mut TestAppContext) {
-        let source = "first and some more words\nplain\nαβγ words before second";
-        let second = source.find("second").unwrap();
-        for overflow in [
-            TextOverflow::TruncateStart("…".into()),
-            TextOverflow::TruncateMiddle("…".into()),
-        ] {
-            let (view, cx) = cx.add_window_view(|_, _| LinkView {
-                source,
-                ranges: vec![0..5, second..source.len()],
-                overflow: Some(overflow),
-                ..Default::default()
-            });
-            cx.simulate_resize(size(px(150.), px(100.)));
-            cx.run_until_parked();
-            let links = view.read_with(cx, |links, _| links.clone());
-            let shown = links.layout.text();
-            assert_eq!(shown.matches('…').count(), 2, "{shown}");
-
-            for word in ["ds\n", "plain", "nd"] {
-                let position = links.at(shown.rfind(word).unwrap());
-                cx.simulate_mouse_move(position, None, Default::default());
-                let expected = source.rfind(word);
-                assert_eq!(links.hovers.borrow().last(), Some(&expected), "{shown}");
-            }
-            cx.simulate_click(links.at(shown.len() - 1), Default::default());
-            assert_eq!(*links.clicks.borrow(), [1], "{shown}");
-        }
     }
 
     #[crate::test]
