@@ -73,6 +73,8 @@ pub(super) struct TestWindowState {
     scale_factor: f32,
     mouse_position: Point<Pixels>,
     appearance: WindowAppearance,
+    background_appearance: WindowBackgroundAppearance,
+    supports_subpixel_rendering: bool,
     decorations: Decorations,
     external_drag_files: Vec<(PathBuf, bool)>,
     start_external_drag_result: bool,
@@ -231,6 +233,8 @@ impl TestWindow {
             scale_factor: 2.0,
             mouse_position: Point::default(),
             appearance: WindowAppearance::Light,
+            background_appearance: WindowBackgroundAppearance::Opaque,
+            supports_subpixel_rendering: false,
             decorations: Decorations::default(),
             external_drag_files: Vec::new(),
             start_external_drag_result: false,
@@ -450,6 +454,11 @@ impl TestWindow {
         drop(lock);
         callback(active);
         self.0.lock().active_status_change_callback = Some(callback);
+    }
+
+    #[cfg(test)]
+    pub(crate) fn simulate_subpixel_rendering_support(&self, supported: bool) {
+        self.0.lock().supports_subpixel_rendering = supported;
     }
 
     #[cfg(test)]
@@ -770,11 +779,11 @@ impl PlatformWindow for TestWindow {
     }
 
     fn background_appearance(&self) -> WindowBackgroundAppearance {
-        WindowBackgroundAppearance::Opaque
+        self.0.lock().background_appearance
     }
 
     fn is_subpixel_rendering_supported(&self) -> bool {
-        false
+        self.0.lock().supports_subpixel_rendering
     }
 
     fn get_title(&self) -> String {
@@ -787,7 +796,9 @@ impl PlatformWindow for TestWindow {
 
     fn set_app_id(&mut self, _app_id: &str) {}
 
-    fn set_background_appearance(&self, _background: WindowBackgroundAppearance) {}
+    fn set_background_appearance(&self, background: WindowBackgroundAppearance) {
+        self.0.lock().background_appearance = background;
+    }
 
     #[cfg(target_os = "macos")]
     fn set_edited(&mut self, edited: bool) {

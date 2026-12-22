@@ -1280,6 +1280,8 @@ pub struct Window {
     /// Whether the platform window can show subpixel text, read once per frame because some
     /// platforms borrow or lock the window to answer.
     can_use_subpixel_rendering: bool,
+    /// The application's text rendering mode at the start of the last frame.
+    drawn_text_rendering_mode: TextRenderingMode,
     rem_size: Pixels,
     /// The stack of override values for the window's rem size.
     ///
@@ -2469,6 +2471,7 @@ impl Window {
             glyph_cache: WindowGlyphCache::new(),
             text_rendering_mode: cx.text_rendering_mode.clone(),
             can_use_subpixel_rendering,
+            drawn_text_rendering_mode: cx.text_rendering_mode.get(),
             rem_size: px(16.),
             rem_size_override_stack: SmallVec::new(),
             viewport_size: content_size,
@@ -3934,7 +3937,16 @@ impl Window {
         if self.platform_window.prepare_frame() {
             self.refresh();
         }
-        self.can_use_subpixel_rendering = can_use_subpixel_rendering(self.platform_window.as_ref());
+        let can_use_subpixel_rendering = can_use_subpixel_rendering(self.platform_window.as_ref());
+        let text_rendering_mode = self.text_rendering_mode.get();
+        if self.can_use_subpixel_rendering != can_use_subpixel_rendering
+            || self.drawn_text_rendering_mode != text_rendering_mode
+        {
+            // Cached views hold glyphs that were painted for the previous mode.
+            self.refresh();
+        }
+        self.can_use_subpixel_rendering = can_use_subpixel_rendering;
+        self.drawn_text_rendering_mode = text_rendering_mode;
         self.invalidate_entities();
         cx.clear_accessed_entities();
         debug_assert!(self.rendered_entity_stack.is_empty());
@@ -13352,6 +13364,43 @@ mod tests {
             child_width(window, cx, |window| window.set_rem_size(px(20.))),
             px(40.)
         );
+    }
+
+    #[gpui::test]
+    fn cached_view_follows_the_text_rendering_mode(cx: &mut TestAppContext) {
+        let renders = Rc::new(Cell::new(0));
+        let (root, cx) = cx.add_window_view({
+            let renders = renders.clone();
+            move |_, cx| {
+                let child = fn_view(cx, move |_, _| {
+                    renders.set(renders.get() + 1);
+                    div().size_full().child("text").into_any_element()
+                });
+                FnView(Box::new(move |_, _| cached_box(&child, 40.)))
+            }
+        });
+        let handle = cx.update(|window, _| window.window_handle());
+        cx.platform()
+            .expect_window(handle)
+            .simulate_subpixel_rendering_support(true);
+        // Notifies the root, so the child is drawn again only if it can't be reused.
+        let draw = |cx: &mut crate::VisualTestContext| {
+            root.update(cx, |_, cx| cx.notify());
+            cx.run_until_parked();
+            renders.get()
+        };
+        let initial = draw(cx);
+        assert_eq!(draw(cx), initial);
+
+        cx.update(|window, _| {
+            window.set_background_appearance(crate::WindowBackgroundAppearance::Transparent);
+        });
+        assert_eq!(draw(cx), initial + 1);
+        assert_eq!(draw(cx), initial + 1);
+
+        cx.update(|_, cx| cx.set_text_rendering_mode(crate::TextRenderingMode::Grayscale));
+        assert_eq!(draw(cx), initial + 2);
+        assert_eq!(draw(cx), initial + 2);
     }
 
     #[gpui::test]
