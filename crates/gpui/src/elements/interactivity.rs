@@ -2715,6 +2715,7 @@ impl Interactivity {
                         return;
                     }
                     cx.dispatch_drag_drop(|value, cx| {
+                        window.refresh();
                         if let Some(predicate) = &can_drop_predicate
                             && !predicate(value, window, cx)
                         {
@@ -2723,7 +2724,6 @@ impl Interactivity {
                         for (_, listener) in listeners {
                             listener(value, window, cx);
                         }
-                        window.refresh();
                         cx.stop_propagation();
                     })
                     .expect("checked for an active drag of this type above");
