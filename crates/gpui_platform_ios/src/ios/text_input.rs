@@ -1058,6 +1058,47 @@ pub(super) mod tests {
         }
     );
 
+    fn smart_punctuation_follows_autocorrect(view: &TextInputView) {
+        let smart_types = || {
+            for selector in [
+                sel!(smartQuotesType),
+                sel!(smartDashesType),
+                sel!(smartInsertDeleteType),
+            ] {
+                assert!(
+                    view.respondsToSelector(selector),
+                    "UIKit substitutes punctuation by default without {selector}"
+                );
+            }
+            (
+                view.smartQuotesType(),
+                view.smartDashesType(),
+                view.smartInsertDeleteType(),
+            )
+        };
+        assert_eq!(
+            smart_types(),
+            (
+                UITextSmartQuotesType::No,
+                UITextSmartDashesType::No,
+                UITextSmartInsertDeleteType::No
+            )
+        );
+        view.set_configuration(&TextInputConfiguration {
+            autocorrect: true,
+            ..Default::default()
+        });
+        assert_eq!(
+            smart_types(),
+            (
+                UITextSmartQuotesType::Default,
+                UITextSmartDashesType::Default,
+                UITextSmartInsertDeleteType::Default
+            )
+        );
+        view.set_configuration(&TextInputConfiguration::default());
+    }
+
     #[allow(
         dead_code,
         reason = "called by the main-thread integration-test harness"
@@ -1081,6 +1122,7 @@ pub(super) mod tests {
         assert_eq!(composed_character_range(&text, 6), Some(5..16));
         assert_eq!(composed_character_range(&text, 16), None);
 
+        smart_punctuation_follows_autocorrect(&view);
         view.set_window(std::rc::Weak::new());
         assert!(!view.canBecomeFirstResponder());
         view.set_keyboard_visible(true);
