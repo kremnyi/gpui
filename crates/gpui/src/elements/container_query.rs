@@ -126,8 +126,41 @@ impl Styled for ContainerQuery {
 #[cfg(test)]
 mod tests {
     use super::ContainerQuery;
-    use crate::{TestAppContext, canvas, container_query, point, prelude::*, px, size};
+    use crate::{TestAppContext, black, canvas, container_query, point, prelude::*, px, red, size};
     use std::{cell::Cell, rc::Rc};
+
+    #[gpui::test]
+    fn query_styles_apply_to_the_element_and_its_contents(cx: &mut TestAppContext) {
+        let cx = cx.add_empty_window();
+        let contents = Rc::new(Cell::new(None));
+        cx.draw(point(px(0.), px(0.)), size(px(100.), px(100.)), |_, _| {
+            let contents = contents.clone();
+            container_query(move |_, _, _| {
+                canvas(
+                    |_, _, _| {},
+                    move |_, _, window, _| {
+                        contents.set(Some((
+                            window.text_style().color,
+                            window.element_opacity(),
+                            window.content_mask().bounds.size,
+                        )));
+                    },
+                )
+            })
+            .size(px(50.))
+            .bg(black())
+            .text_color(red())
+            .opacity(0.5)
+            .overflow_hidden()
+        });
+        assert_eq!(contents.get(), Some((red(), 0.5, size(px(50.), px(50.)))));
+        cx.update(|window, _| {
+            let [background] = window.rendered_frame.scene.quads.as_slice() else {
+                panic!("expected only the background");
+            };
+            assert_eq!(background.background, black().opacity(0.5).into());
+        });
+    }
 
     #[gpui::test]
     fn hidden_and_invisible_queries_paint_nothing(cx: &mut TestAppContext) {
