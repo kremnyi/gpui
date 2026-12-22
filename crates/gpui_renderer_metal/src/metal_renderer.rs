@@ -44,7 +44,10 @@ const SHADERS_METALLIB: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/shader
 const SHADERS_SOURCE_FILE: &str = include_str!(concat!(env!("OUT_DIR"), "/stitched_shaders.metal"));
 /// Metal requires the offset a buffer is bound at to be 256-byte aligned.
 const INSTANCE_BUFFER_ALIGNMENT: usize = 256;
+const INITIAL_INSTANCE_BUFFER_SIZE: usize = 64 * 1024;
 const MAX_INSTANCE_BUFFER_SIZE: usize = 256 * 1024 * 1024;
+const INSTANCE_BUFFER_SHRINK_DIVISOR: usize = 4;
+const INSTANCE_BUFFER_SHRINK_FRAMES: u32 = 64;
 
 pub type Context = Arc<Mutex<InstanceBufferPool>>;
 pub type Renderer = MetalRenderer;
@@ -60,13 +63,17 @@ pub fn new_renderer(
 pub struct InstanceBufferPool {
     buffer_size: usize,
     buffers: Vec<InstanceBuffer>,
+    low_usage_frames: u32,
+    peak_low_usage: usize,
 }
 
 impl Default for InstanceBufferPool {
     fn default() -> Self {
         Self {
-            buffer_size: 64 * 1024,
+            buffer_size: INITIAL_INSTANCE_BUFFER_SIZE,
             buffers: Vec::new(),
+            low_usage_frames: 0,
+            peak_low_usage: 0,
         }
     }
 }
@@ -74,6 +81,8 @@ impl Default for InstanceBufferPool {
 struct InstanceBuffer {
     metal_buffer: Retained<ProtocolObject<dyn MTLBuffer>>,
     size: usize,
+    /// How many bytes its last frame wrote, including those in smaller buffers.
+    used: usize,
 }
 
 // SAFETY: Each buffer has one CPU writer and returns to the mutex-protected pool only after GPU completion.
@@ -83,6 +92,8 @@ impl InstanceBufferPool {
     pub(crate) fn reset(&mut self, buffer_size: usize) {
         self.buffer_size = buffer_size;
         self.buffers.clear();
+        self.low_usage_frames = 0;
+        self.peak_low_usage = 0;
     }
 
     fn acquire(
@@ -107,13 +118,31 @@ impl InstanceBufferPool {
         Ok(InstanceBuffer {
             metal_buffer: buffer,
             size: self.buffer_size,
+            used: 0,
         })
     }
 
     fn release(&mut self, buffer: InstanceBuffer) {
-        if buffer.size == self.buffer_size {
-            self.buffers.push(buffer)
+        if buffer.size != self.buffer_size {
+            return;
         }
+        if self.buffer_size > INITIAL_INSTANCE_BUFFER_SIZE
+            && buffer.used <= self.buffer_size / INSTANCE_BUFFER_SHRINK_DIVISOR
+        {
+            self.peak_low_usage = self.peak_low_usage.max(buffer.used);
+            self.low_usage_frames += 1;
+            if self.low_usage_frames >= INSTANCE_BUFFER_SHRINK_FRAMES {
+                let buffer_size = (self.peak_low_usage * 2)
+                    .next_power_of_two()
+                    .max(INITIAL_INSTANCE_BUFFER_SIZE);
+                self.reset(buffer_size);
+                return;
+            }
+        } else {
+            self.low_usage_frames = 0;
+            self.peak_low_usage = 0;
+        }
+        self.buffers.push(buffer)
     }
 }
 
@@ -2308,10 +2337,11 @@ impl InstanceBufferWriter {
         let Self {
             unified_memory,
             filled,
-            current,
+            mut current,
             offset,
             ..
         } = self;
+        current.used = offset + filled.iter().map(|(_, written)| written).sum::<usize>();
 
         if !unified_memory {
             for (buffer, written) in &filled {
