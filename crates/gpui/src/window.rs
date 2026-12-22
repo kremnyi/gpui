@@ -13079,6 +13079,43 @@ mod tests {
     }
 
     #[gpui::test]
+    fn cached_view_follows_the_text_rendering_mode(cx: &mut TestAppContext) {
+        let renders = Rc::new(Cell::new(0));
+        let (root, cx) = cx.add_window_view({
+            let renders = renders.clone();
+            move |_, cx| {
+                let child = fn_view(cx, move |_, _| {
+                    renders.set(renders.get() + 1);
+                    div().size_full().child("text").into_any_element()
+                });
+                FnView(Box::new(move |_, _| cached_box(&child, 40.)))
+            }
+        });
+        let handle = cx.update(|window, _| window.window_handle());
+        cx.platform()
+            .expect_window(handle)
+            .simulate_subpixel_rendering_support(true);
+        // Notifies the root, so the child is drawn again only if it can't be reused.
+        let draw = |cx: &mut crate::VisualTestContext| {
+            root.update(cx, |_, cx| cx.notify());
+            cx.run_until_parked();
+            renders.get()
+        };
+        let initial = draw(cx);
+        assert_eq!(draw(cx), initial);
+
+        cx.update(|window, _| {
+            window.set_background_appearance(crate::WindowBackgroundAppearance::Transparent);
+        });
+        assert_eq!(draw(cx), initial + 1);
+        assert_eq!(draw(cx), initial + 1);
+
+        cx.update(|_, cx| cx.set_text_rendering_mode(crate::TextRenderingMode::Grayscale));
+        assert_eq!(draw(cx), initial + 2);
+        assert_eq!(draw(cx), initial + 2);
+    }
+
+    #[gpui::test]
     fn test_drag_cursor_applies_before_next_paint(cx: &mut TestAppContext) {
         struct ResizeHandle;
 
