@@ -463,7 +463,8 @@ pub(crate) struct WaylandClientState {
     repeat: KeyRepeat,
     pub(super) modifiers: Modifiers,
     pub(super) capslock: Capslock,
-    axis_source: AxisSource,
+    /// What is scrolling in the current pointer frame, when the compositor says so.
+    axis_source: Option<AxisSource>,
     pub(super) mouse_location: Option<Point<Pixels>>,
     continuous_scroll_delta: Option<Point<Pixels>>,
     discrete_scroll_delta: Option<Point<f32>>,
@@ -1290,7 +1291,7 @@ impl WaylandConnection {
             capslock: Capslock { on: false },
             scroll_event_received: false,
             finger_scroll_stopped: false,
-            axis_source: AxisSource::Wheel,
+            axis_source: None,
             mouse_location: None,
             continuous_scroll_delta: None,
             discrete_scroll_delta: None,
@@ -2842,14 +2843,14 @@ impl Dispatch<wl_pointer::WlPointer, ()> for WaylandClientStatePtr {
             wl_pointer::Event::AxisSource {
                 axis_source: WEnum::Value(axis_source),
             } => {
-                state.axis_source = axis_source;
+                state.axis_source = Some(axis_source);
             }
             wl_pointer::Event::Axis {
                 axis: WEnum::Value(axis),
                 value,
                 ..
             } => {
-                if state.axis_source == AxisSource::Wheel {
+                if state.axis_source == Some(AxisSource::Wheel) {
                     return;
                 }
                 let axis = if state.modifiers.shift {
@@ -2878,7 +2879,7 @@ impl Dispatch<wl_pointer::WlPointer, ()> for WaylandClientStatePtr {
                 }
             }
             wl_pointer::Event::AxisStop { .. } => {
-                state.finger_scroll_stopped |= state.axis_source == AxisSource::Finger;
+                state.finger_scroll_stopped |= state.axis_source == Some(AxisSource::Finger);
             }
             wl_pointer::Event::AxisDiscrete {
                 axis: WEnum::Value(axis),
@@ -2936,6 +2937,7 @@ impl Dispatch<wl_pointer::WlPointer, ()> for WaylandClientStatePtr {
                 }
             }
             wl_pointer::Event::Frame => {
+                let axis_source = state.axis_source.take();
                 let lifted = std::mem::take(&mut state.finger_scroll_stopped)
                     .then(|| state.mouse_focused_window.clone().zip(state.mouse_location))
                     .flatten()
@@ -2951,8 +2953,12 @@ impl Dispatch<wl_pointer::WlPointer, ()> for WaylandClientStatePtr {
                     });
                 if state.scroll_event_received {
                     state.scroll_event_received = false;
-                    let continuous = state.continuous_scroll_delta.take();
                     let discrete = state.discrete_scroll_delta.take();
+                    // Steps without a source come from a wheel too, and repeat the same distance.
+                    let continuous = state
+                        .continuous_scroll_delta
+                        .take()
+                        .filter(|_| axis_source.is_some() || discrete.is_none());
                     if let Some(continuous) = continuous {
                         if let Some(window) = state.mouse_focused_window.clone() {
                             let input = PlatformInput::Scroll(ScrollEvent {
