@@ -120,10 +120,20 @@ impl WgpuRendererCore {
             (1..1024).contains(&pass.uniforms.len()) && pass.vertices.len() < 1024,
             "invalid inline data"
         );
+        // The bounds become the viewport, and wgpu fails the whole frame over a larger one.
+        let max_size = self.max_texture_size as f32;
+        anyhow::ensure!(
+            pass.bounds.size.width.0 <= max_size && pass.bounds.size.height.0 <= max_size,
+            "custom pass bounds exceed the maximum size of {max_size}"
+        );
         let device = &self.resources.device;
         let format = self.target_format;
         let key = (pass.source, pass.vertex, pass.fragment, format);
-        let pipeline = self.custom.entry(key).or_insert_with(|| {
+        // wgpu reports a bad shader or binding later, which would fail every frame. The web
+        // can't wait for the report here.
+        #[cfg(not(target_family = "wasm"))]
+        let error_scope = device.push_error_scope(wgpu::ErrorFilter::Validation);
+        let pipeline = self.custom.get(&key).cloned().unwrap_or_else(|| {
             let module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
                 label: Some(pass.fragment),
                 source: wgpu::ShaderSource::Wgsl(pass.source.into()),
@@ -201,8 +211,13 @@ impl WgpuRendererCore {
             layout: &pipeline.get_bind_group_layout(0),
             entries: &entries,
         });
+        #[cfg(not(target_family = "wasm"))]
+        if let Some(error) = gpui::block_on(error_scope.pop()) {
+            anyhow::bail!("invalid custom pass: {error}");
+        }
+        self.custom.insert(key, pipeline.clone());
         let data = Rc::new(Draw {
-            pipeline: pipeline.clone(),
+            pipeline,
             group,
             count: pass.vertex_count,
         });

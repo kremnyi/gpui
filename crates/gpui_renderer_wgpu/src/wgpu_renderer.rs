@@ -4450,6 +4450,49 @@ mod tests {
 
     #[cfg(not(target_family = "wasm"))]
     #[test]
+    fn a_custom_pass_larger_than_the_viewport_limit_is_an_error() -> anyhow::Result<()> {
+        const SHADER: &str = "
+            @group(0) @binding(0) var<uniform> color: vec4<f32>;
+
+            @vertex
+            fn vertex() -> @builtin(position) vec4<f32> {
+                return vec4<f32>(0.0, 0.0, 0.0, 1.0);
+            }
+
+            @fragment
+            fn fragment() -> @location(0) vec4<f32> {
+                return color;
+            }
+        ";
+
+        let mut renderer = WgpuHeadlessRenderer::new()?;
+        let bounds = gpui::Bounds {
+            origin: Default::default(),
+            size: gpui::size(gpui::ScaledPixels(8.), gpui::ScaledPixels(100_000.)),
+        };
+        let mut scene = Scene::default();
+        let result = renderer.paint_custom(
+            &mut scene,
+            gpui::CustomPass {
+                bounds,
+                content_mask: gpui::ContentMask { bounds },
+                source: SHADER,
+                vertex: "vertex",
+                fragment: "fragment",
+                uniforms: &[0.; 4],
+                vertices: &[],
+                vertex_count: 3,
+            },
+            None,
+        );
+        assert!(result.is_err());
+        scene.finish();
+        renderer.render_scene_to_image(&scene, device_size(8, 8))?;
+        Ok(())
+    }
+
+    #[cfg(not(target_family = "wasm"))]
+    #[test]
     fn wgpu_partial_redraw_clips_custom_passes_to_the_damage() -> anyhow::Result<()> {
         // One triangle that covers the whole viewport.
         const SHADER: &str = "
@@ -4505,6 +4548,31 @@ mod tests {
         };
         renderer.render_scene_damaged(&scene, viewport, Some(damage))?;
         assert_eq!(renderer.read_image()?, full);
+        Ok(())
+    }
+
+    #[cfg(not(target_family = "wasm"))]
+    #[test]
+    fn a_custom_pass_with_a_bad_shader_is_an_error() -> anyhow::Result<()> {
+        let mut renderer = WgpuHeadlessRenderer::new()?;
+        let mut scene = Scene::default();
+        let result = renderer.paint_custom(
+            &mut scene,
+            gpui::CustomPass {
+                bounds: Default::default(),
+                content_mask: Default::default(),
+                source: "not a shader",
+                vertex: "vertex",
+                fragment: "fragment",
+                uniforms: &[0.],
+                vertices: &[],
+                vertex_count: 3,
+            },
+            None,
+        );
+        assert!(result.is_err());
+        scene.finish();
+        renderer.render_scene_to_image(&scene, device_size(8, 8))?;
         Ok(())
     }
 
