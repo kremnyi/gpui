@@ -607,9 +607,13 @@ impl MetalRenderer {
                 .is_none_or(|drawable| std::ptr::eq(&*drawable.layer(), &*layer)),
             "drawable must come from this renderer's layer"
         );
-        if layer.framebufferOnly() && scene.customs.iter().any(|custom| custom.reads_target) {
+        let reads_target = scene.customs.iter().any(|custom| custom.reads_target);
+        if reads_target && layer.framebufferOnly() {
             layer.setFramebufferOnly(false);
         }
+        // A drawable acquired before the layer changed can't be sampled.
+        let acquired =
+            acquired.filter(|drawable| !reads_target || !drawable.texture().isFramebufferOnly());
         let observer = self.observer.take();
         let waiting = std::time::Instant::now();
         let Some(drawable) = acquired.or_else(|| layer.nextDrawable()) else {
