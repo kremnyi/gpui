@@ -210,6 +210,20 @@ impl AtlasBackend for DirectXAtlasTextures {
         size: Size<DevicePixels>,
         bytes: &[u8],
     ) -> anyhow::Result<AtlasTile> {
+        // `UpdateSubresource` trusts the size of the tile, so the driver would read past the end
+        // of a shorter slice.
+        let bytes_per_pixel = match kind {
+            AtlasTextureKind::Monochrome => 1,
+            AtlasTextureKind::Polychrome | AtlasTextureKind::Subpixel => 4,
+        };
+        let required = (size.width.0.max(0) as usize)
+            .saturating_mul(size.height.0.max(0) as usize)
+            .saturating_mul(bytes_per_pixel);
+        anyhow::ensure!(
+            bytes.len() >= required,
+            "atlas tile needs {required} bytes, got {}",
+            bytes.len()
+        );
         let tile = self
             .allocate(size, kind, is_image)
             .ok_or_else(|| anyhow::anyhow!("failed to allocate"))?;
@@ -420,24 +434,8 @@ impl DirectXAtlasTexture {
         bounds: Bounds<DevicePixels>,
         bytes: &[u8],
     ) {
-        // `UpdateSubresource` reads `row_pitch * height` bytes from `bytes` based on the
-        // `D3D11_BOX` below. If the caller hands us a slice shorter than that, the driver would
-        // over-read past the end of the source buffer (potentially by multiple megabytes), so bail
-        // out instead. This is a first-insert path rather than a per-frame one, so the check is
-        // effectively free.
-        let row_bytes = bounds.size.width.to_bytes(self.bytes_per_pixel as u8) as usize;
-        let expected = row_bytes * bounds.size.height.0.max(0) as usize;
-        if bytes.len() < expected {
-            log::error!(
-                "DirectXAtlasTexture::upload: source slice is {} bytes but the {}x{} region \
-                 requires {} bytes; skipping upload to avoid a driver over-read",
-                bytes.len(),
-                bounds.size.width.0,
-                bounds.size.height.0,
-                expected,
-            );
-            return;
-        }
+        // SAFETY: `insert` checked that `bytes` covers every row of the box, which `allocate`
+        // placed inside this texture.
         unsafe {
             device_context.UpdateSubresource(
                 &self.texture,
