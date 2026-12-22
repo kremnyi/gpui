@@ -3817,6 +3817,9 @@ impl ClipboardItem {
                 if let ClipboardEntry::ExternalPaths(paths) = entry {
                     for path in &paths.0 {
                         use std::fmt::Write as _;
+                        if !answer.is_empty() {
+                            answer.push('\n');
+                        }
                         _ = write!(answer, "{}", path.display());
                     }
                 }
@@ -4190,6 +4193,21 @@ mod frame_signal_tests {
         let signal = PlatformFrameSignal::new();
         signal.record(Instant::now(), FrameRequestSource::LocalSchedule);
         assert_eq!(signal.take(), None);
+    }
+}
+
+#[cfg(test)]
+mod clipboard_item_tests {
+    use super::*;
+    use crate::ExternalPaths;
+
+    #[test]
+    fn clipboard_text_puts_each_path_on_its_own_line() {
+        let item = ClipboardItem::from(ClipboardEntry::ExternalPaths(ExternalPaths(
+            ["a.txt", "b.txt"].into_iter().map(Into::into).collect(),
+        )));
+
+        assert_eq!(item.text().as_deref(), Some("a.txt\nb.txt"));
     }
 }
 
