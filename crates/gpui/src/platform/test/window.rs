@@ -596,7 +596,9 @@ impl PlatformWindow for TestWindow {
     }
 
     fn window_bounds(&self) -> WindowBounds {
-        if self.is_maximized() {
+        if self.is_fullscreen() {
+            WindowBounds::Fullscreen(self.bounds())
+        } else if self.is_maximized() {
             WindowBounds::Maximized(self.bounds())
         } else {
             WindowBounds::Windowed(self.bounds())
