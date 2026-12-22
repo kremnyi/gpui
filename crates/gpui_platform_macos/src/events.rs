@@ -584,6 +584,38 @@ fn chars_for_modified_key(code: CGKeyCode, modifiers: u32) -> String {
 mod tests {
     use super::*;
     use gpui::{KeyBinding, NoAction};
+    use objc2::{class, rc::Retained};
+    use objc2_foundation::{NSPoint, NSString};
+
+    #[test]
+    fn key_char_follows_caps_lock() {
+        let characters = NSString::from_str("A");
+        let characters_ignoring_modifiers = NSString::from_str("a");
+        // SAFETY: The arguments match the method's signature, and the strings outlive the call.
+        let event: Option<Retained<NSEvent>> = unsafe {
+            msg_send![
+                class!(NSEvent),
+                keyEventWithType: NSEventType::KeyDown,
+                location: NSPoint::new(0., 0.),
+                modifierFlags: NSEventModifierFlags::CapsLock,
+                timestamp: 0f64,
+                windowNumber: 0isize,
+                context: None::<&AnyObject>,
+                characters: &*characters,
+                charactersIgnoringModifiers: &*characters_ignoring_modifiers,
+                isARepeat: false,
+                keyCode: 0u16
+            ]
+        };
+        let keystroke = parse_keystroke(&event.expect("AppKit creates a key event"));
+
+        assert_eq!(keystroke.key, "a");
+        // Key code 0 is the A key on the runner's layout.
+        assert_eq!(
+            keystroke.key_char,
+            Some(chars_for_modified_key(0, SHIFT_MOD))
+        );
+    }
 
     #[test]
     fn menu_key_equivalents_for_enter_and_tab() {
