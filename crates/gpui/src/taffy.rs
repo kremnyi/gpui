@@ -574,9 +574,19 @@ impl TaffyLayoutEngine {
                             };
 
                             let to_logical = |d| logical_measurement_limit(d, scale_factor);
+                            // Taffy's known dimensions include padding and border. In an axis
+                            // with a known size, the available space is what is left of it
+                            // for the content.
+                            let content_size =
+                                |known: Option<f32>, available: TaffyAvailableSpace| {
+                                    known.and(available.into_option()).map(to_logical)
+                                };
                             let known_dimensions = Size {
-                                width: known_dimensions.width.map(to_logical),
-                                height: known_dimensions.height.map(to_logical),
+                                width: content_size(known_dimensions.width, available_space.width),
+                                height: content_size(
+                                    known_dimensions.height,
+                                    available_space.height,
+                                ),
                             };
 
                             let available_space: Size<AvailableSpace> = available_space.into();
