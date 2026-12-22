@@ -471,6 +471,9 @@ pub(super) fn parse_keystroke(native_event: &NSEvent) -> Keystroke {
                 if alt {
                     mods |= OPTION_MOD;
                 }
+                if modifiers.contains(NSEventModifierFlags::CapsLock) {
+                    mods |= CAPS_LOCK_MOD;
+                }
 
                 key_char = Some(chars_for_modified_key(native_event.keyCode(), mods));
             }
@@ -514,6 +517,7 @@ fn always_use_command_layout() -> bool {
 const NO_MOD: u32 = 0;
 const CMD_MOD: u32 = 1;
 const SHIFT_MOD: u32 = 2;
+const CAPS_LOCK_MOD: u32 = 4;
 const OPTION_MOD: u32 = 8;
 
 fn chars_for_modified_key(code: CGKeyCode, modifiers: u32) -> String {
