@@ -230,9 +230,13 @@ impl Platform for IosPlatform {
     }
 
     fn active_window(&self) -> Option<AnyWindowHandle> {
-        // iOS typically has one active window
-        // This would need to track the current key window
-        None
+        let mut active_window = None;
+        self.0.application.with_windows(|window| {
+            if window.is_key_window() {
+                active_window = Some(window.handle());
+            }
+        });
+        active_window
     }
 
     fn open_window(
