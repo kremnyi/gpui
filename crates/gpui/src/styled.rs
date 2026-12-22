@@ -755,7 +755,8 @@ pub trait Styled: Sized {
         text_style.font_features = Some(features);
         text_style.font_weight = Some(weight);
         text_style.font_style = Some(style);
-        text_style.font_fallbacks = fallbacks;
+        // `None` would leave the inherited fallbacks in place.
+        text_style.font_fallbacks = Some(fallbacks.unwrap_or_default());
 
         self
     }

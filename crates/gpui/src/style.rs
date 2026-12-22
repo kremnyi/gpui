@@ -516,7 +516,10 @@ impl TextStyle {
         Font {
             family: self.font_family.clone(),
             features: self.font_features.clone(),
-            fallbacks: self.font_fallbacks.clone(),
+            fallbacks: self
+                .font_fallbacks
+                .clone()
+                .filter(|fallbacks| !fallbacks.fallback_list().is_empty()),
             weight: self.font_weight,
             style: self.font_style,
         }
@@ -531,13 +534,7 @@ impl TextStyle {
     pub fn to_run(&self, len: usize) -> TextRun {
         TextRun {
             len,
-            font: Font {
-                family: self.font_family.clone(),
-                features: self.font_features.clone(),
-                fallbacks: self.font_fallbacks.clone(),
-                weight: self.font_weight,
-                style: self.font_style,
-            },
+            font: self.font(),
             color: self.color,
             background_color: self.background_color,
             underline: self.underline,
