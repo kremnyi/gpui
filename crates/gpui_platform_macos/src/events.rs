@@ -117,6 +117,15 @@ fn read_modifiers(native_event: &NSEvent) -> Modifiers {
     }
 }
 
+fn touch_phase(phase: NSEventPhase) -> TouchPhase {
+    match phase {
+        NSEventPhase::MayBegin | NSEventPhase::Began => TouchPhase::Started,
+        NSEventPhase::Ended => TouchPhase::Ended,
+        NSEventPhase::Cancelled => TouchPhase::Cancelled,
+        _ => TouchPhase::Moved,
+    }
+}
+
 pub(crate) unsafe fn platform_input_from_native(
     native_event: *mut AnyObject,
     window_height: Option<Pixels>,
@@ -250,11 +259,7 @@ pub(crate) unsafe fn platform_input_from_native(
                 }
             }
             NSEventType::Magnify => window_height.map(|window_height| {
-                let phase = match native_event.phase() {
-                    NSEventPhase::MayBegin | NSEventPhase::Began => TouchPhase::Started,
-                    NSEventPhase::Ended => TouchPhase::Ended,
-                    _ => TouchPhase::Moved,
-                };
+                let phase = touch_phase(native_event.phase());
 
                 let magnification = native_event.magnification() as f32;
 
@@ -269,11 +274,7 @@ pub(crate) unsafe fn platform_input_from_native(
                 })
             }),
             NSEventType::ScrollWheel => window_height.map(|window_height| {
-                let phase = match native_event.phase() {
-                    NSEventPhase::MayBegin | NSEventPhase::Began => TouchPhase::Started,
-                    NSEventPhase::Ended => TouchPhase::Ended,
-                    _ => TouchPhase::Moved,
-                };
+                let phase = touch_phase(native_event.phase());
 
                 let raw_data = point(
                     native_event.scrollingDeltaX() as f32,
@@ -471,6 +472,9 @@ pub(super) fn parse_keystroke(native_event: &NSEvent) -> Keystroke {
                 if alt {
                     mods |= OPTION_MOD;
                 }
+                if modifiers.contains(NSEventModifierFlags::CapsLock) {
+                    mods |= CAPS_LOCK_MOD;
+                }
 
                 key_char = Some(chars_for_modified_key(native_event.keyCode(), mods));
             }
@@ -514,6 +518,7 @@ fn always_use_command_layout() -> bool {
 const NO_MOD: u32 = 0;
 const CMD_MOD: u32 = 1;
 const SHIFT_MOD: u32 = 2;
+const CAPS_LOCK_MOD: u32 = 4;
 const OPTION_MOD: u32 = 8;
 
 fn chars_for_modified_key(code: CGKeyCode, modifiers: u32) -> String {
@@ -584,6 +589,73 @@ fn chars_for_modified_key(code: CGKeyCode, modifiers: u32) -> String {
 mod tests {
     use super::*;
     use gpui::{KeyBinding, NoAction};
+    use objc2_core_graphics::{CGEvent, CGEventField, CGScrollEventUnit};
+
+    #[test]
+    fn scroll_reports_every_gesture_phase() {
+        // The values of `CGScrollPhase`.
+        for (scroll_phase, expected) in [
+            (128, TouchPhase::Started),
+            (1, TouchPhase::Started),
+            (2, TouchPhase::Moved),
+            (4, TouchPhase::Ended),
+            (8, TouchPhase::Cancelled),
+        ] {
+            let event =
+                CGEvent::new_scroll_wheel_event2(None, CGScrollEventUnit::Pixel, 2, 0, 0, 0)
+                    .unwrap();
+            CGEvent::set_integer_value_field(
+                Some(&event),
+                CGEventField::ScrollWheelEventScrollPhase,
+                scroll_phase,
+            );
+            let event = NSEvent::eventWithCGEvent(&event).unwrap();
+            // SAFETY: `event` is a live `NSEvent` for the whole call.
+            let input = unsafe {
+                platform_input_from_native(
+                    Retained::as_ptr(&event).cast_mut().cast(),
+                    Some(px(100.)),
+                )
+            };
+            let Some(PlatformInput::Scroll(scroll)) = input else {
+                panic!("expected a scroll event");
+            };
+            assert_eq!(scroll.touch_phase, expected, "phase {scroll_phase}");
+        }
+    }
+
+    use objc2::{class, rc::Retained};
+    use objc2_foundation::{NSPoint, NSString};
+
+    #[test]
+    fn key_char_follows_caps_lock() {
+        let characters = NSString::from_str("A");
+        let characters_ignoring_modifiers = NSString::from_str("a");
+        // SAFETY: The arguments match the method's signature, and the strings outlive the call.
+        let event: Option<Retained<NSEvent>> = unsafe {
+            msg_send![
+                class!(NSEvent),
+                keyEventWithType: NSEventType::KeyDown,
+                location: NSPoint::new(0., 0.),
+                modifierFlags: NSEventModifierFlags::CapsLock,
+                timestamp: 0f64,
+                windowNumber: 0isize,
+                context: None::<&AnyObject>,
+                characters: &*characters,
+                charactersIgnoringModifiers: &*characters_ignoring_modifiers,
+                isARepeat: false,
+                keyCode: 0u16
+            ]
+        };
+        let keystroke = parse_keystroke(&event.expect("AppKit creates a key event"));
+
+        assert_eq!(keystroke.key, "a");
+        // Key code 0 is the A key on the runner's layout.
+        assert_eq!(
+            keystroke.key_char,
+            Some(chars_for_modified_key(0, SHIFT_MOD))
+        );
+    }
 
     #[test]
     fn menu_key_equivalents_for_enter_and_tab() {

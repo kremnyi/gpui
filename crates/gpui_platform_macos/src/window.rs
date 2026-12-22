@@ -1596,16 +1596,26 @@ impl PlatformWindow for MacWindow {
     }
 
     fn resize(&mut self, size: Size<Pixels>) {
+        let state = self.0.clone();
         let this = self.0.lock();
         let window = this.native_window;
         let closed = this.closed.clone();
         this.foreground_executor
             .spawn(async move {
-                if_window_not_closed(closed, || unsafe {
-                    let _: () = msg_send![window, setContentSize: NSSize {
-                        width: size.width.as_f32() as f64,
-                        height: size.height.as_f32() as f64,
-                    }];
+                if_window_not_closed(closed, || {
+                    {
+                        let this = state.lock();
+                        if this.is_fullscreen() || this.simple_fullscreen_state.is_some() {
+                            return;
+                        }
+                    }
+                    // SAFETY: the window is open, and this is the main thread.
+                    unsafe {
+                        let _: () = msg_send![window, setContentSize: NSSize {
+                            width: size.width.as_f32() as f64,
+                            height: size.height.as_f32() as f64,
+                        }];
+                    }
                 })
             })
             .detach();
@@ -3666,8 +3676,12 @@ fn report_display_change(window_state: &Rc<Mutex<MacWindowState>>) {
 extern "C" fn window_did_change_key_status(this: &AnyObject, selector: Sel, _: *mut AnyObject) {
     let signal_at = PlatformFrameSignal::capture(gpui_scheduler::Instant::now);
     let window_state = unsafe { get_window_state(this) };
-    let lock = window_state.lock();
+    let mut lock = window_state.lock();
     let is_active = lock.native_window().isKeyWindow();
+
+    // Modifiers can change while another window has the keyboard, so the last
+    // reported value no longer tells whether the next one is a change.
+    lock.previous_modifiers_changed_event = None;
 
     // AppKit also unhides the cursor on activation changes, so mirror that here.
     lock.cursor_visible.store(true, Ordering::Relaxed);
@@ -4089,13 +4103,17 @@ extern "C" fn attributed_substring_for_proposed_range(
         let selected_text = input_handler.text_for_range(range.clone(), &mut adjusted)?;
         if let Some(adjusted) = adjusted
             && adjusted != range
+            && !actual_range.is_null()
         {
+            // SAFETY: AppKit passes either null or a range to fill in.
             unsafe { actual_range.write(NSRange::from(adjusted)) };
         }
         unsafe {
             let string: *mut AnyObject = msg_send![class!(NSAttributedString), alloc];
             let string: *mut AnyObject =
                 msg_send![string, initWithString: ns_string(&selected_text)];
+            // The caller doesn't own the returned string.
+            let string: *mut AnyObject = msg_send![string, autorelease];
             Some(string)
         }
     })
