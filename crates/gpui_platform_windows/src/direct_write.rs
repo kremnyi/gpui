@@ -862,6 +862,7 @@ impl DirectWriteState {
 
             let mut utf8_offset = 0usize;
             let mut utf16_offset = 0u32;
+            let mut requested_fonts = SmallVec::<[(u32, FontId); 4]>::new();
             let text_layout = {
                 let first_run = &font_runs[0];
                 let font_info = &self.fonts[first_run.font_id.0];
@@ -910,6 +911,7 @@ impl DirectWriteState {
                 layout.SetTypography(&font_info.features, text_range)?;
                 utf16_offset += current_text_utf16_length;
 
+                requested_fonts.push((utf16_offset, first_run.font_id));
                 layout
             };
 
@@ -944,6 +946,7 @@ impl DirectWriteState {
                     length: current_text_utf16_length,
                 };
                 utf16_offset += current_text_utf16_length;
+                requested_fonts.push((utf16_offset, run.font_id));
                 text_layout.SetFontCollection(collection, text_range)?;
                 text_layout.SetFontFamilyName(&font_info.font_family_h, text_range)?;
                 let font_size = if break_ligatures {
@@ -961,7 +964,7 @@ impl DirectWriteState {
 
             self.index_converter.reset(text);
             let (mut width, mut runs) =
-                self.draw_text_layout(components, &text_layout, right_to_left)?;
+                self.draw_text_layout(components, &text_layout, right_to_left, &requested_fonts)?;
             if text.contains(starts_or_requests_emoji)
                 && let Some(emoji_font) = self.emoji_font(components)
             {
@@ -971,8 +974,12 @@ impl DirectWriteState {
                         text_layout.SetFontCollection(&emoji_font.font_collection, range)?;
                         text_layout.SetFontFamilyName(&emoji_font.font_family_h, range)?;
                     }
-                    (width, runs) =
-                        self.draw_text_layout(components, &text_layout, right_to_left)?;
+                    (width, runs) = self.draw_text_layout(
+                        components,
+                        &text_layout,
+                        right_to_left,
+                        &requested_fonts,
+                    )?;
                 }
             }
 
@@ -993,6 +1000,7 @@ impl DirectWriteState {
         components: &DirectWriteComponents,
         text_layout: &IDWriteTextLayout,
         right_to_left: bool,
+        requested_fonts: &[(u32, FontId)],
     ) -> Result<(Pixels, Vec<ShapedRun>)> {
         if right_to_left {
             let mut metrics = DWRITE_TEXT_METRICS::default();
@@ -1010,6 +1018,7 @@ impl DirectWriteState {
             runs: Vec::new(),
             runs_in_visual_order: true,
             layout: text_layout,
+            requested_fonts,
             width: 0.0,
         };
         // SAFETY: `Draw` passes the context to our renderer's callbacks and doesn't keep it. The
@@ -1628,6 +1637,7 @@ struct RendererContext<'t, 'a, 'b> {
     runs: Vec<ShapedRun>,
     runs_in_visual_order: bool,
     layout: &'b IDWriteTextLayout,
+    requested_fonts: &'b [(u32, FontId)],
     width: f32,
 }
 
@@ -1747,11 +1757,22 @@ impl IDWriteTextRenderer_Impl for TextRenderer_Impl {
         };
 
         let font_face_key = font_face.cast::<IUnknown>().unwrap().as_raw().addr();
+        // Different feature and fallback settings can share one DirectWrite face.
+        let source = context
+            .requested_fonts
+            .partition_point(|(end, _)| *end <= desc.textPosition);
         let font_id = context
-            .text_system
-            .font_info_cache
-            .get(&font_face_key)
-            .copied()
+            .requested_fonts
+            .get(source)
+            .map(|&(_, id)| id)
+            .filter(|id| context.text_system.fonts[id.0].font_face == *font_face)
+            .or_else(|| {
+                context
+                    .text_system
+                    .font_info_cache
+                    .get(&font_face_key)
+                    .copied()
+            })
             // DirectWrite can serve a face that we did not create, usually from font fallback.
             .or_else(|| {
                 context.text_system.cache_served_font_face(
