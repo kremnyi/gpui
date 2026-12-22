@@ -96,6 +96,8 @@ mod tests {
         StyleRefinement, TestAppContext, Window, anchored, canvas, deferred, div, point,
         prelude::*, px, size,
     };
+    use crate::{ImageSource, RetainAllImageCache, img};
+    use http_client::FakeHttpClient;
 
     struct SubscriptionLeaf {
         value: usize,
@@ -147,6 +149,34 @@ mod tests {
                 panel.into_any_element()
             }
         }
+    }
+
+    #[gpui::test]
+    fn deferred_images_load_through_the_ancestor_image_cache(cx: &mut TestAppContext) {
+        const IMAGE_URI: &str = "https://example.com/image.png";
+
+        struct DeferredImage(Entity<RetainAllImageCache>);
+
+        impl Render for DeferredImage {
+            fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+                div()
+                    .image_cache(self.0.clone())
+                    .child(deferred(img(IMAGE_URI).size(px(20.))))
+            }
+        }
+
+        cx.update(|cx| {
+            cx.set_http_client(FakeHttpClient::create(|_| std::future::pending()));
+        });
+        let cache = cx.update(RetainAllImageCache::new);
+        let (_, cx) = cx.add_window_view({
+            let cache = cache.clone();
+            move |_, _| DeferredImage(cache)
+        });
+        cx.run_until_parked();
+
+        cache.read_with(cx, |cache, _| assert_eq!(cache.len(), 1));
+        cx.update(|_, cx| assert!(!ImageSource::from(IMAGE_URI).is_asset_cached(cx)));
     }
 
     #[gpui::test]
