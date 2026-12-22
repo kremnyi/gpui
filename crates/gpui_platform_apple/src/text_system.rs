@@ -648,6 +648,10 @@ impl AppleTextSystem {
                 )
             },
         );
+        // Color layers can draw ink even when the base glyph has no outline.
+        if !params.is_emoji && rect.size.width == 0.0 && rect.size.height == 0.0 {
+            return Bounds::default();
+        }
         // Core Text's y axis points up. Flip it, round outward in device pixels,
         // and leave one pixel on each side for antialiasing.
         let scale = CGFloat::from(params.scale_factor);
