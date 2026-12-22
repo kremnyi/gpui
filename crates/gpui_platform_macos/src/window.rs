@@ -709,6 +709,8 @@ struct MacWindowState {
     external_files_dragged: bool,
     // Whether the next left-mouse click is also the focusing click.
     first_mouse: bool,
+    // Whether the pressed left button was reported as the right one.
+    ctrl_click: bool,
     // When true, the whole content view is reported as app-owned titlebar content via
     // `_opaqueRectForWindowMoveWhenInTitlebar`, so AppKit does not drag the window from
     // the titlebar or delay titlebar clicks (a delay first observed on macOS 27). Such
@@ -1240,6 +1242,7 @@ impl MacWindow {
                     do_command_handled: None,
                     external_files_dragged: false,
                     first_mouse: false,
+                    ctrl_click: false,
                     app_owns_titlebar_drag,
                     fullscreen_restore_bounds: Bounds::default(),
                     is_exiting_fullscreen: false,
@@ -3255,6 +3258,32 @@ extern "C" fn handle_key_event(
     }
 }
 
+/// Reports a ctrl-left click as a right click, and marks the click that focused the window.
+///
+/// The release follows how the press was reported, because control can be pressed or let go
+/// while the button is down.
+fn adjust_left_click(event: &mut PlatformInput, ctrl_click: &mut bool, first_mouse: &mut bool) {
+    match event {
+        PlatformInput::MouseDown(down) if down.button == MouseButton::Left => {
+            down.first_mouse = std::mem::take(first_mouse);
+            *ctrl_click = down.modifiers.control;
+            if *ctrl_click {
+                down.button = MouseButton::Right;
+                down.modifiers.control = false;
+                down.click_count = 1;
+            }
+        }
+        PlatformInput::MouseUp(up)
+            if up.button == MouseButton::Left && std::mem::take(ctrl_click) =>
+        {
+            up.button = MouseButton::Right;
+            up.modifiers.control = false;
+            up.click_count = 1;
+        }
+        _ => {}
+    }
+}
+
 extern "C" fn handle_view_event(this: &AnyObject, _: Sel, native_event: *mut AnyObject) {
     let window_state = unsafe { get_window_state(this) };
     let weak_window_state = Rc::downgrade(&window_state);
@@ -3317,63 +3346,8 @@ extern "C" fn handle_view_event(this: &AnyObject, _: Sel, native_event: *mut Any
             lock.cursor_visible.store(true, Ordering::Relaxed);
         }
 
-        match &mut event {
-            PlatformInput::MouseDown(
-                event @ MouseDownEvent {
-                    button: MouseButton::Left,
-                    modifiers: Modifiers { control: true, .. },
-                    ..
-                },
-            ) => {
-                // On mac, a ctrl-left click should be handled as a right click.
-                *event = MouseDownEvent {
-                    button: MouseButton::Right,
-                    modifiers: Modifiers {
-                        control: false,
-                        ..event.modifiers
-                    },
-                    click_count: 1,
-                    ..*event
-                };
-            }
-
-            // Handles focusing click.
-            PlatformInput::MouseDown(
-                event @ MouseDownEvent {
-                    button: MouseButton::Left,
-                    ..
-                },
-            ) if (lock.first_mouse) => {
-                *event = MouseDownEvent {
-                    first_mouse: true,
-                    ..*event
-                };
-                lock.first_mouse = false;
-            }
-
-            // Because we map a ctrl-left_down to a right_down -> right_up let's ignore
-            // the ctrl-left_up to avoid having a mismatch in button down/up events if the
-            // user is still holding ctrl when releasing the left mouse button
-            PlatformInput::MouseUp(
-                event @ MouseUpEvent {
-                    button: MouseButton::Left,
-                    modifiers: Modifiers { control: true, .. },
-                    ..
-                },
-            ) => {
-                *event = MouseUpEvent {
-                    button: MouseButton::Right,
-                    modifiers: Modifiers {
-                        control: false,
-                        ..event.modifiers
-                    },
-                    click_count: 1,
-                    ..*event
-                };
-            }
-
-            _ => {}
-        };
+        let state = &mut *lock;
+        adjust_left_click(&mut event, &mut state.ctrl_click, &mut state.first_mouse);
 
         match &event {
             PlatformInput::MouseDown(_) => {
@@ -4639,6 +4613,37 @@ fn ns_rect_from_bounds(bounds: Bounds<Pixels>, screen_frame: NSRect) -> NSRect {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn ctrl_click_releases_the_button_it_pressed() {
+        let modifiers = |control| Modifiers {
+            control,
+            ..Default::default()
+        };
+        let (mut ctrl_click, mut first_mouse) = (false, true);
+        let mut click = |down_control, up_control| {
+            let mut down = PlatformInput::MouseDown(MouseDownEvent {
+                button: MouseButton::Left,
+                modifiers: modifiers(down_control),
+                ..Default::default()
+            });
+            let mut up = PlatformInput::MouseUp(MouseUpEvent {
+                button: MouseButton::Left,
+                modifiers: modifiers(up_control),
+                ..Default::default()
+            });
+            adjust_left_click(&mut down, &mut ctrl_click, &mut first_mouse);
+            adjust_left_click(&mut up, &mut ctrl_click, &mut first_mouse);
+            let (PlatformInput::MouseDown(down), PlatformInput::MouseUp(up)) = (down, up) else {
+                unreachable!()
+            };
+            (down.button, up.button, down.first_mouse)
+        };
+
+        let (left, right) = (MouseButton::Left, MouseButton::Right);
+        assert_eq!(click(true, false), (right, right, true));
+        assert_eq!(click(false, true), (left, left, false));
+    }
 
     #[test]
     fn ime_key_routing_queries_option_keys_only_outside_composition() {
