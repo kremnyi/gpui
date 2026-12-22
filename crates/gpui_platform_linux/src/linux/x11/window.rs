@@ -1307,6 +1307,14 @@ impl X11WindowStatePtr {
         }
     }
 
+    /// The window's area in device pixels of the root window.
+    pub(crate) fn root_bounds(&self) -> Bounds<i32> {
+        let state = self.state.borrow();
+        state
+            .bounds
+            .map(|value| (f32::from(value) * state.scale_factor).round() as i32)
+    }
+
     pub(crate) fn get_ime_area(&self) -> Option<Bounds<ScaledPixels>> {
         let mut state = self.state.borrow_mut();
         let scale_factor = state.scale_factor;
