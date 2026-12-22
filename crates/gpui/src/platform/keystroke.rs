@@ -834,6 +834,14 @@ mod tests {
     use std::{cell::RefCell, rc::Rc};
 
     #[test]
+    fn parse_names_whitespace_keys() {
+        assert_eq!(
+            [" ", "\t", "\n"].map(|source| Keystroke::parse(source).unwrap().key),
+            ["space", "tab", "enter"]
+        );
+    }
+
+    #[test]
     fn display_keeps_the_function_modifier() {
         let keystroke = Keystroke::parse("fn-ctrl-f").unwrap();
         let label = |os| keystroke.display(os).to_string();
