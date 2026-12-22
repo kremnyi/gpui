@@ -3534,8 +3534,22 @@ impl App {
                         }
                     }
                     // `tracked_entities` covers only the last frame, so check every entity.
+                    let tracked_entities = &cx.tracked_entities;
                     cx.current_window_by_entity
-                        .retain(|_, current_window| *current_window != window_id);
+                        .retain(|entity_id, current_window| {
+                            if *current_window != window_id {
+                                return true;
+                            }
+                            // Another window may still show the entity without redrawing soon.
+                            let Some((other_window, _)) = tracked_entities
+                                .iter()
+                                .find(|(_, entities)| entities.contains(entity_id))
+                            else {
+                                return false;
+                            };
+                            *current_window = *other_window;
+                            true
+                        });
 
                     cx.notify_window_closed(window_id);
 
@@ -4254,6 +4268,43 @@ mod test {
         assert_eq!(
             owner.read_with(cx, |windows, _| windows.clone()),
             [second.into()]
+        );
+    }
+
+    #[gpui::test]
+    fn shared_entity_keeps_its_callbacks_after_one_window_closes(cx: &mut TestAppContext) {
+        struct Source;
+        impl crate::EventEmitter<()> for Source {}
+
+        struct Reader(crate::Entity<Vec<crate::AnyWindowHandle>>);
+        impl Render for Reader {
+            fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+                self.0.read(cx);
+                Empty
+            }
+        }
+
+        let source = cx.new(|_| Source);
+        let shared = cx.new(|_| Vec::new());
+        let first = cx.add_window(|_, _| Reader(shared.clone()));
+        let second = cx.add_window(|_, _| Reader(shared.clone()));
+        let _subscription = first
+            .update(cx, |_, window, cx| {
+                shared.update(cx, |_, cx| {
+                    cx.subscribe_in(&source, window, |windows, _, _: &(), window, _| {
+                        windows.push(window.window_handle());
+                    })
+                })
+            })
+            .unwrap();
+        second
+            .update(cx, |_, window, _| window.remove_window())
+            .unwrap();
+
+        source.update(cx, |_, cx| cx.emit(()));
+        assert_eq!(
+            shared.read_with(cx, |windows, _| windows.clone()),
+            [first.into()]
         );
     }
 
