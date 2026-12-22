@@ -441,9 +441,12 @@ impl Interpolate for Rgba {
 
 impl Interpolate for Hsla {
     fn interpolate(from: Self, to: Self, phase: f32) -> Self {
-        let hue_delta = (to.h - from.h + 0.5).rem_euclid(1.0) - 0.5;
+        // The hue of a gray has no meaning, so keep the hue of the other color.
+        let from_hue = if from.s == 0.0 { to.h } else { from.h };
+        let to_hue = if to.s == 0.0 { from_hue } else { to.h };
+        let hue_delta = (to_hue - from_hue + 0.5).rem_euclid(1.0) - 0.5;
         Self {
-            h: (from.h + hue_delta * phase).rem_euclid(1.0),
+            h: (from_hue + hue_delta * phase).rem_euclid(1.0),
             s: f32::interpolate(from.s, to.s, phase),
             l: f32::interpolate(from.l, to.l, phase),
             a: f32::interpolate(from.a, to.a, phase),
