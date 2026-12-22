@@ -3468,10 +3468,13 @@ impl Dispatch<XdgDialogV1, ()> for WaylandClientStatePtr {
 }
 
 #[cfg(test)]
+mod test_client;
+
+#[cfg(test)]
 mod tests {
     use std::{cell::Cell, fs::OpenOptions, io::Write as _};
 
-    use super::*;
+    use super::{test_client::TestClient, *};
 
     #[test]
     fn stale_ime_events_precede_the_session() {
@@ -3718,6 +3721,34 @@ mod tests {
         assert_eq!(held.pressed_button(), Some(MouseButton::Left));
         held.release(MouseButton::Left);
         assert_eq!(held.pressed_button(), None);
+    }
+
+    #[test]
+    fn scrolling_without_an_axis_source_is_not_taken_for_a_wheel() {
+        let client = TestClient::connect();
+        let pointer = wl_pointer::WlPointer::inert(client.connection().backend().downgrade());
+        let axis = || wl_pointer::Event::Axis {
+            time: 0,
+            axis: WEnum::Value(wl_pointer::Axis::VerticalScroll),
+            value: 10.0,
+        };
+
+        client.send(&pointer, axis());
+        assert!(client.state().continuous_scroll_delta.is_some());
+        client.send(&pointer, wl_pointer::Event::Frame);
+
+        // A wheel's source describes only its own frame.
+        client.send(
+            &pointer,
+            wl_pointer::Event::AxisSource {
+                axis_source: WEnum::Value(AxisSource::Wheel),
+            },
+        );
+        client.send(&pointer, axis());
+        assert!(client.state().continuous_scroll_delta.is_none());
+        client.send(&pointer, wl_pointer::Event::Frame);
+        client.send(&pointer, axis());
+        assert!(client.state().continuous_scroll_delta.is_some());
     }
 
     #[test]
