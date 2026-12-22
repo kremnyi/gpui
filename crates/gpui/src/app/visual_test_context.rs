@@ -159,7 +159,7 @@ impl VisualTestAppContext {
     /// Updates the app state.
     pub fn update<R>(&mut self, f: impl FnOnce(&mut App) -> R) -> R {
         let mut app = self.app.borrow_mut();
-        f(&mut app)
+        app.update(f)
     }
 
     /// Reads from the app state.
@@ -200,8 +200,7 @@ impl VisualTestAppContext {
 
     /// Sets a global value.
     pub fn set_global<G: Global>(&mut self, global: G) {
-        let mut app = self.app.borrow_mut();
-        app.set_global(global);
+        self.update(|cx| cx.set_global(global));
     }
 
     /// Updates a global value.
