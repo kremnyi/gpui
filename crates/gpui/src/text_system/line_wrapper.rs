@@ -1099,6 +1099,32 @@ mod tests {
         }
     }
 
+    #[test]
+    fn start_truncation_ignores_trailing_line_breaks() {
+        let (mut wrapper, _) = fixed_width_system();
+        for (text, expected) in [
+            ("abc\ndef\n", "abc\ndef"),
+            ("abc\r\ndef\r\n", "abc\r\ndef"),
+            ("abc\n\n", "abc\n"),
+            ("ab\nabcdefg\n", "…defg"),
+        ] {
+            let runs = generate_test_runs(&[text.len()]);
+            let (actual, styles) = wrapper.truncate_wrapped_line(
+                text.into(),
+                px(24.),
+                2,
+                "…",
+                &runs,
+                TruncateFrom::Start,
+            );
+            assert_eq!(actual, expected, "{text:?}");
+            assert_eq!(
+                styles.iter().map(|run| run.len).sum::<usize>(),
+                actual.len()
+            );
+        }
+    }
+
     fn assert_emergency_wrap_preserves_graphemes(wrapper: &mut LineWrapper) {
         use unicode_segmentation::UnicodeSegmentation;
 
