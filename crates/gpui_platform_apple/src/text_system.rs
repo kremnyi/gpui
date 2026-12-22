@@ -426,8 +426,10 @@ fn font_smoothing_allowed_by_user() -> bool {
 impl AppleTextSystemState {
     fn add_fonts(&mut self, fonts: Vec<Cow<'static, [u8]>>) -> Result<()> {
         let mut handles = Vec::new();
+        let mut families = FxHashSet::default();
         for bytes in fonts {
             for (handle, added_face) in fonts_in_data(bytes)? {
+                families.insert(added_face.family.clone());
                 handles.push(handle);
                 self.added_faces.push(added_face);
             }
@@ -437,9 +439,10 @@ impl AppleTextSystemState {
         }
         self.memory_source.add_fonts(handles.into_iter())?;
         self.font_selections
-            .retain(|font, _| font.fallbacks.is_none());
-        self.font_ids_by_font_key
-            .retain(|key, _| key.font_fallbacks.is_none());
+            .retain(|font, _| font.fallbacks.is_none() && !families.contains(font.family.as_str()));
+        self.font_ids_by_font_key.retain(|key, _| {
+            key.font_fallbacks.is_none() && !families.contains(key.font_family.as_str())
+        });
         Ok(())
     }
 
