@@ -500,3 +500,50 @@ impl SFSafariViewController {
         unsafe fn init_with_url(this: objc2::rc::Allocated<Self>, url: &NSURL) -> Retained<Self>;
     );
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use gpui::{Image, ImageFormat};
+    use objc2::{
+        ClassType,
+        runtime::{AnyClass, Imp, Sel},
+        sel,
+    };
+
+    /// Reading the general pasteboard can wait for the user's permission.
+    fn use_private_pasteboard() {
+        thread_local! {
+            static PASTEBOARD: Retained<UIPasteboard> = UIPasteboard::pasteboardWithUniqueName();
+        }
+        extern "C-unwind" fn private_pasteboard(_: &AnyClass, _: Sel) -> *mut UIPasteboard {
+            Retained::autorelease_return(PASTEBOARD.with(Clone::clone))
+        }
+        let method = UIPasteboard::class()
+            .class_method(sel!(generalPasteboard))
+            .expect("UIKit has a general pasteboard");
+        // SAFETY: The replacement has the signature of `+generalPasteboard`.
+        unsafe {
+            method.set_implementation(std::mem::transmute::<
+                extern "C-unwind" fn(&AnyClass, Sel) -> *mut UIPasteboard,
+                Imp,
+            >(private_pasteboard));
+        }
+    }
+
+    #[test]
+    fn clipboard_keeps_images_and_text_metadata() {
+        use_private_pasteboard();
+        let platform = IosPlatform::new();
+        for item in [
+            ClipboardItem::new_string("plain".into()),
+            ClipboardItem::new_string_with_metadata("rich".into(), "{\"bold\":true}".into()),
+            ClipboardItem::new_image(&Image::from_bytes(ImageFormat::PNG, vec![1, 2, 3])),
+            ClipboardItem::new_image(&Image::from_bytes(ImageFormat::WEBP, vec![4, 5, 6])),
+            ClipboardItem::new_string("after the image".into()),
+        ] {
+            platform.write_to_clipboard(item.clone());
+            assert_eq!(platform.read_from_clipboard(), Some(item));
+        }
+    }
+}
