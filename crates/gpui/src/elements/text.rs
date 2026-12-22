@@ -615,7 +615,7 @@ struct TextLayoutInner {
     placement: Option<TextPlacement>,
 }
 
-/// Text replaced by an affix at the start or in the middle, which moves the text after it.
+/// Text replaced by an affix, which moves the text after it.
 #[derive(Clone)]
 struct TextElision {
     /// Where the affix is in the laid out text.
@@ -653,6 +653,29 @@ impl TextElision {
                 resume_index,
             })
         })
+    }
+
+    /// Finds the affixes of hard lines that were each truncated at their end.
+    fn find_line_ends(source: &str, shown: &str, affix: &str) -> SmallVec<[Self; 1]> {
+        let mut elisions = SmallVec::new();
+        // A cut that removes whole lines leaves no text after it to move.
+        if source.split('\n').count() != shown.split('\n').count() {
+            return elisions;
+        }
+        let (mut source_start, mut shown_start) = (0, 0);
+        for (source, shown) in source.split('\n').zip(shown.split('\n')) {
+            if source != shown {
+                let cut = shown.len().saturating_sub(affix.len());
+                elisions.push(Self {
+                    affix: shown_start + cut..shown_start + shown.len(),
+                    affix_source_index: source_start + cut,
+                    resume_index: source_start + source.len(),
+                });
+            }
+            source_start += source.len() + 1;
+            shown_start += shown.len() + 1;
+        }
+        elisions
     }
 
     /// Finds the affixes in text that was truncated as a whole or in each hard line.
@@ -940,7 +963,9 @@ impl TextMeasure {
             TruncateFrom::Start | TruncateFrom::Middle if text != *source => {
                 TextElision::find_all(source, &text, &truncation_affix, truncate_from)
             }
-            // Text before the cut keeps its indices.
+            TruncateFrom::End if text != *source => {
+                TextElision::find_line_ends(source, &text, &truncation_affix)
+            }
             TruncateFrom::Start | TruncateFrom::Middle | TruncateFrom::End => SmallVec::new(),
         };
         // Text that fails to shape is measured as empty.
