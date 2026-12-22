@@ -543,7 +543,8 @@ impl MetalRenderer {
         }
         let Some(current) = current_damage else {
             self.drawable_damage.clear();
-            self.drawable_damage.push((texture_key, Some(Bounds::default())));
+            self.drawable_damage
+                .push((texture_key, Some(Bounds::default())));
             return None;
         };
         let clamped = clamp_scissor_bounds(current, viewport_size)?;
@@ -552,9 +553,7 @@ impl MetalRenderer {
         for (key, pending) in &mut self.drawable_damage {
             if *key == texture_key {
                 found = true;
-                effective = pending
-                    .as_ref()
-                    .map(|p| union_device_bounds(*p, clamped));
+                effective = pending.as_ref().map(|p| union_device_bounds(*p, clamped));
                 *pending = Some(Bounds::default());
             } else if let Some(existing) = pending {
                 *existing = union_device_bounds(*existing, clamped);
@@ -564,7 +563,8 @@ impl MetalRenderer {
             if self.drawable_damage.len() >= 8 {
                 self.drawable_damage.clear();
             }
-            self.drawable_damage.push((texture_key, Some(Bounds::default())));
+            self.drawable_damage
+                .push((texture_key, Some(Bounds::default())));
             return None;
         }
         effective.and_then(|rect| clamp_scissor_bounds(rect, viewport_size))
@@ -634,13 +634,13 @@ impl MetalRenderer {
             self.take_drawable_damage(Retained::as_ptr(&texture) as usize, viewport_size, damage);
         let command_buffer =
             match self.render_frame_damaged(scene, &texture, viewport_size, effective_damage) {
-            Ok(command_buffer) => command_buffer,
-            Err(error) => {
-                self.invalidate_drawable_damage();
-                log::error!("failed to render: {error:#}");
-                return;
-            }
-        };
+                Ok(command_buffer) => command_buffer,
+                Err(error) => {
+                    self.invalidate_drawable_damage();
+                    log::error!("failed to render: {error:#}");
+                    return;
+                }
+            };
 
         if let Some(observer) = &observer {
             let completed = observer.clone();
@@ -1195,7 +1195,14 @@ impl MetalRenderer {
                             );
                             command_encoder.setDepthStencilState(Some(&self.depth_test_state));
                         }
-                        custom::draw(run, &blurred, &command_encoder, viewport_size, znear, scissor);
+                        custom::draw(
+                            run,
+                            &blurred,
+                            &command_encoder,
+                            viewport_size,
+                            znear,
+                            scissor,
+                        );
                         if !blurred.is_empty() {
                             self.end_backdrops();
                         }
@@ -1364,13 +1371,14 @@ impl MetalRenderer {
                 }
                 // SAFETY: `run` lies within the uploaded native views buffer.
                 unsafe {
-                    command_encoder.drawPrimitives_vertexStart_vertexCount_instanceCount_baseInstance(
-                        MTLPrimitiveType::TriangleStrip,
-                        0,
-                        4,
-                        run.len(),
-                        run.start,
-                    );
+                    command_encoder
+                        .drawPrimitives_vertexStart_vertexCount_instanceCount_baseInstance(
+                            MTLPrimitiveType::TriangleStrip,
+                            0,
+                            4,
+                            run.len(),
+                            run.start,
+                        );
                 }
             },
         );
@@ -1467,13 +1475,14 @@ impl MetalRenderer {
                 }
                 // SAFETY: `run` lies within the uploaded shadows buffer.
                 unsafe {
-                    command_encoder.drawPrimitives_vertexStart_vertexCount_instanceCount_baseInstance(
-                        MTLPrimitiveType::TriangleStrip,
-                        0,
-                        4,
-                        run.len(),
-                        run.start,
-                    );
+                    command_encoder
+                        .drawPrimitives_vertexStart_vertexCount_instanceCount_baseInstance(
+                            MTLPrimitiveType::TriangleStrip,
+                            0,
+                            4,
+                            run.len(),
+                            run.start,
+                        );
                 }
             },
         );
@@ -1514,13 +1523,14 @@ impl MetalRenderer {
                 }
                 // SAFETY: `run` lies within the uploaded quads buffer.
                 unsafe {
-                    command_encoder.drawPrimitives_vertexStart_vertexCount_instanceCount_baseInstance(
-                        MTLPrimitiveType::TriangleStrip,
-                        0,
-                        4,
-                        run.len(),
-                        run.start,
-                    );
+                    command_encoder
+                        .drawPrimitives_vertexStart_vertexCount_instanceCount_baseInstance(
+                            MTLPrimitiveType::TriangleStrip,
+                            0,
+                            4,
+                            run.len(),
+                            run.start,
+                        );
                 }
             },
         );
@@ -1539,7 +1549,9 @@ impl MetalRenderer {
             underlines,
             range,
             damage,
-            |underline| damage_intersects_clipped(damage, underline.bounds, &underline.content_mask),
+            |underline| {
+                damage_intersects_clipped(damage, underline.bounds, &underline.content_mask)
+            },
             |run| {
                 if !bound {
                     command_encoder.setRenderPipelineState(&self.underlines_pipeline_state);
@@ -1561,13 +1573,14 @@ impl MetalRenderer {
                 }
                 // SAFETY: `run` lies within the uploaded underlines buffer.
                 unsafe {
-                    command_encoder.drawPrimitives_vertexStart_vertexCount_instanceCount_baseInstance(
-                        MTLPrimitiveType::TriangleStrip,
-                        0,
-                        4,
-                        run.len(),
-                        run.start,
-                    );
+                    command_encoder
+                        .drawPrimitives_vertexStart_vertexCount_instanceCount_baseInstance(
+                            MTLPrimitiveType::TriangleStrip,
+                            0,
+                            4,
+                            run.len(),
+                            run.start,
+                        );
                 }
             },
         );
@@ -1631,13 +1644,14 @@ impl MetalRenderer {
                 }
                 // SAFETY: `run` lies within the uploaded monochrome sprites buffer.
                 unsafe {
-                    command_encoder.drawPrimitives_vertexStart_vertexCount_instanceCount_baseInstance(
-                        MTLPrimitiveType::TriangleStrip,
-                        0,
-                        4,
-                        run.len(),
-                        run.start,
-                    );
+                    command_encoder
+                        .drawPrimitives_vertexStart_vertexCount_instanceCount_baseInstance(
+                            MTLPrimitiveType::TriangleStrip,
+                            0,
+                            4,
+                            run.len(),
+                            run.start,
+                        );
                 }
             },
         );
@@ -1695,13 +1709,14 @@ impl MetalRenderer {
                 }
                 // SAFETY: `run` lies within the uploaded polychrome sprites buffer.
                 unsafe {
-                    command_encoder.drawPrimitives_vertexStart_vertexCount_instanceCount_baseInstance(
-                        MTLPrimitiveType::TriangleStrip,
-                        0,
-                        4,
-                        run.len(),
-                        run.start,
-                    );
+                    command_encoder
+                        .drawPrimitives_vertexStart_vertexCount_instanceCount_baseInstance(
+                            MTLPrimitiveType::TriangleStrip,
+                            0,
+                            4,
+                            run.len(),
+                            run.start,
+                        );
                 }
             },
         );
@@ -1954,10 +1969,7 @@ fn clamp_scissor_bounds(
     })
 }
 
-fn union_device_bounds(
-    a: Bounds<DevicePixels>,
-    b: Bounds<DevicePixels>,
-) -> Bounds<DevicePixels> {
+fn union_device_bounds(a: Bounds<DevicePixels>, b: Bounds<DevicePixels>) -> Bounds<DevicePixels> {
     if a.size.width.0 <= 0 || a.size.height.0 <= 0 {
         return b;
     }
@@ -3206,14 +3218,18 @@ fragment float4 backdrop_test_fragment(Out in [[stage_in]], constant float4 &are
                         size: size(gpui::ScaledPixels(24.), gpui::ScaledPixels(16.)),
                     },
                     content_mask: full_mask,
-                    background: gpui::hsla(0.55, 0.4, 0.4, if i % 2 == 0 { 1.0 } else { 0.5 }).into(),
+                    background: gpui::hsla(0.55, 0.4, 0.4, if i % 2 == 0 { 1.0 } else { 0.5 })
+                        .into(),
                     ..Default::default()
                 });
                 if i % 4 == 0 {
                     scene.insert_primitive(gpui::Shadow {
                         blur_radius: gpui::ScaledPixels(6.),
                         bounds: Bounds {
-                            origin: gpui::point(gpui::ScaledPixels(x - 6.), gpui::ScaledPixels(y - 6.)),
+                            origin: gpui::point(
+                                gpui::ScaledPixels(x - 6.),
+                                gpui::ScaledPixels(y - 6.),
+                            ),
                             size: size(gpui::ScaledPixels(36.), gpui::ScaledPixels(28.)),
                         },
                         shape_bounds: Bounds {
@@ -3247,7 +3263,10 @@ fragment float4 backdrop_test_fragment(Out in [[stage_in]], constant float4 &are
             }
             scene.insert_primitive(gpui::Quad {
                 bounds: Bounds {
-                    origin: gpui::point(gpui::ScaledPixels(spinner_x), gpui::ScaledPixels(spinner_y)),
+                    origin: gpui::point(
+                        gpui::ScaledPixels(spinner_x),
+                        gpui::ScaledPixels(spinner_y),
+                    ),
                     size: size(gpui::ScaledPixels(22.), gpui::ScaledPixels(22.)),
                 },
                 content_mask: full_mask,
@@ -3292,7 +3311,13 @@ fragment float4 backdrop_test_fragment(Out in [[stage_in]], constant float4 &are
         for i in 0..200 {
             let x = ((i * 97) % 2000) as f32;
             let y = ((i * 53) % 1500) as f32;
-            base.push((x, y, 120., 40., gpui::rgb(0x22303e + (i * 0x0101) as u32).into()));
+            base.push((
+                x,
+                y,
+                120.,
+                40.,
+                gpui::rgb(0x22303e + (i * 0x0101) as u32).into(),
+            ));
         }
         let spinner_damage = Bounds {
             origin: gpui::point(DevicePixels(2098), DevicePixels(18)),
@@ -3320,7 +3345,11 @@ fragment float4 backdrop_test_fragment(Out in [[stage_in]], constant float4 &are
             let dx = (frame % 2) as f32;
             quads.push((2100. + dx, 20., 22., 22., gpui::rgb(0x568fd6).into()));
             let scene = make_quad_scene(&quads);
-            let dmg = if frame == 0 { None } else { Some(spinner_damage) };
+            let dmg = if frame == 0 {
+                None
+            } else {
+                Some(spinner_damage)
+            };
             let cb = renderer
                 .render_frame_damaged(&scene, &target, viewport, dmg)
                 .unwrap();
@@ -3385,7 +3414,10 @@ fragment float4 backdrop_test_fragment(Out in [[stage_in]], constant float4 &are
                     scene.insert_primitive(gpui::Shadow {
                         blur_radius: gpui::ScaledPixels(8.),
                         bounds: Bounds {
-                            origin: gpui::point(gpui::ScaledPixels(x - 8.), gpui::ScaledPixels(y - 8.)),
+                            origin: gpui::point(
+                                gpui::ScaledPixels(x - 8.),
+                                gpui::ScaledPixels(y - 8.),
+                            ),
                             size: size(gpui::ScaledPixels(176.), gpui::ScaledPixels(60.)),
                         },
                         shape_bounds: Bounds {
@@ -3407,7 +3439,10 @@ fragment float4 backdrop_test_fragment(Out in [[stage_in]], constant float4 &are
                         order: Default::default(),
                         wave_thickness: gpui::ScaledPixels(2.),
                         bounds: Bounds {
-                            origin: gpui::point(gpui::ScaledPixels(x + 8.), gpui::ScaledPixels(y + 32.)),
+                            origin: gpui::point(
+                                gpui::ScaledPixels(x + 8.),
+                                gpui::ScaledPixels(y + 32.),
+                            ),
                             size: size(gpui::ScaledPixels(110.), gpui::ScaledPixels(2.)),
                         },
                         content_mask: full_mask,
@@ -3438,7 +3473,11 @@ fragment float4 backdrop_test_fragment(Out in [[stage_in]], constant float4 &are
         let mut full_us = Vec::new();
         let mut partial_us = Vec::new();
         for frame in 0..140 {
-            let scene = if frame % 2 == 0 { &scene_even } else { &scene_odd };
+            let scene = if frame % 2 == 0 {
+                &scene_even
+            } else {
+                &scene_odd
+            };
             let cb = renderer
                 .render_frame_damaged(scene, &target, viewport, None)
                 .unwrap();
@@ -3449,8 +3488,16 @@ fragment float4 backdrop_test_fragment(Out in [[stage_in]], constant float4 &are
             }
         }
         for frame in 0..140 {
-            let scene = if frame % 2 == 0 { &scene_even } else { &scene_odd };
-            let dmg = if frame == 0 { None } else { Some(spinner_damage) };
+            let scene = if frame % 2 == 0 {
+                &scene_even
+            } else {
+                &scene_odd
+            };
+            let dmg = if frame == 0 {
+                None
+            } else {
+                Some(spinner_damage)
+            };
             let cb = renderer
                 .render_frame_damaged(scene, &target, viewport, dmg)
                 .unwrap();
