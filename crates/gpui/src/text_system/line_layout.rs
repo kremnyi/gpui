@@ -2311,6 +2311,31 @@ pub(crate) struct LineLayoutIndex {
     wrapped_lines_index: usize,
 }
 
+impl LineLayoutIndex {
+    /// Returns where `range` ended up after [`LineLayoutCache::reuse_layouts`] replayed `from`
+    /// as `to`, or `None` if it wasn't part of it.
+    pub(crate) fn moved_range(
+        range: &Range<Self>,
+        from: &Range<Self>,
+        to: &Range<Self>,
+    ) -> Option<Range<Self>> {
+        let was_replayed = [&range.start, &range.end, &from.start, &from.end]
+            .iter()
+            .all(|index| index.font_generation == to.start.font_generation)
+            && from.start.lines_index <= range.start.lines_index
+            && range.end.lines_index <= from.end.lines_index
+            && from.start.wrapped_lines_index <= range.start.wrapped_lines_index
+            && range.end.wrapped_lines_index <= from.end.wrapped_lines_index;
+        let moved = |index: &Self| Self {
+            font_generation: index.font_generation,
+            lines_index: index.lines_index - from.start.lines_index + to.start.lines_index,
+            wrapped_lines_index: index.wrapped_lines_index - from.start.wrapped_lines_index
+                + to.start.wrapped_lines_index,
+        };
+        was_replayed.then(|| moved(&range.start)..moved(&range.end))
+    }
+}
+
 impl LineLayoutCache {
     pub(super) fn new(
         platform_text_system: Arc<dyn PlatformTextSystem>,

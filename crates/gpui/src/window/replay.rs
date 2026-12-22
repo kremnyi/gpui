@@ -1,16 +1,12 @@
-use crate::text_system::LineLayoutIndex;
 use crate::window::frame_records::FrameRecordId;
 use crate::{
     AnyElement, App, AvailableSpace, Bounds, ContentMask, EntityId, GlobalElementId, Pixels, Size,
     TextStyle, Window,
 };
 use gpui_util::collections::FxHashSet;
-use std::ops::Range;
 
 struct ViewRecording {
     record: FrameRecordId,
-    prepaint_layouts: (u64, Range<LineLayoutIndex>),
-    paint_layouts: (u64, Range<LineLayoutIndex>),
     cache_key: ViewCacheKey,
     /// Reads from both phases, restored during prepaint replay so the window stays subscribed.
     accessed_entities: FxHashSet<EntityId>,
@@ -66,7 +62,6 @@ impl Window {
                     return None;
                 }
 
-                let layout_start = window.text_system.layout_index();
                 let (record, (element, accessed_entities)) = window.record_prepaint(|window| {
                     cx.detect_accessed_entities(|cx| {
                         let mut element = render(window, cx);
@@ -79,15 +74,9 @@ impl Window {
                         element
                     })
                 });
-                let prepaint_layouts = (
-                    window.rendered_frame.records.generation(),
-                    layout_start..window.text_system.layout_index(),
-                );
 
                 *slot = Some(ViewRecording {
                     record,
-                    prepaint_layouts,
-                    paint_layouts: (0, LineLayoutIndex::default()..LineLayoutIndex::default()),
                     cache_key,
                     accessed_entities,
                 });
@@ -121,24 +110,15 @@ impl Window {
                     // known until prepaint finishes. Keep the opacity that actually produced the
                     // output and schedule a correction if replay used a different opacity.
                     if let Some(element) = element {
-                        let layout_start = window.text_system.layout_index();
                         let accessed_entities = window.record_paint(recording.record, |window| {
                             let ((), accessed_entities) =
                                 cx.detect_accessed_entities(|cx| element.paint(window, cx));
                             accessed_entities
                         });
                         recording.accessed_entities.extend(accessed_entities);
-                        recording.paint_layouts = (
-                            window.rendered_frame.records.generation(),
-                            layout_start..window.text_system.layout_index(),
-                        );
                         recording.cache_key.opacity_bits = opacity_bits;
                     } else {
-                        window.reuse_paint_record(
-                            recording.record,
-                            &mut recording.prepaint_layouts,
-                            &mut recording.paint_layouts,
-                        );
+                        window.reuse_paint_record(recording.record);
                         window.rebind_reused_outer_groups(recording.record, cx);
                         if recording.cache_key.opacity_bits != opacity_bits {
                             window.request_animation_frame();

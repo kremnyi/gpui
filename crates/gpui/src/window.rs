@@ -846,8 +846,6 @@ pub(crate) struct DeferredDraw {
     element: Option<AnyElement>,
     absolute_offset: Point<Pixels>,
     record: Option<FrameRecordId>,
-    prepaint_layouts: (u64, Range<LineLayoutIndex>),
-    paint_layouts: (u64, Range<LineLayoutIndex>),
     /// The entities the deferred element accessed while it was last drawn, in
     /// any phase, restored when its prepaint is reused.
     accessed_entities: FxHashSet<EntityId>,
@@ -4508,13 +4506,12 @@ impl Window {
                         });
                     });
                     self.rendered_frame.records.end_record();
-                    let prepaint_layouts = (
-                        self.rendered_frame.records.generation(),
+                    self.rendered_frame.records.push_line_layouts(
+                        record_id,
                         layout_start..self.text_system.layout_index(),
                     );
                     let deferred_draw = &mut self.rendered_frame.deferred_draws[draw_id];
                     deferred_draw.record = Some(record_id);
-                    deferred_draw.prepaint_layouts = prepaint_layouts;
                     deferred_draw.accessed_entities = accessed_entities;
                     deferred_draw.element = Some(element);
                     self.element_id_stack.clear();
@@ -4575,7 +4572,6 @@ impl Window {
                 self.rendered_frame
                     .dispatch_tree
                     .set_active_node(parent_node);
-                let layout_start = self.text_system.layout_index();
                 let accessed_entities = self.record_paint(record_id, |window| {
                     let ((), accessed_entities) = cx.detect_accessed_entities(|cx| {
                         window.with_rendered_view(current_view, |window| {
@@ -4588,27 +4584,12 @@ impl Window {
                     });
                     accessed_entities
                 });
-                let paint_layouts = (
-                    self.rendered_frame.records.generation(),
-                    layout_start..self.text_system.layout_index(),
-                );
                 let deferred_draw = &mut self.rendered_frame.deferred_draws[draw_id];
                 deferred_draw.accessed_entities.extend(accessed_entities);
-                deferred_draw.paint_layouts = paint_layouts;
                 self.element_id_stack.clear();
                 self.text_style_stack.clear();
             } else {
-                let (mut prepaint_layouts, mut paint_layouts) = {
-                    let deferred_draw = &self.rendered_frame.deferred_draws[draw_id];
-                    (
-                        deferred_draw.prepaint_layouts.clone(),
-                        deferred_draw.paint_layouts.clone(),
-                    )
-                };
-                self.reuse_paint_record(record_id, &mut prepaint_layouts, &mut paint_layouts);
-                let deferred_draw = &mut self.rendered_frame.deferred_draws[draw_id];
-                deferred_draw.prepaint_layouts = prepaint_layouts;
-                deferred_draw.paint_layouts = paint_layouts;
+                self.reuse_paint_record(record_id);
             }
         }
     }
@@ -4618,9 +4599,13 @@ impl Window {
         &mut self,
         f: impl FnOnce(&mut Self) -> R,
     ) -> (FrameRecordId, R) {
+        let layout_start = self.text_system.layout_index();
         let id = self.rendered_frame.records.begin_prepaint();
         let result = f(self);
         self.rendered_frame.records.end_record();
+        self.rendered_frame
+            .records
+            .push_line_layouts(id, layout_start..self.text_system.layout_index());
         (id, result)
     }
 
@@ -4630,9 +4615,13 @@ impl Window {
         id: FrameRecordId,
         f: impl FnOnce(&mut Self) -> R,
     ) -> R {
+        let layout_start = self.text_system.layout_index();
         self.rendered_frame.records.begin_paint(id);
         let result = f(self);
         self.rendered_frame.records.end_record();
+        self.rendered_frame
+            .records
+            .push_line_layouts(id, layout_start..self.text_system.layout_index());
         if self.rendered_frame.records.is_at_root() {
             self.rendered_frame
                 .records
@@ -4720,29 +4709,21 @@ impl Window {
         }
     }
 
-    pub(super) fn reuse_paint_record(
-        &mut self,
-        id: FrameRecordId,
-        prepaint_layouts: &mut (u64, Range<LineLayoutIndex>),
-        paint_layouts: &mut (u64, Range<LineLayoutIndex>),
-    ) {
+    pub(super) fn reuse_paint_record(&mut self, id: FrameRecordId) {
         self.rendered_frame.records.reuse_paint(id);
         if self.rendered_frame.records.is_at_root() {
             self.rendered_frame
                 .records
                 .flatten_record(id, &mut self.rendered_frame.scene);
         }
-        self.reuse_line_layouts(prepaint_layouts);
-        self.reuse_line_layouts(paint_layouts);
-    }
-
-    fn reuse_line_layouts(&mut self, layouts: &mut (u64, Range<LineLayoutIndex>)) {
-        let current_gen = self.rendered_frame.records.generation();
-        let prev_gen = current_gen.saturating_sub(1);
-        if layouts.0 != 0 && layouts.0 == prev_gen {
+        for previous in self.rendered_frame.records.previous_line_layouts(id) {
             let start = self.text_system.layout_index();
-            self.text_system.reuse_layouts(layouts.1.clone());
-            *layouts = (current_gen, start..self.text_system.layout_index());
+            self.text_system.reuse_layouts(previous.clone());
+            self.rendered_frame.records.move_line_layouts(
+                id,
+                &previous,
+                &(start..self.text_system.layout_index()),
+            );
         }
     }
 
@@ -5202,8 +5183,6 @@ impl Window {
             element: Some(element),
             absolute_offset,
             record: None,
-            prepaint_layouts: (0, LineLayoutIndex::default()..LineLayoutIndex::default()),
-            paint_layouts: (0, LineLayoutIndex::default()..LineLayoutIndex::default()),
             accessed_entities: FxHashSet::default(),
         });
         self.rendered_frame.records.push_deferred_draw(draw_id);
