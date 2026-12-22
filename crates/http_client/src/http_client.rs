@@ -181,7 +181,7 @@ impl HttpClientWithProxy {
     /// Returns a new [`HttpClientWithProxy`] with the given proxy URL.
     pub fn new(client: Arc<dyn HttpClient>, proxy_url: Option<String>) -> Self {
         let proxy_url = proxy_url
-            .and_then(|proxy| proxy.parse().ok())
+            .and_then(|proxy| parse_proxy(&proxy))
             .or_else(read_proxy_from_env);
 
         Self::new_url(client, proxy_url)
@@ -324,13 +324,15 @@ fn proxy_from_vars(var: impl Fn(&str) -> Option<String>) -> Option<Url> {
     ENV_VARS
         .iter()
         .find_map(|name| var(name).filter(|value| !value.is_empty()))
-        .and_then(|value| {
-            if value.contains("://") {
-                value.parse().ok()
-            } else {
-                format!("http://{value}").parse().ok()
-            }
-        })
+        .and_then(|value| parse_proxy(&value))
+}
+
+fn parse_proxy(value: &str) -> Option<Url> {
+    if value.contains("://") {
+        value.parse().ok()
+    } else {
+        format!("http://{value}").parse().ok()
+    }
 }
 
 pub fn read_no_proxy_from_env() -> Option<String> {
