@@ -440,6 +440,19 @@ impl AtlasBackend for WgpuAtlasTextures {
         size: Size<DevicePixels>,
         bytes: &[u8],
     ) -> Result<AtlasTile> {
+        let bytes_per_pixel = match kind {
+            AtlasTextureKind::Monochrome => 1,
+            AtlasTextureKind::Subpixel | AtlasTextureKind::Polychrome => 4,
+        };
+        let required = (size.width.0 as usize)
+            .checked_mul(size.height.0 as usize)
+            .and_then(|pixels| pixels.checked_mul(bytes_per_pixel))
+            .context("atlas tile size overflow")?;
+        anyhow::ensure!(
+            bytes.len() >= required,
+            "atlas tile needs {required} bytes, got {}",
+            bytes.len()
+        );
         let tile = self
             .allocate(size, kind, is_image)
             .context("failed to allocate")?;
