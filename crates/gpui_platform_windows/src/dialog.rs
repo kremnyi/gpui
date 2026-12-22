@@ -28,8 +28,9 @@ use windows::{
             },
             Shell::{
                 Common::COMDLG_FILTERSPEC, FOS_ALLOWMULTISELECT, FOS_FILEMUSTEXIST,
-                FOS_PICKFOLDERS, FileOpenDialog, FileSaveDialog, IFileOpenDialog, IFileSaveDialog,
-                IShellItem, SHCreateItemFromParsingName, SIGDN_FILESYSPATH,
+                FOS_FORCEFILESYSTEM, FOS_PICKFOLDERS, FileOpenDialog, FileSaveDialog,
+                IFileOpenDialog, IFileSaveDialog, IShellItem, SHCreateItemFromParsingName,
+                SIGDN_FILESYSPATH,
             },
             WindowsAndMessaging::*,
         },
@@ -265,7 +266,8 @@ fn file_open_dialog(options: PathPromptOptions, window: HWND) -> Result<Option<V
     let folder_dialog: IFileOpenDialog =
         unsafe { CoCreateInstance(&FileOpenDialog, None, CLSCTX_ALL)? };
 
-    let mut dialog_options = FOS_FILEMUSTEXIST;
+    // Without this the user can pick items that have no path, such as "This PC".
+    let mut dialog_options = FOS_FILEMUSTEXIST | FOS_FORCEFILESYSTEM;
     if options.multiple {
         dialog_options |= FOS_ALLOWMULTISELECT;
     }
