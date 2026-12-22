@@ -622,6 +622,7 @@ impl TouchGestureRecognizer {
                             lock_delta_to_axis(&mut delta, axis);
                         }
                         touch.emitted_position = target;
+                        self.last_tap = None;
                         recognized.push(RecognizedTouchGesture::Scroll(scroll_event(
                             touch.start_position,
                             delta,
