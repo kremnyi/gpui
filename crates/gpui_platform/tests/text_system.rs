@@ -2364,6 +2364,25 @@ fn features_and_fallbacks_select_their_own_font_id() -> Result<()> {
 }
 
 #[test]
+fn adding_a_weight_updates_a_cached_primary_font() -> Result<()> {
+    let system = gpui_platform::current_text_system();
+    system.add_fonts(vec![Cow::Borrowed(FALLBACK_REGULAR)])?;
+    let request = Font {
+        weight: FontWeight::BOLD,
+        ..font("GpuiTestFallback")
+    };
+    let before = system.font_id(&request)?;
+    let regular = expected_glyph(&*system, before, 'y').context("regular y")?;
+
+    system.add_fonts(vec![Cow::Borrowed(FALLBACK_BOLD)])?;
+    let after = system.font_id(&request)?;
+    let bold = expected_glyph(&*system, after, 'y').context("bold y")?;
+    assert_ne!(bold, regular);
+    assert_eq!(expected_glyph(&*system, before, 'y'), Some(regular));
+    Ok(())
+}
+
+#[test]
 fn missing_weights_and_styles_select_the_face_the_family_has() -> Result<()> {
     let text_system = text_system_with_ibm_plex()?;
     let regular = font("IBM Plex Sans");
