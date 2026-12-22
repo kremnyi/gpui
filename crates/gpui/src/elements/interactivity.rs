@@ -2637,7 +2637,9 @@ impl Interactivity {
                 .as_ref()
                 .and_then(|state| state.hover_state.clone());
             let hitbox_id = hitbox.id;
-            // Without an element id there is no state, so compare with what this frame painted.
+            // The element can be painted as hovered without a mouse move, when it moves under a
+            // still pointer. The state doesn't know about that, so also compare with what this
+            // frame painted.
             let painted_hovered = hitbox_id.is_hovered(window);
             let current_view = window.current_view();
 
@@ -2646,11 +2648,10 @@ impl Interactivity {
                     return;
                 }
                 let hovered = hitbox_id.is_hovered(window);
-                let was_hovered = match &hover_state {
-                    Some(state) => mem::replace(&mut state.borrow_mut().element, hovered),
-                    None => painted_hovered,
-                };
-                if hovered != was_hovered {
+                let state_changed = hover_state.as_ref().is_some_and(|state| {
+                    mem::replace(&mut state.borrow_mut().element, hovered) != hovered
+                });
+                if state_changed || hovered != painted_hovered {
                     cx.notify(current_view);
                 }
             });
