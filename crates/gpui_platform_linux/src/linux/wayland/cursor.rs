@@ -2,6 +2,7 @@ use crate::linux::Globals;
 use crate::linux::{DEFAULT_CURSOR_ICON_NAME, log_cursor_icon_warning};
 use anyhow::{Context as _, anyhow};
 use gpui_util::ResultExt;
+use std::env;
 
 use wayland_client::Connection;
 use wayland_client::protocol::wl_surface::WlSurface;
@@ -32,6 +33,11 @@ impl Drop for Cursor {
 
 impl Cursor {
     pub(super) fn new(connection: &Connection, globals: &Globals, size: u32) -> Self {
+        let size = env::var("XCURSOR_SIZE")
+            .ok()
+            .and_then(|size| size.parse().ok())
+            .filter(|&size| size > 0)
+            .unwrap_or(size);
         let mut this = Self {
             loaded_theme: None,
             size,
@@ -51,16 +57,16 @@ impl Cursor {
         {
             return;
         }
-        let result = if let Some(theme_name) = theme_name.as_ref() {
-            CursorTheme::load_from_name(
-                &self.connection,
-                self.shm.clone(),
-                theme_name,
-                self.scaled_size,
-            )
-        } else {
-            CursorTheme::load(&self.connection, self.shm.clone(), self.scaled_size)
-        };
+        // `CursorTheme::load` would replace the scaled size with `XCURSOR_SIZE`.
+        let result = CursorTheme::load_from_name(
+            &self.connection,
+            self.shm.clone(),
+            &theme_name
+                .clone()
+                .or_else(|| env::var("XCURSOR_THEME").ok())
+                .unwrap_or_else(|| "default".to_owned()),
+            self.scaled_size,
+        );
         if let Some(theme) = result
             .context("Wayland: Failed to load cursor theme")
             .log_err()
