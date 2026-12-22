@@ -351,6 +351,9 @@ impl MacPlatform {
                 let menu_item = NSMenuItem::new(self.1);
                 menu_item.setTitle(&menu_title);
                 menu_item.setSubmenu(Some(&menu));
+                if menu_config.disabled {
+                    disable_submenu_item(&menu_item);
+                }
                 application_menu.addItem(&menu_item);
 
                 if menu_config.name == "Window" {
@@ -456,7 +459,9 @@ impl MacPlatform {
                         );
                     }
                     item.setSubmenu(Some(&submenu));
-                    item.setEnabled(!disabled);
+                    if *disabled {
+                        disable_submenu_item(&item);
+                    }
                     item.setTitle(&NSString::from_str(name));
                     item
                 }
@@ -1607,6 +1612,17 @@ extern "C-unwind" fn validate_menu_item(this: &AnyObject, _: Sel, item: *mut NSM
     };
     set_menu_shortcut(item, state.binding.as_ref());
     (!disabled && state.enabled).to_objc()
+}
+
+/// AppKit enables an item with a submenu on its own and ignores `setEnabled:`. Sending
+/// it to the delegate with no action tag makes `validate_menu_item` disable it.
+fn disable_submenu_item(item: &NSMenuItem) {
+    // SAFETY: The delegate implements `handleGPUIMenuItem:`, and a nil target sends the
+    // item's validation along the responder chain to it.
+    unsafe {
+        item.setAction(Some(sel!(handleGPUIMenuItem:)));
+        item.setTarget(None);
+    }
 }
 
 fn set_menu_shortcut(item: &NSMenuItem, binding: Option<&KeyBinding>) {
