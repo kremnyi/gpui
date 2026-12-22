@@ -2813,6 +2813,14 @@ mod tests {
     }
 
     #[test]
+    fn glyph_for_char_reports_a_missing_character() -> Result<()> {
+        let system = DirectWriteTextSystem::new()?;
+        let font_id = system.font_id(&gpui::font("Consolas"))?;
+        assert_eq!(system.glyph_for_char(font_id, '\u{e0b0}'), None);
+        Ok(())
+    }
+
+    #[test]
     fn fallback_font_maps_supplementary_character() -> Result<()> {
         let system = DirectWriteTextSystem::new()?;
         let base = system.font_id(&gpui::font("Consolas"))?;
