@@ -2875,6 +2875,71 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn minimizing_a_minimized_window_keeps_its_frame_callback() -> anyhow::Result<()> {
+        use gpui::WindowBounds;
+        use std::rc::Rc;
+        use windows::Win32::UI::WindowsAndMessaging::{
+            SW_MINIMIZE, SW_SHOWMINIMIZED, SW_SHOWMINNOACTIVE, SW_SHOWNA, SW_SHOWNOACTIVATE,
+            SetWindowPlacement, ShowWindow, WINDOWPLACEMENT,
+        };
+
+        let platform = Rc::new(crate::WindowsPlatform::for_window_tests()?);
+        inspect_window_on(
+            platform.clone(),
+            WindowBounds::Windowed,
+            None,
+            async move |_, hwnd, _| {
+                let window = platform.window_for_test(hwnd).unwrap();
+                let has_callback = || {
+                    let callback = window.state.callbacks.request_frame.take();
+                    let present = callback.is_some();
+                    window.state.callbacks.request_frame.set(callback);
+                    present
+                };
+                let show = |command| {
+                    // SAFETY: The test owns this live HWND on the calling thread.
+                    unsafe {
+                        let _ = ShowWindow(hwnd, command);
+                    }
+                };
+                let place = || -> anyhow::Result<()> {
+                    let mut placement = WINDOWPLACEMENT {
+                        length: std::mem::size_of::<WINDOWPLACEMENT>() as u32,
+                        ..Default::default()
+                    };
+                    // SAFETY: The HWND is live and the placement is a sized, writable struct.
+                    unsafe {
+                        super::GetWindowPlacement(hwnd, &mut placement)?;
+                        SetWindowPlacement(hwnd, &placement)?;
+                    }
+                    Ok(())
+                };
+                let mut lost = Vec::new();
+                for (name, command) in [
+                    ("SW_MINIMIZE", Some(SW_MINIMIZE)),
+                    ("SW_SHOWMINNOACTIVE", Some(SW_SHOWMINNOACTIVE)),
+                    ("SW_SHOWMINIMIZED", Some(SW_SHOWMINIMIZED)),
+                    ("SetWindowPlacement", None),
+                ] {
+                    show(SW_SHOWNA);
+                    show(SW_SHOWMINNOACTIVE);
+                    match command {
+                        Some(command) => show(command),
+                        None => place()?,
+                    }
+                    show(SW_SHOWNOACTIVATE);
+                    if !has_callback() {
+                        lost.push(name);
+                        break;
+                    }
+                }
+                anyhow::ensure!(lost.is_empty(), "frame callback lost after {lost:?}");
+                Ok(())
+            },
+        )?
+    }
+
+    #[test]
     fn an_idle_window_is_invalidated_only_when_it_needs_a_frame() -> anyhow::Result<()> {
         use gpui::WindowBounds;
         use std::rc::Rc;
