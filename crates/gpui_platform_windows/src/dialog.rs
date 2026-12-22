@@ -28,8 +28,9 @@ use windows::{
             },
             Shell::{
                 Common::COMDLG_FILTERSPEC, FOS_ALLOWMULTISELECT, FOS_FILEMUSTEXIST,
-                FOS_PICKFOLDERS, FileOpenDialog, FileSaveDialog, IFileOpenDialog, IFileSaveDialog,
-                IShellItem, SHCreateItemFromParsingName, SIGDN_FILESYSPATH,
+                FOS_FORCEFILESYSTEM, FOS_PICKFOLDERS, FileOpenDialog, FileSaveDialog,
+                IFileOpenDialog, IFileSaveDialog, IShellItem, SHCreateItemFromParsingName,
+                SIGDN_FILESYSPATH,
             },
             WindowsAndMessaging::*,
         },
@@ -265,7 +266,8 @@ fn file_open_dialog(options: PathPromptOptions, window: HWND) -> Result<Option<V
     let folder_dialog: IFileOpenDialog =
         unsafe { CoCreateInstance(&FileOpenDialog, None, CLSCTX_ALL)? };
 
-    let mut dialog_options = FOS_FILEMUSTEXIST;
+    // Without this the user can pick items that have no path, such as "This PC".
+    let mut dialog_options = FOS_FILEMUSTEXIST | FOS_FORCEFILESYSTEM;
     if options.multiple {
         dialog_options |= FOS_ALLOWMULTISELECT;
     }
@@ -681,6 +683,82 @@ mod tests {
 
         assert_eq!(answer?, Some(2));
         assert_eq!(SHOWN.take(), ["Save & Close", "R&D", "Cancel"]);
+        Ok(())
+    }
+
+    #[test]
+    fn folder_picker_refuses_folders_without_a_path() -> Result<()> {
+        use std::cell::Cell;
+        use windows::Win32::UI::Input::KeyboardAndMouse::SetActiveWindow;
+
+        thread_local! {
+            static TICKS: Cell<u32> = const { Cell::new(0) };
+        }
+
+        unsafe extern "system" fn enter_this_pc(hwnd: HWND, _: LPARAM) -> BOOL {
+            let mut class_name = [0u16; 32];
+            // SAFETY: The enumerated child window is live and the buffer is writable.
+            let length = unsafe { GetClassNameW(hwnd, &mut class_name) } as usize;
+            if String::from_utf16_lossy(&class_name[..length]) == "Edit" {
+                let this_pc = w!("::{20D04FE0-3AEA-1069-A2D8-08002B30309D}");
+                // SAFETY: The control copies the static, null-terminated string.
+                unsafe {
+                    SendMessageW(
+                        hwnd,
+                        WM_SETTEXT,
+                        None,
+                        Some(LPARAM(this_pc.as_ptr() as isize)),
+                    )
+                };
+            }
+            TRUE
+        }
+
+        unsafe extern "system" fn select_in_dialog(hwnd: HWND, lparam: LPARAM) -> BOOL {
+            // SAFETY: The enumerated window belongs to this thread.
+            unsafe {
+                if TICKS.get() > 30 {
+                    return close_dialog(hwnd, lparam);
+                }
+                if TICKS.get().is_multiple_of(10)
+                    && let Ok(select) = GetDlgItem(Some(hwnd), IDOK.0)
+                {
+                    // `BM_CLICK` can fail while the dialog is inactive.
+                    let _ = SetActiveWindow(hwnd);
+                    let _ = EnumChildWindows(Some(hwnd), Some(enter_this_pc), lparam);
+                    SendMessageW(select, BM_CLICK, None, None);
+                }
+            }
+            TRUE
+        }
+
+        unsafe extern "system" fn select_this_pc(_: HWND, _: u32, _: usize, _: u32) {
+            TICKS.set(TICKS.get() + 1);
+            // SAFETY: The callback only visits windows of the calling thread.
+            let _ = unsafe {
+                EnumThreadWindows(GetCurrentThreadId(), Some(select_in_dialog), LPARAM(0))
+            };
+        }
+
+        let _serialized = crate::WindowsPlatform::lock_desktop_for_test();
+        let _desktop = crate::window::tests::private_desktop()?;
+        let _apartment = ComApartment::new(COINIT_APARTMENTTHREADED)?;
+        // SAFETY: The timer runs on this thread, inside the dialog's modal loop.
+        let timer = unsafe { SetTimer(None, 0, 100, Some(select_this_pc)) };
+        let picked = file_open_dialog(
+            PathPromptOptions {
+                files: false,
+                directories: true,
+                multiple: false,
+                prompt: None,
+            },
+            HWND::default(),
+        );
+        // SAFETY: The timer was created above on this thread.
+        unsafe { KillTimer(None, timer)? };
+
+        // The dialog stays open until the timer cancels it.
+        assert_eq!(picked?, None);
         Ok(())
     }
 
