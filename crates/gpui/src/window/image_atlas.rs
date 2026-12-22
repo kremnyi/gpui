@@ -342,6 +342,56 @@ impl WindowImageAtlasCache {
     }
 }
 
+/// Shrinks straight-alpha BGRA `pixels` so that neither side is longer than `max_dimension`.
+///
+/// Each output pixel is the average of the source pixels it covers, weighted by their alpha.
+fn shrink_to_fit(
+    size: Size<DevicePixels>,
+    pixels: &[u8],
+    max_dimension: DevicePixels,
+) -> (Size<DevicePixels>, Cow<'_, [u8]>) {
+    let longest = size.width.max(size.height);
+    if longest <= max_dimension || max_dimension.0 <= 0 {
+        return (size, Cow::Borrowed(pixels));
+    }
+    let shrunk = size.map(|side| {
+        let side = i64::from(side.0) * i64::from(max_dimension.0) / i64::from(longest.0);
+        DevicePixels(side.max(1) as i32)
+    });
+    let covered = |index: i32, source: DevicePixels, output: DevicePixels| {
+        let edge =
+            |index: i32| (i64::from(index) * i64::from(source.0) / i64::from(output.0)) as usize;
+        edge(index)..edge(index + 1)
+    };
+
+    let row_len = size.width.0 as usize;
+    let (pixels, _) = pixels.as_chunks::<4>();
+    let mut output = Vec::with_capacity(shrunk.width.0 as usize * shrunk.height.0 as usize * 4);
+    for y in 0..shrunk.height.0 {
+        let rows = covered(y, size.height, shrunk.height);
+        for x in 0..shrunk.width.0 {
+            let columns = covered(x, size.width, shrunk.width);
+            let mut color_sum = [0u64; 3];
+            let mut alpha_sum = 0u64;
+            for row in rows.clone() {
+                let row = &pixels[row * row_len..][..row_len];
+                for [blue, green, red, alpha] in &row[columns.clone()] {
+                    let alpha = u64::from(*alpha);
+                    alpha_sum += alpha;
+                    for (sum, channel) in color_sum.iter_mut().zip([blue, green, red]) {
+                        *sum += u64::from(*channel) * alpha;
+                    }
+                }
+            }
+            let count = (rows.len() * columns.len()) as u64;
+            let weight = alpha_sum.max(1);
+            output.extend(color_sum.map(|sum| ((sum + weight / 2) / weight) as u8));
+            output.push(((alpha_sum + count / 2) / count) as u8);
+        }
+    }
+    (shrunk, Cow::Owned(output))
+}
+
 impl Window {
     pub(super) fn image_tile_for_paint(
         &mut self,
@@ -357,13 +407,15 @@ impl Window {
                     image_id: image.id,
                     frame_index,
                 };
+                let max_dimension = self.sprite_atlas.max_texture_dimension();
                 let tile = self
                     .sprite_atlas
                     .get_or_insert_with(params.into(), &mut || {
                         let bytes = image
                             .as_bytes(frame_index)
                             .expect("It's the caller's job to pass a valid frame index");
-                        Ok(Some((image.size(frame_index), Cow::Borrowed(bytes))))
+                        let size = image.size(frame_index);
+                        Ok(Some(shrink_to_fit(size, bytes, max_dimension)))
                     })?;
                 let Some(tile) = tile else {
                     return Ok(None);
@@ -1095,12 +1147,56 @@ mod tests {
         });
     }
 
+    #[gpui::test]
+    fn image_larger_than_the_atlas_limit_is_shrunk_to_fit(cx: &mut TestAppContext) {
+        let (red, clear_blue, green) = ([0, 0, 255, 255], [255, 0, 0, 0], [0, 255, 0, 255]);
+        let pixels = [
+            [red, clear_blue, green, green],
+            [clear_blue, red, green, green],
+        ];
+        let frame = crate::ImageFrame::from_bgra(
+            4,
+            2,
+            pixels.as_flattened().as_flattened().to_vec(),
+            std::time::Duration::ZERO,
+        )
+        .unwrap();
+        let image = Arc::new(RenderImage::from_frames([frame]));
+        let atlas = Rc::new(ImageUploadAtlas {
+            limit: Some(DevicePixels(2)),
+            ..Default::default()
+        });
+        let window = cx.add_empty_window();
+        window.update(|window, cx| {
+            window.sprite_atlas = atlas.clone();
+            window.replace_root(cx, |_, _| AtlasTestView {
+                image: Some(image),
+                frame_index: Rc::new(Cell::new(0)),
+                cached_child: None,
+            });
+            window.draw(cx).clear(cx);
+
+            let sprites = &window.rendered_frame.scene.polychrome_sprites;
+            assert_eq!(sprites.len(), 1);
+            assert_eq!(
+                sprites[0].tile.bounds.size,
+                size(DevicePixels(2), DevicePixels(1))
+            );
+            // Transparent pixels lower the alpha, but don't tint the color.
+            assert_eq!(
+                *atlas.last_pixels.borrow(),
+                [0, 0, 255, 128, 0, 255, 0, 255]
+            );
+        });
+    }
+
     #[derive(Default)]
     struct ImageUploadAtlas {
         atlas: crate::HeadlessAtlas,
         limit: Option<DevicePixels>,
         reject_next: Cell<bool>,
         uploads: RefCell<Vec<(crate::Size<DevicePixels>, bool)>>,
+        last_pixels: RefCell<Vec<u8>>,
     }
 
     impl crate::PlatformAtlas for ImageUploadAtlas {
@@ -1123,6 +1219,7 @@ mod tests {
                 };
                 let covered = bytes.chunks_exact(4).any(|pixel| pixel[3] > 0);
                 self.uploads.borrow_mut().push((size, covered));
+                *self.last_pixels.borrow_mut() = bytes.to_vec();
                 if size.width.max(size.height) > limit || self.reject_next.take() {
                     return Ok(None);
                 }

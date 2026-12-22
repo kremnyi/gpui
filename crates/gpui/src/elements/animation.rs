@@ -286,31 +286,34 @@ struct AnimationState {
     wake: Option<(Instant, Task<()>)>,
 }
 
-impl AnimationState {
-    /// Re-renders the current view at `instant`, unless a re-render is already due by then.
-    fn render_at(&mut self, instant: Instant, window: &Window, cx: &App) {
-        let now = cx.background_executor().now();
-        if let Some((due, _)) = &self.wake
-            && now < *due
-            && *due <= instant
-        {
-            return;
-        }
-        let view = window.current_view();
-        let wake = window.spawn(cx, async move |cx| {
-            // A timer can fire early, and a render before `instant` would repeat the last one.
-            loop {
-                let delay = instant.saturating_duration_since(cx.background_executor().now());
-                if delay.is_zero() {
-                    break;
-                }
-                cx.background_executor().timer(delay).await;
-            }
-            cx.update(move |_, cx| cx.notify(view)).ok();
-        });
-        // Replacing a wake that was due later drops it, which cancels its timer.
-        self.wake = Some((instant, wake));
+/// Re-renders the current view at `instant`, unless a re-render is already due by then.
+pub(super) fn render_at(
+    wake: &mut Option<(Instant, Task<()>)>,
+    instant: Instant,
+    window: &Window,
+    cx: &App,
+) {
+    let now = cx.background_executor().now();
+    if let Some((due, _)) = &*wake
+        && now < *due
+        && *due <= instant
+    {
+        return;
     }
+    let view = window.current_view();
+    let task = window.spawn(cx, async move |cx| {
+        // A timer can fire early, and a render before `instant` would repeat the last one.
+        loop {
+            let delay = instant.saturating_duration_since(cx.background_executor().now());
+            if delay.is_zero() {
+                break;
+            }
+            cx.background_executor().timer(delay).await;
+        }
+        cx.update(move |_, cx| cx.notify(view)).ok();
+    });
+    // Replacing a wake that was due later drops it, which cancels its timer.
+    *wake = Some((instant, task));
 }
 
 struct SpringElementState {
@@ -522,7 +525,7 @@ impl<E: IntoElement + 'static> Element for AnimationElement<E> {
                 }
                 NextFrame::Done => {}
                 NextFrame::Immediate => window.request_animation_frame(),
-                NextFrame::At(deadline) => state.render_at(deadline, window, cx),
+                NextFrame::At(deadline) => render_at(&mut state.wake, deadline, window, cx),
             }
 
             (element.request_layout(window, cx), element)
