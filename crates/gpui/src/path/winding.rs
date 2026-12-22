@@ -87,14 +87,29 @@ impl PathTiles {
         &self.curves
     }
 
-    /// Drops the tiles that lie entirely outside `mask`.
+    /// Drops the tiles that lie entirely outside `mask`, along with their curves.
     pub(crate) fn retain_visible(&mut self, mask: Bounds<ScaledPixels>) {
-        self.tiles.retain(|tile| {
-            tile.top_left.x < mask.right().0
+        let curves = &mut self.curves;
+        let mut kept = 0;
+        // Tiles are in the order of their curve lists, so the lists only move down.
+        self.tiles.retain_mut(|tile| {
+            let visible = tile.top_left.x < mask.right().0
                 && tile.top_left.y < mask.bottom().0
                 && tile.bottom_right.x > mask.origin.x.0
-                && tile.bottom_right.y > mask.origin.y.0
+                && tile.bottom_right.y > mask.origin.y.0;
+            if visible {
+                let start = tile.curve_start as usize;
+                let count = tile.curve_count as usize;
+                if start != kept {
+                    curves.copy_within(start..start + count, kept);
+                    tile.curve_start = kept as u32;
+                }
+                kept += count;
+            }
+            visible
         });
+        // Tiles inside the shape list no curves, but renderers can't bind an empty buffer.
+        curves.truncate(kept.max(1));
     }
 }
 
