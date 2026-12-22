@@ -1,0 +1,57 @@
+name: try
+run-name: ${{ inputs.tag }}
+on:
+  workflow_dispatch:
+    inputs:
+      tag: { type: string, required: true }
+      sha: { type: string, required: true }
+      package: { type: string, default: gpui }
+      filter: { type: string, default: '' }
+      red: { type: boolean, default: true }
+      full: { type: boolean, default: true }
+      os: { type: string, default: ubuntu-22.04 }
+permissions: { contents: read }
+env:
+  CARGO_INCREMENTAL: '0'
+  CARGO_PROFILE_DEV_DEBUG: '0'
+  CARGO_PROFILE_TEST_DEBUG: '0'
+  RUST_BACKTRACE: '1'
+  GPUI_LEAK_DETECTION: '1'
+  GPUI_TEST_WINDOW_MANAGER: '1'
+  PACKAGE: ${{ inputs.package }}
+  FILTER: ${{ inputs.filter }}
+jobs:
+  try:
+    runs-on: ${{ inputs.os }}
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: '${{ inputs.sha }}', fetch-depth: 3, persist-credentials: false }
+      - if: runner.os == 'Linux'
+        uses: ./.github/actions/linux-deps
+      - uses: Swatinem/rust-cache@v2
+        with: { shared-key: 'try-${{ inputs.os }}', save-if: "${{ inputs.tag == 'warm' }}" }
+      - uses: taiki-e/install-action@v2
+        with: { tool: nextest }
+      - name: new tests without the fix
+        if: inputs.red
+        shell: bash
+        run: |
+          fix=$(git rev-parse HEAD); git checkout -q HEAD~1
+          set +e; cargo nextest run --locked -p $PACKAGE --lib --bins --tests --no-fail-fast $FILTER 2>&1 | tee red.log; code=${PIPESTATUS[0]}
+          git checkout -q $fix
+          echo "RED exit $code"; [ $code = 100 ] || { echo "RESULT the new tests did not fail as tests without the fix"; exit 1; }
+      - name: new tests with the fix
+        if: inputs.filter != ''
+        shell: bash
+        run: cargo nextest run --locked -p $PACKAGE --lib --bins --tests --no-fail-fast $FILTER
+      - name: all tests of the package
+        if: inputs.full
+        shell: bash
+        run: cargo nextest run --locked -p $PACKAGE --lib --bins --tests --no-fail-fast
+      - name: format and lints
+        shell: bash
+        run: |
+          rustup component add rustfmt clippy
+          cargo fmt --all -- --check
+          cargo clippy --locked -p $PACKAGE --all-targets -- --deny warnings
