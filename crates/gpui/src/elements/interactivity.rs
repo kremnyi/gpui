@@ -2745,13 +2745,22 @@ impl Interactivity {
                     let pending_mouse_down = pending_mouse_down.clone();
                     let hitbox = hitbox.clone();
                     let has_aux_click_listeners = !aux_click_listeners.is_empty();
+                    let uses_left_press = !click_listeners.is_empty() || drag_listener.is_some();
                     move |event: &MouseDownEvent, phase, window, _cx| {
                         if phase == DispatchPhase::Bubble
                             && (event.button == MouseButton::Left || has_aux_click_listeners)
                             && hitbox.is_hovered(window)
                         {
-                            *pending_mouse_down.borrow_mut() = Some(event.clone());
-                            window.refresh();
+                            let mut pending_mouse_down = pending_mouse_down.borrow_mut();
+                            let left_is_pending = uses_left_press
+                                && pending_mouse_down.as_ref().is_some_and(|mouse_down| {
+                                    mouse_down.button == MouseButton::Left
+                                })
+                                && window.pressed_buttons.contains(&MouseButton::Left);
+                            if event.button == MouseButton::Left || !left_is_pending {
+                                *pending_mouse_down = Some(event.clone());
+                                window.refresh();
+                            }
                         }
                     }
                 });
@@ -2889,8 +2898,7 @@ impl Interactivity {
                         DispatchPhase::Capture => {
                             let mut pending_mouse_down = pending_mouse_down.borrow_mut();
                             if pending_mouse_down.as_ref().is_some_and(|mouse_down| {
-                                mouse_down.button == MouseButton::Left
-                                    && event.button != MouseButton::Left
+                                mouse_down.button != event.button
                                     && window.pressed_buttons.contains(&event.button)
                             }) {
                                 return;
