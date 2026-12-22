@@ -1647,6 +1647,20 @@ mod tests {
             assert_eq!(layout.len(), expected.len());
         }
 
+        // A clamp that hides no hard line must not change how they are truncated.
+        let text = StyledText::new("abcdefghijklmnopqrstuvwxyz\nxy");
+        let layout = text.layout().clone();
+        window.draw(point(px(0.), px(0.)), size(px(80.), px(100.)), |_, _| {
+            div()
+                .w_full()
+                .text_size(px(20.))
+                .truncate()
+                .line_clamp(2)
+                .child(text)
+        });
+        let shown = layout.text();
+        assert!(shown.ends_with("…\nxy"), "{shown}");
+
         let (red, blue) = (crate::red(), crate::blue());
         for (overflow, expected) in [
             (TextOverflow::Truncate("…".into()), "abcde…\nmnopq…"),
