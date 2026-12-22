@@ -2949,6 +2949,40 @@ mod tests {
     }
 
     #[test]
+    fn mode_refresh_rate_counts_interlaced_and_doubled_lines() {
+        let progressive = randr::ModeInfo {
+            dot_clock: 148_500_000,
+            htotal: 2200,
+            vtotal: 1125,
+            ..Default::default()
+        };
+        let interlaced = randr::ModeInfo {
+            dot_clock: 74_250_000,
+            mode_flags: randr::ModeFlag::INTERLACE,
+            ..progressive
+        };
+        let double_scan = randr::ModeInfo {
+            dot_clock: 297_000_000,
+            mode_flags: randr::ModeFlag::DOUBLE_SCAN,
+            ..progressive
+        };
+        for mode in [progressive, interlaced, double_scan] {
+            assert_eq!(mode_refresh_rate(&mode).as_micros(), 16_666);
+        }
+    }
+
+    #[test]
+    fn mode_refresh_rate_accepts_a_slow_dot_clock() {
+        let mode = randr::ModeInfo {
+            dot_clock: 1_000,
+            htotal: 2200,
+            vtotal: 1125,
+            ..Default::default()
+        };
+        assert_eq!(mode_refresh_rate(&mode), Duration::from_secs(2475));
+    }
+
+    #[test]
     fn xdnd_enter_prefers_uri_list_for_inline_and_property_offers() {
         let source = 100;
         let destination = 200;
