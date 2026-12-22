@@ -2536,6 +2536,65 @@ mod tests {
     }
 
     #[crate::test]
+    fn test_key_after_a_broken_chord_goes_to_the_new_focus(cx: &mut TestAppContext) {
+        struct TwoPanes {
+            first: FocusHandle,
+            second: FocusHandle,
+            handled_by: Rc<RefCell<Vec<&'static str>>>,
+        }
+
+        impl Render for TwoPanes {
+            fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+                use crate::{InteractiveElement as _, ParentElement as _};
+                let second = self.second.clone();
+                let pane = |name, focus_handle| {
+                    let handled_by = self.handled_by.clone();
+                    crate::div()
+                        .key_context(name)
+                        .track_focus(focus_handle)
+                        .on_action(move |_: &SecondaryTestAction, _, _| {
+                            handled_by.borrow_mut().push(name);
+                        })
+                };
+                crate::div()
+                    .child(
+                        pane("First", &self.first)
+                            .on_action(move |_: &TestAction, window, cx| window.focus(&second, cx)),
+                    )
+                    .child(pane("Second", &self.second))
+            }
+        }
+
+        cx.update(|cx| {
+            cx.bind_keys([
+                KeyBinding::new("ctrl-b", TestAction, Some("First")),
+                KeyBinding::new("ctrl-b h", TestAction, Some("First")),
+                KeyBinding::new("ctrl-b y h", TestAction, Some("First")),
+                KeyBinding::new("x", SecondaryTestAction, None),
+                KeyBinding::new("y", SecondaryTestAction, Some("Second")),
+                KeyBinding::new("y z", SecondaryTestAction, None),
+            ])
+        });
+        let handled_by = Rc::new(RefCell::new(Vec::new()));
+        let (view, cx) = cx.add_window_view(|_, cx| TwoPanes {
+            first: cx.focus_handle(),
+            second: cx.focus_handle(),
+            handled_by: handled_by.clone(),
+        });
+        cx.update(|window, _| window.activate_window());
+
+        // The last keys wait for the timeout.
+        for keys in ["ctrl-b x", "ctrl-b y z", "ctrl-b y"] {
+            view.update_in(cx, |view, window, cx| window.focus(&view.first, cx));
+            cx.run_until_parked();
+            cx.simulate_keystrokes(keys);
+            cx.executor().advance_clock(PENDING_INPUT_TIMEOUT);
+            cx.run_until_parked();
+            assert_eq!(handled_by.take(), ["Second"], "{keys}");
+        }
+    }
+
+    #[crate::test]
     fn test_chord_that_breaks_another_does_not_inherit_its_timeout(cx: &mut TestAppContext) {
         let (cx, action_count, secondary_action_count) = setup_pending_input_test(
             cx,
