@@ -458,7 +458,19 @@ impl AppContext for AsyncWindowContext {
         entity_id: EntityId,
         f: impl FnOnce(&mut Window, &mut App) -> R,
     ) -> Option<R> {
-        self.app.with_window(entity_id, f)
+        let app = self.app.app.upgrade()?;
+        let mut app = app.try_borrow_mut().ok()?;
+        if app.quitting {
+            return None;
+        }
+        // An entity created outside a window has no current window until it is rendered.
+        let window_id = app
+            .current_window_by_entity
+            .get(&entity_id)
+            .copied()
+            .unwrap_or(self.window.window_id());
+        app.update_window_id(window_id, |_, window, cx| f(window, cx))
+            .ok()
     }
 
     fn read_window<T, R>(
@@ -510,11 +522,10 @@ impl VisualContext for AsyncWindowContext {
         update: impl FnOnce(&mut T, &mut Window, &mut Context<T>) -> R,
     ) -> Result<R> {
         let view = view.clone();
-        self.app
-            .with_window(view.entity_id(), |window, app| {
-                view.update(app, |entity, cx| update(entity, window, cx))
-            })
-            .context("entity has no current window")
+        self.with_window(view.entity_id(), |window, app| {
+            view.update(app, |entity, cx| update(entity, window, cx))
+        })
+        .context("entity has no current window")
     }
 
     fn replace_root_view<V>(
