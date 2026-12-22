@@ -2256,6 +2256,33 @@ mod display_mode_tests {
         );
     }
 
+    #[test]
+    fn quitting_while_launching_stops_the_app() {
+        run_in_child("quitting_while_launching_stops_the_app", || {
+            let platform = Rc::new(LinuxPlatform::new(WindowingModes::HEADLESS));
+            platform.set_initial_windowing(WindowingRequest::Headless);
+            let kept_running = Rc::new(Cell::new(false));
+            Application::with_platform(platform)
+                .with_quit_mode(QuitMode::Explicit)
+                .run({
+                    let kept_running = kept_running.clone();
+                    move |cx| {
+                        cx.quit();
+                        cx.spawn(async move |cx| {
+                            // Each yield takes another turn of the event loop.
+                            for _ in 0..10 {
+                                yield_to_event_loop().await;
+                            }
+                            kept_running.set(true);
+                            cx.update(|cx| cx.quit());
+                        })
+                        .detach();
+                    }
+                });
+            assert!(!kept_running.get(), "the app ran on after `quit`");
+        });
+    }
+
     #[cfg(feature = "wayland")]
     struct Blank;
 
@@ -2286,13 +2313,30 @@ mod display_mode_tests {
         assert!(completed.get(), "scenario did not complete");
     }
 
-    /// Runs `scenario` on a headless platform in a child process, where `WAYLAND_DISPLAY` names a
-    /// socket that doesn't exist.
+    async fn yield_to_event_loop() {
+        let mut yielded = false;
+        std::future::poll_fn(|cx| {
+            if std::mem::replace(&mut yielded, true) {
+                return std::task::Poll::Ready(());
+            }
+            cx.waker().wake_by_ref();
+            std::task::Poll::Pending
+        })
+        .await;
+    }
+
     fn run_scenario(name: &str, modes: WindowingModes, scenario: Scenario) {
-        if std::env::var(SCENARIO_ENV).as_deref() == Ok(name) {
+        run_in_child(name, || {
             let platform = Rc::new(LinuxPlatform::new(modes));
             platform.set_initial_windowing(WindowingRequest::Headless);
             run_app(platform, scenario);
+        });
+    }
+
+    /// Runs `body` in a child process, where `WAYLAND_DISPLAY` names a socket that doesn't exist.
+    fn run_in_child(name: &str, body: impl FnOnce()) {
+        if std::env::var(SCENARIO_ENV).as_deref() == Ok(name) {
+            body();
             return;
         }
 
