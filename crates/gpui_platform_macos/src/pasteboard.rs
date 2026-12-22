@@ -367,6 +367,20 @@ mod tests {
     }
 
     #[test]
+    fn several_images_write_the_first() {
+        let clipboard = TestPasteboard::unique();
+        let first = Image::from_bytes(ImageFormat::PNG, vec![1]);
+        let second = Image::from_bytes(ImageFormat::PNG, vec![2]);
+        clipboard.write(ClipboardItem {
+            entries: vec![
+                ClipboardEntry::Image(first.clone()),
+                ClipboardEntry::Image(second),
+            ],
+        });
+        assert_eq!(clipboard.read(), Some(first.into()));
+    }
+
+    #[test]
     fn paths_keep_order_and_text_representation() {
         let clipboard = TestPasteboard::unique();
         let paths = ["/one file.txt", "/資料/two.txt"];
