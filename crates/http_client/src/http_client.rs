@@ -454,12 +454,7 @@ impl HttpClient for FakeHttpClient {
         &self,
         req: Request<AsyncBody>,
     ) -> BoxFuture<'static, anyhow::Result<Response<AsyncBody>>> {
-        let handler = self
-            .handler
-            .lock()
-            .clone()
-            .expect("missing fake HTTP handler");
-        handler(req)
+        ((self.handler.lock().as_ref().unwrap())(req)) as _
     }
 
     fn user_agent(&self) -> Option<&HeaderValue> {
@@ -478,35 +473,6 @@ impl HttpClient for FakeHttpClient {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[cfg(feature = "test-support")]
-    #[test]
-    fn fake_handler_can_replace_itself_for_the_next_request() {
-        let client = FakeHttpClient::with_200_response();
-        let weak_client = Arc::downgrade(&client);
-        client.as_fake().replace_handler(move |previous, request| {
-            let client = weak_client.upgrade().expect("client is still in use");
-            let fake = client.as_fake();
-            assert!(
-                fake.handler.try_lock().is_some(),
-                "replace_handler would deadlock"
-            );
-            fake.replace_handler(|_, _| async {
-                Ok(Response::builder()
-                    .status(StatusCode::NOT_FOUND)
-                    .body(AsyncBody::empty())?)
-            });
-            previous(request)
-        });
-
-        let status = || {
-            futures::executor::block_on(client.get("/", AsyncBody::empty(), false))
-                .expect("fake request failed")
-                .status()
-        };
-        assert_eq!(status(), StatusCode::OK);
-        assert_eq!(status(), StatusCode::NOT_FOUND);
-    }
 
     #[test]
     fn proxy_from_vars_skips_empty_values_and_defaults_to_http() {

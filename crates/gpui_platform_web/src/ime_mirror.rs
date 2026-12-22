@@ -355,10 +355,11 @@ impl ImeMirror {
                 .with_input_handler(|handler| handler.selected_text_range(false))
                 .flatten();
             let Some(selection) = selection else {
-                if !mirror.text.borrow().is_empty() {
+                // The element can hold text that was typed while nothing took it.
+                if !mirror.element.value().is_empty() {
                     mirror.element.set_value("");
-                    mirror.text.borrow_mut().clear();
                 }
+                mirror.text.borrow_mut().clear();
                 mirror.selection.set((0, 0));
                 return;
             };

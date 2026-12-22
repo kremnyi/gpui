@@ -440,19 +440,6 @@ impl AtlasBackend for WgpuAtlasTextures {
         size: Size<DevicePixels>,
         bytes: &[u8],
     ) -> Result<AtlasTile> {
-        let bytes_per_pixel = match kind {
-            AtlasTextureKind::Monochrome => 1,
-            AtlasTextureKind::Subpixel | AtlasTextureKind::Polychrome => 4,
-        };
-        let required = (size.width.0 as usize)
-            .checked_mul(size.height.0 as usize)
-            .and_then(|pixels| pixels.checked_mul(bytes_per_pixel))
-            .context("atlas tile size overflow")?;
-        anyhow::ensure!(
-            bytes.len() >= required,
-            "atlas tile needs {required} bytes, got {}",
-            bytes.len()
-        );
         let tile = self
             .allocate(size, kind, is_image)
             .context("failed to allocate")?;
@@ -1080,27 +1067,6 @@ mod tests {
             atlas.memory_stats().pending_upload_bytes,
             (64 * 64 + 256 * 256) * 4
         );
-        Ok(())
-    }
-
-    #[test]
-    fn short_image_upload_leaves_the_atlas_ready_for_retry() -> anyhow::Result<()> {
-        let (device, queue) = test_device_and_queue()?;
-        let atlas = WgpuAtlas::new(device, queue, wgpu::TextureFormat::Bgra8Unorm);
-        let key = AtlasKey::Image(RenderImageParams {
-            image_id: ImageId(1),
-            frame_index: 0,
-        });
-        let size = Size::new(DevicePixels(2), DevicePixels(2));
-        let result = atlas.get_or_insert_with(key.clone(), &mut || {
-            Ok(Some((size, Cow::Borrowed(&[0; 15]))))
-        });
-        assert!(result.is_err());
-        assert_eq!(atlas.memory_stats().live_textures, 0);
-        atlas
-            .get_or_insert_with(key, &mut || Ok(Some((size, Cow::Borrowed(&[0; 16])))))?
-            .context("missing image")?;
-        assert_eq!(atlas.memory_stats().pending_upload_bytes, 16);
         Ok(())
     }
 

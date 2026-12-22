@@ -463,7 +463,7 @@ impl WebWindowInner {
     }
 
     /// See [`ImeMirror::schedule_sync`].
-    fn schedule_ime_mirror_sync(self: &Rc<Self>) {
+    pub(crate) fn schedule_ime_mirror_sync(self: &Rc<Self>) {
         ImeMirror::schedule_sync(self);
     }
 
@@ -902,11 +902,11 @@ impl WebWindowInner {
                 handler.replace_text_in_range(Some(range), inserted_text);
                 true
             });
-            if applied != Some(true) {
-                return;
+            if applied == Some(true) {
+                this.ime_mirror.adopt_element_state();
             }
-
-            this.ime_mirror.adopt_element_state();
+            // The app may have refused or changed the edit.
+            this.schedule_ime_mirror_sync();
         })
     }
 
