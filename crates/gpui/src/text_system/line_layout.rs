@@ -2592,13 +2592,18 @@ fn keep_held_layouts<V>(
 fn recycle_layout_buffers<V>(
     unused: &mut FxHashMap<Arc<CacheKey>, V>,
     uses: &mut Vec<Arc<CacheKey>>,
-    live: &FxHashMap<Arc<CacheKey>, V>,
+    live: &mut FxHashMap<Arc<CacheKey>, V>,
     latest_uses: &[Arc<CacheKey>],
 ) {
     let recent = uses.len().max(latest_uses.len());
     uses.clear();
-    if unused.capacity() > 1024.max(live.len().max(recent).saturating_mul(4)) {
-        unused.shrink_to(live.len());
+    // Held layouts can move the same map back to the live side every frame.
+    let target = live.len();
+    let limit = 1024.max(target.max(recent).saturating_mul(4));
+    for map in [unused, live] {
+        if map.capacity() > limit {
+            map.shrink_to(target);
+        }
     }
     if uses.capacity() > 1024.max(recent.saturating_mul(4)) {
         uses.shrink_to(recent);
@@ -3015,13 +3020,13 @@ impl LineLayoutCache {
         recycle_layout_buffers(
             &mut current_frame.lines,
             &mut current_frame.used_lines,
-            &previous_frame.lines,
+            &mut previous_frame.lines,
             &previous_frame.used_lines,
         );
         recycle_layout_buffers(
             &mut current_frame.wrapped_lines,
             &mut current_frame.used_wrapped_lines,
-            &previous_frame.wrapped_lines,
+            &mut previous_frame.wrapped_lines,
             &previous_frame.used_wrapped_lines,
         );
     }
@@ -3394,6 +3399,29 @@ mod tests {
             assert_eq!((end.lines_index, end.wrapped_lines_index), (4, 2));
             cache.finish_frame();
         }
+    }
+
+    #[test]
+    fn held_layout_does_not_pin_peak_map_capacity() {
+        let cache = cache_with_budget(CACHE_BYTE_BUDGET, Arc::default());
+        let runs = [FontRun {
+            len: 4,
+            font_id: FontId(1),
+        }];
+        let shape = |index| cache.layout_line(format!("{index:04}"), px(14.), &runs, None);
+        let held = shape(0);
+        for index in 1..4096 {
+            shape(index);
+        }
+        assert_eq!(cache.state.borrow().current_frame.lines.len(), 4096);
+        for _ in 0..4 {
+            cache.finish_frame();
+        }
+        let state = cache.state.borrow();
+        let lines = &state.previous_frame.lines;
+        assert_eq!(lines.len(), 1);
+        assert!(Arc::ptr_eq(&lines.values().next().unwrap().layout, &held));
+        assert!(lines.capacity() <= 1024, "capacity: {}", lines.capacity());
     }
 
     #[test]
