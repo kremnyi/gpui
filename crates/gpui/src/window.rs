@@ -6832,6 +6832,7 @@ impl Window {
         if !self.touch_prediction_enabled {
             event.predicted_position = None;
         }
+        let had_momentum = self.touch_gestures.has_momentum();
         let recognized_gestures = self.touch_gestures.handle_event(&event);
         if event.phase == crate::TouchPhase::Started
             && let Some(touch_drag) = self.touch_gestures.offer_touch_drag(event.id)
@@ -6861,7 +6862,8 @@ impl Window {
         if tapped && self.invalidator.is_dirty() {
             self.draw(cx).clear(cx);
         }
-        if self.touch_gestures.has_momentum() {
+        // A running fling already schedules its own ticks.
+        if !had_momentum && self.touch_gestures.has_momentum() {
             self.schedule_touch_momentum_tick();
         }
     }
