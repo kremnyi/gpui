@@ -4306,6 +4306,52 @@ mod tests {
     }
 
     #[gpui::test]
+    fn press_ends_when_the_element_is_hidden_during_the_release(cx: &mut TestAppContext) {
+        struct Row(Rc<Cell<usize>>);
+
+        impl Render for Row {
+            fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+                let clicks = self.0.clone();
+                div().group("row").size(px(50.)).child(
+                    div()
+                        .invisible()
+                        .group_hover("row", |style| style.visible())
+                        .child(
+                            div()
+                                .id("button")
+                                .debug_selector(|| "button".into())
+                                .size(px(50.))
+                                .active(|style| style.w(px(20.)))
+                                .on_click(move |_, _, _| clicks.set(clicks.get() + 1)),
+                        ),
+                )
+            }
+        }
+
+        let clicks = Rc::new(Cell::new(0));
+        let (_, cx) = cx.add_window_view(|_, _| Row(clicks.clone()));
+        let inside = point(px(10.), px(10.));
+        let outside = point(px(200.), px(200.));
+        let pressed = Some(MouseButton::Left);
+        cx.simulate_mouse_move(inside, None, Modifiers::none());
+        cx.simulate_mouse_down(inside, MouseButton::Left, Modifiers::none());
+        assert_eq!(cx.debug_bounds("button").unwrap().size.width, px(20.));
+        cx.simulate_mouse_move(outside, pressed, Modifiers::none());
+        assert!(cx.debug_bounds("button").is_none());
+        cx.simulate_mouse_up(outside, MouseButton::Left, Modifiers::none());
+
+        cx.simulate_mouse_move(inside, None, Modifiers::none());
+        assert_eq!(cx.debug_bounds("button").unwrap().size.width, px(50.));
+
+        // Only the release happens over the button.
+        cx.simulate_mouse_move(outside, None, Modifiers::none());
+        cx.simulate_mouse_down(outside, MouseButton::Left, Modifiers::none());
+        cx.simulate_mouse_move(inside, pressed, Modifiers::none());
+        cx.simulate_mouse_up(inside, MouseButton::Left, Modifiers::none());
+        assert_eq!(clicks.get(), 0);
+    }
+
+    #[gpui::test]
     fn mouse_listeners_survive_arena_clear_in_dispatch_order(cx: &mut TestAppContext) {
         struct View(Rc<RefCell<Vec<&'static str>>>);
 
