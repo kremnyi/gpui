@@ -6433,6 +6433,28 @@ mod tests {
     }
 
     #[gpui::test]
+    fn scroll_to_item_keeps_the_item_clear_of_the_borders(cx: &mut TestAppContext) {
+        let cx = cx.add_empty_window();
+        let column = ScrollColumn {
+            height: px(60.),
+            border: px(10.),
+            ..Default::default()
+        };
+        let handle = &column.handle;
+        let rows = [px(30.); 4];
+        // The rows start at 10px, and the space between the borders is from 10px to 50px.
+        handle.scroll_to_item(1);
+        column.draw(cx, &rows);
+        assert_eq!(handle.offset().y, px(-20.));
+        handle.scroll_to_top_of_item(2);
+        column.draw(cx, &rows);
+        assert_eq!(handle.offset().y, px(-60.));
+        handle.scroll_to_item(1);
+        column.draw(cx, &rows);
+        assert_eq!(handle.offset().y, px(-30.));
+    }
+
+    #[gpui::test]
     fn fractional_border_does_not_make_a_uniform_list_scroll_sideways(cx: &mut TestAppContext) {
         let cx = cx.add_empty_window();
         cx.update(|window, _| window.set_scale_factor(1.75));
