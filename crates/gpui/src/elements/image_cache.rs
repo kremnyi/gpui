@@ -76,9 +76,12 @@ impl Element for ImageCacheElement {
         window: &mut Window,
         cx: &mut App,
     ) -> Self::PrepaintState {
-        for child in &mut self.children {
-            child.prepaint(window, cx);
-        }
+        let image_cache = self.image_cache_provider.provide(window, cx);
+        window.with_image_cache(Some(image_cache), |window| {
+            for child in &mut self.children {
+                child.prepaint(window, cx);
+            }
+        })
     }
 
     fn paint(
@@ -97,5 +100,44 @@ impl Element for ImageCacheElement {
                 child.paint(window, cx);
             }
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{
+        Context, Entity, ImageSource, IntoElement, Render, RetainAllImageCache, TestAppContext,
+        img, px, uniform_list,
+    };
+    use http_client::FakeHttpClient;
+
+    const IMAGE_URI: &str = "https://example.com/image.png";
+
+    #[gpui::test]
+    fn list_rows_load_images_through_the_cache(cx: &mut TestAppContext) {
+        struct ImageList(Entity<RetainAllImageCache>);
+
+        impl Render for ImageList {
+            fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+                image_cache(self.0.clone()).size_full().child(
+                    uniform_list("images", 1, |_, _, _| vec![img(IMAGE_URI).h(px(20.))])
+                        .size_full(),
+                )
+            }
+        }
+
+        cx.update(|cx| {
+            cx.set_http_client(FakeHttpClient::create(|_| std::future::pending()));
+        });
+        let cache = cx.update(RetainAllImageCache::new);
+        let (_, cx) = cx.add_window_view({
+            let cache = cache.clone();
+            move |_, _| ImageList(cache)
+        });
+        cx.run_until_parked();
+
+        cache.read_with(cx, |cache, _| assert_eq!(cache.len(), 1));
+        cx.update(|_, cx| assert!(!ImageSource::from(IMAGE_URI).is_asset_cached(cx)));
     }
 }
