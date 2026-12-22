@@ -128,6 +128,38 @@ mod tests {
     actions!(app_actions_test, [Ping]);
 
     #[gpui::test]
+    fn dispatch_action_reaches_global_listeners_when_the_active_window_closes(
+        cx: &mut TestAppContext,
+    ) {
+        let pings = Rc::new(Cell::new(0));
+        cx.update(|cx| {
+            let pings = pings.clone();
+            cx.on_action(move |_: &Ping, _| pings.set(pings.get() + 1));
+        });
+        let _other_window = cx.add_window(|_, _| gpui::Empty);
+
+        let window = cx.add_window(|_, _| gpui::Empty);
+        window
+            .update(cx, |_, window, cx| {
+                window.activate_window();
+                window.remove_window();
+                cx.dispatch_action(&Ping);
+            })
+            .unwrap();
+        assert_eq!(pings.get(), 1);
+
+        let window = cx.add_window(|_, _| gpui::Empty);
+        let _subscription = cx.read(|cx| cx.on_window_closed(|cx, _| cx.dispatch_action(&Ping)));
+        window
+            .update(cx, |_, window, _| {
+                window.activate_window();
+                window.remove_window();
+            })
+            .unwrap();
+        assert_eq!(pings.get(), 2);
+    }
+
+    #[gpui::test]
     fn dispatch_action_from_a_window_listener_reaches_the_window(cx: &mut TestAppContext) {
         struct View {
             focus_handle: FocusHandle,
