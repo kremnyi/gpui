@@ -9,8 +9,8 @@ use crate::{
     KeyboardClickEvent, LayoutId, ModifiersChangedEvent, MouseButton, MouseClickEvent,
     MouseDownEvent, MouseExitEvent, MouseMoveEvent, MousePressureEvent, MouseUpEvent,
     OngoingScroll, Overflow, ParentElement, PinchEvent, Pixels, Point, Render, ScrollEvent,
-    SharedString, Size, Style, StyleRefinement, Styled, TooltipId, Visibility, Window,
-    WindowControlArea, element::ElementBox, geometry::PrecisePixels, point, size,
+    ScrollSource, SharedString, Size, Style, StyleRefinement, Styled, TooltipId, Visibility,
+    Window, WindowControlArea, element::ElementBox, geometry::PrecisePixels, point, size,
     window::ElementMouseListener,
 };
 use gpui_util::{ResultExt, collections::FxHashMap};
@@ -3173,10 +3173,13 @@ impl Interactivity {
                             .filter(&mut delta, event.touch_phase);
                     }
 
+                    // A wheel may have only one axis, but a finger can move along either.
+                    let scroll_from_other_axis =
+                        !restrict_scroll_to_axis && event.source != ScrollSource::Touch;
                     let mut delta_x = match overflow.x {
                         Overflow::Scroll if !delta.x.is_zero() => delta.x,
                         Overflow::Scroll
-                            if !restrict_scroll_to_axis && overflow.y != Overflow::Scroll =>
+                            if scroll_from_other_axis && overflow.y != Overflow::Scroll =>
                         {
                             delta.y
                         }
@@ -3188,7 +3191,7 @@ impl Interactivity {
                     let mut delta_y = match overflow.y {
                         Overflow::Scroll if !delta.y.is_zero() => delta.y,
                         Overflow::Scroll
-                            if !restrict_scroll_to_axis && overflow.x != Overflow::Scroll =>
+                            if scroll_from_other_axis && overflow.x != Overflow::Scroll =>
                         {
                             delta.x
                         }
@@ -6972,6 +6975,27 @@ mod tests {
             },
             &[(mostly_x, point(-10., -4.)), (equal, point(-8., -8.))],
         );
+    }
+
+    #[gpui::test]
+    fn touch_pan_does_not_scroll_the_other_axis(cx: &mut TestAppContext) {
+        let builds: [fn() -> Stateful<Div>; 2] = [
+            || div().id("x").overflow_x_scroll(),
+            || div().id("y").overflow_y_scroll(),
+        ];
+        for (build, along) in builds.into_iter().zip([point(-10., 0.), point(0., -10.)]) {
+            let (_, cx) = cx.add_window_view(|_, _| ScrollViewport { build });
+            for (delta, expected) in [(point(along.y, along.x), point(0., 0.)), (along, along)] {
+                cx.simulate_event(ScrollEvent {
+                    position: point(px(25.), px(25.)),
+                    delta: ScrollDelta::Pixels(delta.map(px)),
+                    source: crate::ScrollSource::Touch,
+                    ..Default::default()
+                });
+                let content = cx.debug_bounds("content").unwrap();
+                assert_eq!(content.origin, expected.map(px), "input: {delta:?}");
+            }
+        }
     }
 
     #[gpui::test]

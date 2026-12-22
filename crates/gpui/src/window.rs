@@ -6852,6 +6852,7 @@ impl Window {
         if !self.touch_prediction_enabled {
             event.predicted_position = None;
         }
+        let had_momentum = self.touch_gestures.has_momentum();
         let recognized_gestures = self.touch_gestures.handle_event(&event);
         if event.phase == crate::TouchPhase::Started
             && let Some(touch_drag) = self.touch_gestures.offer_touch_drag(event.id)
@@ -6881,7 +6882,8 @@ impl Window {
         if tapped && self.invalidator.is_dirty() {
             self.draw(cx).clear(cx);
         }
-        if self.touch_gestures.has_momentum() {
+        // A running fling already schedules its own ticks.
+        if !had_momentum && self.touch_gestures.has_momentum() {
             self.schedule_touch_momentum_tick();
         }
     }
@@ -6891,10 +6893,17 @@ impl Window {
             RecognizedTouchGesture::Scroll(scroll_wheel) => {
                 self.mouse_position = scroll_wheel.position;
                 cx.propagate();
+                let update_count_before = self.invalidator.update_count();
                 self.dispatch_mouse_event(&scroll_wheel, cx);
+                if scroll_wheel.touch_phase == crate::TouchPhase::Moved {
+                    let moved = self.invalidator.update_count() > update_count_before;
+                    self.touch_gestures.set_momentum_moves_content(moved);
+                }
             }
-            RecognizedTouchGesture::Tap { down, up } => {
+            RecognizedTouchGesture::Tap { mut down, mut up } => {
                 self.mouse_position = up.position;
+                down.modifiers = self.modifiers;
+                up.modifiers = self.modifiers;
                 cx.propagate();
                 self.dispatch_mouse_event(&down, cx);
                 cx.propagate();
@@ -11853,6 +11862,154 @@ mod tests {
                 (TouchPhase::Ended, px(40.)),
             ]
         );
+    }
+
+    #[gpui::test]
+    fn a_resting_finger_does_not_multiply_momentum_ticks(cx: &mut TestAppContext) {
+        let window = cx.add_window(|_, _| crate::Empty);
+        let start = gpui_scheduler::Instant::now() - Duration::from_millis(100);
+        let events = [
+            (1, TouchPhase::Started, 100.),
+            (2, TouchPhase::Started, 200.),
+            (1, TouchPhase::Moved, 70.),
+            (1, TouchPhase::Moved, 40.),
+            (1, TouchPhase::Ended, 40.),
+            (2, TouchPhase::Moved, 201.),
+            (2, TouchPhase::Moved, 202.),
+            (2, TouchPhase::Ended, 202.),
+        ];
+
+        window
+            .update(cx, |_, window, cx| {
+                for (step, (id, phase, y)) in events.into_iter().enumerate() {
+                    let event = TouchEvent {
+                        id: TouchId(id),
+                        phase,
+                        position: point(px(0.), px(y)),
+                        predicted_position: None,
+                        force: None,
+                        timestamp: Some(start + Duration::from_millis(step as u64 * 10)),
+                    };
+                    window.dispatch_event(event.to_platform_input(), cx);
+                }
+
+                assert_eq!(window.simulate_next_frame(cx), 1);
+            })
+            .unwrap();
+    }
+
+    #[gpui::test]
+    fn tap_after_a_fling_reached_the_end_is_a_click(cx: &mut TestAppContext) {
+        use crate::{ListAlignment, ListState, VisualTestContext, list};
+
+        struct Scroller {
+            list: Option<ListState>,
+            content_height: Pixels,
+            clicks: Rc<Cell<usize>>,
+        }
+
+        impl Render for Scroller {
+            fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+                let height = self.content_height;
+                let clicks = self.clicks.clone();
+                let content = match &self.list {
+                    Some(state) => list(state.clone(), move |_, _, _| {
+                        div().h(height).into_any_element()
+                    })
+                    .size_full()
+                    .into_any_element(),
+                    None => div().h(height).into_any_element(),
+                };
+                div()
+                    .id("scroller")
+                    .size(px(100.))
+                    .overflow_y_scroll()
+                    .on_click(move |_, _, _| clicks.set(clicks.get() + 1))
+                    .child(content)
+            }
+        }
+
+        for (is_list, content_height, expected_clicks) in [
+            (false, px(120.), 1),
+            (false, px(9000.), 0),
+            (true, px(120.), 1),
+            (true, px(9000.), 0),
+        ] {
+            let clicks = Rc::new(Cell::new(0));
+            let (_, cx) = cx.add_window_view(|_, _| Scroller {
+                list: is_list.then(|| ListState::new(1, ListAlignment::Top, px(0.))),
+                content_height,
+                clicks: clicks.clone(),
+            });
+            let start = gpui_scheduler::Instant::now() - Duration::from_millis(40);
+            let touch = |cx: &mut VisualTestContext, id, phase, y, millis| {
+                cx.simulate_event(TouchEvent {
+                    id: TouchId(id),
+                    phase,
+                    position: point(px(50.), px(y)),
+                    predicted_position: None,
+                    force: None,
+                    timestamp: Some(start + Duration::from_millis(millis)),
+                });
+            };
+            touch(cx, 1, TouchPhase::Started, 90., 0);
+            touch(cx, 1, TouchPhase::Moved, 60., 10);
+            touch(cx, 1, TouchPhase::Moved, 30., 20);
+            touch(cx, 1, TouchPhase::Ended, 30., 30);
+            cx.update(|window, cx| {
+                window.simulate_next_frame(cx);
+                assert!(window.touch_gestures.has_momentum());
+            });
+            touch(cx, 2, TouchPhase::Started, 50., 40);
+            touch(cx, 2, TouchPhase::Ended, 50., 40);
+            assert_eq!(
+                clicks.get(),
+                expected_clicks,
+                "list: {is_list}, content height: {content_height:?}"
+            );
+        }
+    }
+
+    #[gpui::test]
+    fn tap_carries_the_held_modifiers(cx: &mut TestAppContext) {
+        use crate::Modifiers;
+
+        struct TapTarget {
+            clicks: Rc<RefCell<Vec<Modifiers>>>,
+        }
+
+        impl Render for TapTarget {
+            fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+                let clicks = self.clicks.clone();
+                div()
+                    .id("target")
+                    .size_full()
+                    .on_click(move |event, _, _| clicks.borrow_mut().push(event.modifiers()))
+            }
+        }
+
+        let clicks = Rc::new(RefCell::new(Vec::new()));
+        let window = cx.add_window({
+            let clicks = clicks.clone();
+            move |_, _| TapTarget { clicks }
+        });
+        for modifiers in [Modifiers::shift(), Modifiers::default()] {
+            window
+                .update(cx, |_, window, cx| {
+                    window.dispatch_event(
+                        crate::ModifiersChangedEvent {
+                            modifiers,
+                            capslock: crate::Capslock::default(),
+                        }
+                        .to_platform_input(),
+                        cx,
+                    );
+                })
+                .unwrap();
+            dispatch_touch(window, cx, TouchId(1), TouchPhase::Started, 10.);
+            dispatch_touch(window, cx, TouchId(1), TouchPhase::Ended, 10.);
+        }
+        assert_eq!(*clicks.borrow(), [Modifiers::shift(), Modifiers::default()]);
     }
 
     #[gpui::test]
