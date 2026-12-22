@@ -864,9 +864,7 @@ impl PlatformWindow for TestWindow {
         unimplemented!()
     }
 
-    fn minimize(&self) {
-        unimplemented!()
-    }
+    fn minimize(&self) {}
 
     fn zoom(&self) {
         {
@@ -1044,13 +1042,9 @@ impl PlatformWindow for TestWindow {
         unimplemented!()
     }
 
-    fn show_window_menu(&self, _position: Point<Pixels>) {
-        unimplemented!()
-    }
+    fn show_window_menu(&self, _position: Point<Pixels>) {}
 
-    fn start_window_move(&self) {
-        unimplemented!()
-    }
+    fn start_window_move(&self) {}
 
     fn can_start_external_drag(&self) -> bool {
         true
