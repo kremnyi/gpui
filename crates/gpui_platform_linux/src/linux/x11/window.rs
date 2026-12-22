@@ -59,6 +59,7 @@ x11rb::atom_manager! {
         WM_CHANGE_STATE,
         WM_TRANSIENT_FOR,
         _NET_WM_PID,
+        _NET_WM_USER_TIME,
         _NET_WM_NAME,
         _NET_WM_ICON,
         _NET_WM_STATE,
@@ -619,6 +620,21 @@ impl X11WindowState {
                     &[pid],
                 ),
             )?;
+
+            // A user time of zero asks the window manager not to focus the window when it
+            // is mapped.
+            if !params.focus {
+                check_reply(
+                    || "X11 ChangeProperty for _NET_WM_USER_TIME failed.",
+                    xcb.change_property32(
+                        xproto::PropMode::REPLACE,
+                        x_window,
+                        atoms._NET_WM_USER_TIME,
+                        xproto::AtomEnum::CARDINAL,
+                        &[0],
+                    ),
+                )?;
+            }
 
             let title = params.titlebar.and_then(|titlebar| titlebar.title);
             if let Some(title) = &title {
