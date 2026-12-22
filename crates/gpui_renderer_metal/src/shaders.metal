@@ -1126,8 +1126,8 @@ float4 oklab_to_srgb(float4 color) {
    	-0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s
   );
 
-  // Convert linear sRGB to non-linear sRGB
-  return float4(linear_to_srgb(linear_rgb), color.a);
+  // Convert linear sRGB to non-linear sRGB. Oklab mixes can leave the sRGB gamut.
+  return float4(linear_to_srgb(saturate(linear_rgb)), color.a);
 }
 
 float4 to_device_position_impl(float2 position,
