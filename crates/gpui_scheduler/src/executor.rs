@@ -523,6 +523,11 @@ impl DedicatedExecutor {
         let (sender, receiver) = flume::unbounded::<Runnable<RunnableMeta>>();
         let session = builder.spawn(move |_executor| async move {
             while let Ok(runnable) = receiver.recv_async().await {
+                // Queued work is received without yielding, so cancelling this
+                // task alone doesn't stop the loop once the handle is dropped.
+                if receiver.is_disconnected() {
+                    break;
+                }
                 runnable.run();
             }
         });
