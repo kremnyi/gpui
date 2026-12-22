@@ -478,7 +478,7 @@ impl X11Connection {
             .context("Failed to get XCB atoms")?;
 
         let root = xcb_connection.setup().roots[0].root;
-        let compositor_present = check_compositor_present(&xcb_connection, root);
+        let compositor_present = check_compositor_present(&xcb_connection, x_root_index);
         let supported_atoms = read_net_supported(&xcb_connection, &atoms, root);
         let gtk_frame_extents_supported = supported_atoms.contains(&atoms._GTK_FRAME_EXTENTS);
         let net_moveresize_supported_by_screen: Rc<[bool]> = xcb_connection
@@ -2652,73 +2652,21 @@ fn detect_compositor_gpu(
     crate::linux::compositor_gpu_hint_from_dev_t(metadata.rdev())
 }
 
-fn check_compositor_present(xcb_connection: &XCBConnection, root: xproto::Window) -> bool {
-    // Method 1: Check for _NET_WM_CM_S{root}
-    let atom_name = format!("_NET_WM_CM_S{}", root);
-    let atom1 = get_reply(
+/// EWMH requires a compositing manager to own this selection while it runs.
+fn check_compositor_present(xcb_connection: &XCBConnection, screen_index: usize) -> bool {
+    let atom_name = format!("_NET_WM_CM_S{screen_index}");
+    get_reply(
         || format!("Failed to intern {atom_name}"),
         xcb_connection.intern_atom(false, atom_name.as_bytes()),
-    );
-    let method1 = match atom1.log_with_level(Level::Debug) {
-        Some(reply) if reply.atom != x11rb::NONE => {
-            let atom = reply.atom;
-            get_reply(
-                || format!("Failed to get {atom_name} owner"),
-                xcb_connection.get_selection_owner(atom),
-            )
-            .map(|reply| reply.owner != 0)
-            .log_with_level(Level::Debug)
-            .unwrap_or(false)
-        }
-        _ => false,
-    };
-
-    // Method 2: Check for _NET_WM_CM_OWNER
-    let atom_name = "_NET_WM_CM_OWNER";
-    let atom2 = get_reply(
-        || format!("Failed to intern {atom_name}"),
-        xcb_connection.intern_atom(false, atom_name.as_bytes()),
-    );
-    let method2 = match atom2.log_with_level(Level::Debug) {
-        Some(reply) if reply.atom != x11rb::NONE => {
-            let atom = reply.atom;
-            get_reply(
-                || format!("Failed to get {atom_name}"),
-                xcb_connection.get_property(false, root, atom, xproto::AtomEnum::WINDOW, 0, 1),
-            )
-            .map(|reply| reply.value_len > 0)
-            .unwrap_or(false)
-        }
-        _ => return false,
-    };
-
-    // Method 3: Check for _NET_SUPPORTING_WM_CHECK
-    let atom_name = "_NET_SUPPORTING_WM_CHECK";
-    let atom3 = get_reply(
-        || format!("Failed to intern {atom_name}"),
-        xcb_connection.intern_atom(false, atom_name.as_bytes()),
-    );
-    let method3 = match atom3.log_with_level(Level::Debug) {
-        Some(reply) if reply.atom != x11rb::NONE => {
-            let atom = reply.atom;
-            get_reply(
-                || format!("Failed to get {atom_name}"),
-                xcb_connection.get_property(false, root, atom, xproto::AtomEnum::WINDOW, 0, 1),
-            )
-            .map(|reply| reply.value_len > 0)
-            .unwrap_or(false)
-        }
-        _ => return false,
-    };
-
-    log::debug!(
-        "Compositor detection: _NET_WM_CM_S?={}, _NET_WM_CM_OWNER={}, _NET_SUPPORTING_WM_CHECK={}",
-        method1,
-        method2,
-        method3
-    );
-
-    method1 || method2 || method3
+    )
+    .and_then(|reply| {
+        get_reply(
+            || format!("Failed to get {atom_name} owner"),
+            xcb_connection.get_selection_owner(reply.atom),
+        )
+    })
+    .log_with_level(Level::Debug)
+    .is_some_and(|reply| reply.owner != x11rb::NONE)
 }
 
 fn read_net_supported(
