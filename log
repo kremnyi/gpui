@@ -1,0 +1,337 @@
+    Updating crates.io index
+   Compiling gpui v0.3.0 (D:\a\gpui\gpui\crates\gpui)
+   Compiling windows v0.62.2
+   Compiling gpui_derive_refineable v0.3.0 (D:\a\gpui\gpui\crates\refineable\derive_refineable)
+   Compiling gpui_util v0.3.0 (D:\a\gpui\gpui\crates\gpui_util)
+   Compiling gpui_scheduler v0.3.0 (D:\a\gpui\gpui\crates\gpui_scheduler)
+   Compiling gpui_shared_string v0.3.0 (D:\a\gpui\gpui\crates\gpui_shared_string)
+   Compiling gpui_http_client v0.3.0 (D:\a\gpui\gpui\crates\http_client)
+   Compiling gpui_sum_tree v0.3.0 (D:\a\gpui\gpui\crates\sum_tree)
+   Compiling gpui-macros v0.3.0 (D:\a\gpui\gpui\crates\gpui_macros)
+   Compiling gpui_refineable v0.3.0 (D:\a\gpui\gpui\crates\refineable)
+   Compiling gpui_renderer_d3d11 v0.3.0 (D:\a\gpui\gpui\crates\gpui_renderer_d3d11)
+   Compiling gpui_platform_windows v0.3.0 (D:\a\gpui\gpui\crates\gpui_platform_windows)
+   Compiling accesskit_windows v0.35.3
+    Finished `test` profile [unoptimized] target(s) in 1m 16s
+────────────
+ Nextest run ID a3a6a88c-c318-4ef8-988e-42e704d499cf with nextest profile: default
+    Starting 1 test across 2 binaries (168 tests skipped)
+        FAIL [  19.115s] (1/1) gpui_platform_windows dialog::tests::probe_folder
+  stdout ───
+
+    running 1 test
+    test dialog::tests::probe_folder ... FAILED
+
+    failures:
+
+    failures:
+        dialog::tests::probe_folder
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 168 filtered out; finished in 19.09s
+
+  stderr ───
+
+    thread 'dialog::tests::probe_folder' (1988) panicked at crates\gpui_platform_windows\src\dialog.rs:825:9:
+    REPORT
+    C:\Windows false: Ok("C:\\Windows") ticks 15 seen ["Select Folder 1 true", "Cancel 2 true", "&Help 1038 false"]
+    ::{20D04FE0-3AEA-1069-A2D8-08002B30309D} false: Err(no path
+
+    Caused by:
+        The parameter is incorrect. (0x80070057)
+
+    Stack backtrace:
+       0: std::backtrace_rs::backtrace::win64::trace
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std\src\..\..\backtrace\src\backtrace\win64.rs:85
+       1: std::backtrace_rs::backtrace::trace_unsynchronized
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std\src\..\..\backtrace\src\backtrace\mod.rs:66
+       2: std::backtrace::Backtrace::create
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std\src\backtrace.rs:331
+       3: std::backtrace::Backtrace::capture
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std\src\backtrace.rs:296
+       4: <anyhow::Error as core::convert::From<windows_result::error::Error>>::from
+       5: <core::result::Result<std::path::PathBuf, anyhow::Error> as core::ops::try_trait::FromResidual<core::result::Result<!, windows_result::error::Error>>>::from_residual
+       6: gpui_platform_windows::dialog::shell_item_path
+       7: gpui_platform_windows::dialog::tests::closed_owner_waits_for_active_dialog_but_queued_requests_stay_cancelled::{closure#0}
+       8: windows::Win32::Media::timeBeginPeriod
+       9: gpui_platform_windows::dialog::tests::probe_folder::{closure#0}
+      10: <gpui_platform_windows::dialog::tests::probe_folder::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+      11: core::ops::function::FnOnce::call_once
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core\src\ops\function.rs:250
+      12: test::__rust_begin_short_backtrace<enum2$<core::result::Result<tuple$<>,alloc::string::String> >,enum2$<core::result::Result<tuple$<>,alloc::string::String> > (*)()>
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/test\src\lib.rs:701
+      13: test::run_test_in_process
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/test\src\lib.rs:724
+      14: test::run_test::closure$0
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/test\src\lib.rs:645
+      15: test::run_test::closure$1
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/test\src\lib.rs:675
+      16: std::sys::backtrace::__rust_begin_short_backtrace<test::run_test::closure_env$1,tuple$<> >
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std\src\sys\backtrace.rs:166
+      17: std::thread::lifecycle::spawn_unchecked::closure$1::closure$0
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std\src\thread\lifecycle.rs:70
+      18: core::panic::unwind_safe::impl$25::call_once
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core\src\panic\unwind_safe.rs:275
+      19: std::panicking::catch_unwind::do_call
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std\src\panicking.rs:573
+      20: std::panicking::catch_unwind
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std\src\panicking.rs:541
+      21: std::panic::catch_unwind
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std\src\panic.rs:359
+      22: std::thread::lifecycle::spawn_unchecked::closure$1
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std\src\thread\lifecycle.rs:68
+      23: core::ops::function::FnOnce::call_once<std::thread::lifecycle::spawn_unchecked::closure_env$1<test::run_test::closure_env$1,tuple$<> >,tuple$<> >
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core\src\ops\function.rs:250
+      24: std::sys::thread::windows::impl$0::new::thread_start
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std\src\sys\thread\windows.rs:58
+      25: BaseThreadInitThunk
+      26: RtlUserThreadStart) ticks 15 seen ["Select Folder 1 true", "Cancel 2 true", "&Help 1038 false"]
+    ::{20D04FE0-3AEA-1069-A2D8-08002B30309D} true: Err(The operation was canceled by the user. (0x800704C7)
+
+    Stack backtrace:
+       0: std::backtrace_rs::backtrace::win64::trace
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std\src\..\..\backtrace\src\backtrace\win64.rs:85
+       1: std::backtrace_rs::backtrace::trace_unsynchronized
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std\src\..\..\backtrace\src\backtrace\mod.rs:66
+       2: std::backtrace::Backtrace::create
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std\src\backtrace.rs:331
+       3: std::backtrace::Backtrace::capture
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std\src\backtrace.rs:296
+       4: <anyhow::Error as core::convert::From<windows_result::error::Error>>::from
+       5: <core::result::Result<std::path::PathBuf, anyhow::Error> as core::ops::try_trait::FromResidual<core::result::Result<!, windows_result::error::Error>>>::from_residual
+       6: gpui_platform_windows::dialog::tests::closed_owner_waits_for_active_dialog_but_queued_requests_stay_cancelled::{closure#0}
+       7: windows::Win32::Media::timeBeginPeriod
+       8: gpui_platform_windows::dialog::tests::probe_folder::{closure#0}
+       9: <gpui_platform_windows::dialog::tests::probe_folder::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+      10: core::ops::function::FnOnce::call_once
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core\src\ops\function.rs:250
+      11: test::__rust_begin_short_backtrace<enum2$<core::result::Result<tuple$<>,alloc::string::String> >,enum2$<core::result::Result<tuple$<>,alloc::string::String> > (*)()>
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/test\src\lib.rs:701
+      12: test::run_test_in_process
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/test\src\lib.rs:724
+      13: test::run_test::closure$0
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/test\src\lib.rs:645
+      14: test::run_test::closure$1
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/test\src\lib.rs:675
+      15: std::sys::backtrace::__rust_begin_short_backtrace<test::run_test::closure_env$1,tuple$<> >
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std\src\sys\backtrace.rs:166
+      16: std::thread::lifecycle::spawn_unchecked::closure$1::closure$0
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std\src\thread\lifecycle.rs:70
+      17: core::panic::unwind_safe::impl$25::call_once
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core\src\panic\unwind_safe.rs:275
+      18: std::panicking::catch_unwind::do_call
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std\src\panicking.rs:573
+      19: std::panicking::catch_unwind
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std\src\panicking.rs:541
+      20: std::panic::catch_unwind
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std\src\panic.rs:359
+      21: std::thread::lifecycle::spawn_unchecked::closure$1
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std\src\thread\lifecycle.rs:68
+      22: core::ops::function::FnOnce::call_once<std::thread::lifecycle::spawn_unchecked::closure_env$1<test::run_test::closure_env$1,tuple$<> >,tuple$<> >
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core\src\ops\function.rs:250
+      23: std::sys::thread::windows::impl$0::new::thread_start
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std\src\sys\thread\windows.rs:58
+      24: BaseThreadInitThunk
+      25: RtlUserThreadStart) ticks 61 seen ["Select Folder 1 true", "OK 0 true", "Select Folder 1 true", "Cancel 2 true", "&Help 1038 false", "OK 0 true", "Select Folder 1 true", "Cancel 2 true", "&Help 1038 false", "Cancel 2 true", "&Help 1038 false"]
+    ::{031E4825-7B94-4DC3-B131-E946B44C8DD5} false: Err(no path
+
+    Caused by:
+        The parameter is incorrect. (0x80070057)
+
+    Stack backtrace:
+       0: std::backtrace_rs::backtrace::win64::trace
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std\src\..\..\backtrace\src\backtrace\win64.rs:85
+       1: std::backtrace_rs::backtrace::trace_unsynchronized
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std\src\..\..\backtrace\src\backtrace\mod.rs:66
+       2: std::backtrace::Backtrace::create
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std\src\backtrace.rs:331
+       3: std::backtrace::Backtrace::capture
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std\src\backtrace.rs:296
+       4: <anyhow::Error as core::convert::From<windows_result::error::Error>>::from
+       5: <core::result::Result<std::path::PathBuf, anyhow::Error> as core::ops::try_trait::FromResidual<core::result::Result<!, windows_result::error::Error>>>::from_residual
+       6: gpui_platform_windows::dialog::shell_item_path
+       7: gpui_platform_windows::dialog::tests::closed_owner_waits_for_active_dialog_but_queued_requests_stay_cancelled::{closure#0}
+       8: windows::Win32::Media::timeBeginPeriod
+       9: gpui_platform_windows::dialog::tests::probe_folder::{closure#0}
+      10: <gpui_platform_windows::dialog::tests::probe_folder::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+      11: core::ops::function::FnOnce::call_once
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core\src\ops\function.rs:250
+      12: test::__rust_begin_short_backtrace<enum2$<core::result::Result<tuple$<>,alloc::string::String> >,enum2$<core::result::Result<tuple$<>,alloc::string::String> > (*)()>
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/test\src\lib.rs:701
+      13: test::run_test_in_process
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/test\src\lib.rs:724
+      14: test::run_test::closure$0
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/test\src\lib.rs:645
+      15: test::run_test::closure$1
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/test\src\lib.rs:675
+      16: std::sys::backtrace::__rust_begin_short_backtrace<test::run_test::closure_env$1,tuple$<> >
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std\src\sys\backtrace.rs:166
+      17: std::thread::lifecycle::spawn_unchecked::closure$1::closure$0
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std\src\thread\lifecycle.rs:70
+      18: core::panic::unwind_safe::impl$25::call_once
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core\src\panic\unwind_safe.rs:275
+      19: std::panicking::catch_unwind::do_call
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std\src\panicking.rs:573
+      20: std::panicking::catch_unwind
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std\src\panicking.rs:541
+      21: std::panic::catch_unwind
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std\src\panic.rs:359
+      22: std::thread::lifecycle::spawn_unchecked::closure$1
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std\src\thread\lifecycle.rs:68
+      23: core::ops::function::FnOnce::call_once<std::thread::lifecycle::spawn_unchecked::closure_env$1<test::run_test::closure_env$1,tuple$<> >,tuple$<> >
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core\src\ops\function.rs:250
+      24: std::sys::thread::windows::impl$0::new::thread_start
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std\src\sys\thread\windows.rs:58
+      25: BaseThreadInitThunk
+      26: RtlUserThreadStart) ticks 15 seen ["Select Folder 1 true", "Cancel 2 true", "&Help 1038 false"]
+    ::{031E4825-7B94-4DC3-B131-E946B44C8DD5} true: Err(The operation was canceled by the user. (0x800704C7)
+
+    Stack backtrace:
+       0: std::backtrace_rs::backtrace::win64::trace
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std\src\..\..\backtrace\src\backtrace\win64.rs:85
+       1: std::backtrace_rs::backtrace::trace_unsynchronized
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std\src\..\..\backtrace\src\backtrace\mod.rs:66
+       2: std::backtrace::Backtrace::create
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std\src\backtrace.rs:331
+       3: std::backtrace::Backtrace::capture
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std\src\backtrace.rs:296
+       4: <anyhow::Error as core::convert::From<windows_result::error::Error>>::from
+       5: <core::result::Result<std::path::PathBuf, anyhow::Error> as core::ops::try_trait::FromResidual<core::result::Result<!, windows_result::error::Error>>>::from_residual
+       6: gpui_platform_windows::dialog::tests::closed_owner_waits_for_active_dialog_but_queued_requests_stay_cancelled::{closure#0}
+       7: windows::Win32::Media::timeBeginPeriod
+       8: gpui_platform_windows::dialog::tests::probe_folder::{closure#0}
+       9: <gpui_platform_windows::dialog::tests::probe_folder::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+      10: core::ops::function::FnOnce::call_once
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core\src\ops\function.rs:250
+      11: test::__rust_begin_short_backtrace<enum2$<core::result::Result<tuple$<>,alloc::string::String> >,enum2$<core::result::Result<tuple$<>,alloc::string::String> > (*)()>
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/test\src\lib.rs:701
+      12: test::run_test_in_process
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/test\src\lib.rs:724
+      13: test::run_test::closure$0
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/test\src\lib.rs:645
+      14: test::run_test::closure$1
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/test\src\lib.rs:675
+      15: std::sys::backtrace::__rust_begin_short_backtrace<test::run_test::closure_env$1,tuple$<> >
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std\src\sys\backtrace.rs:166
+      16: std::thread::lifecycle::spawn_unchecked::closure$1::closure$0
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std\src\thread\lifecycle.rs:70
+      17: core::panic::unwind_safe::impl$25::call_once
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core\src\panic\unwind_safe.rs:275
+      18: std::panicking::catch_unwind::do_call
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std\src\panicking.rs:573
+      19: std::panicking::catch_unwind
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std\src\panicking.rs:541
+      20: std::panic::catch_unwind
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std\src\panic.rs:359
+      21: std::thread::lifecycle::spawn_unchecked::closure$1
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std\src\thread\lifecycle.rs:68
+      22: core::ops::function::FnOnce::call_once<std::thread::lifecycle::spawn_unchecked::closure_env$1<test::run_test::closure_env$1,tuple$<> >,tuple$<> >
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core\src\ops\function.rs:250
+      23: std::sys::thread::windows::impl$0::new::thread_start
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std\src\sys\thread\windows.rs:58
+      24: BaseThreadInitThunk
+      25: RtlUserThreadStart) ticks 61 seen ["Select Folder 1 true", "OK 0 true", "Select Folder 1 true", "Cancel 2 true", "&Help 1038 false", "OK 0 true", "Select Folder 1 true", "Cancel 2 true", "&Help 1038 false", "Cancel 2 true", "&Help 1038 false"]
+
+    stack backtrace:
+       0: std::panicking::panic_handler
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std\src\panicking.rs:676
+       1: core::panicking::panic_fmt
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core\src\panicking.rs:80
+       2: windows::Win32::Media::timeBeginPeriod
+       3: gpui_platform_windows::dialog::tests::probe_folder::{closure#0}
+       4: <gpui_platform_windows::dialog::tests::probe_folder::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+       5: core::ops::function::FnOnce::call_once
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core\src\ops\function.rs:250
+    note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+────────────
+     Summary [  19.118s] 1 test run: 0 passed, 1 failed, 168 skipped
+        FAIL [  19.115s] (1/1) gpui_platform_windows dialog::tests::probe_folder
+error: test run failed
+info: component rustfmt is up to date
+info: component clippy is up to date
+crates/gpui_platform_windows/src/dialog.rs
+warning: in the working copy of 'crates/gpui_platform_ios/src/ios/bidi.rs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'crates/gpui_platform_windows/src/dialog.rs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'crates/gpui_platform_windows/src/gpui_platform_windows.rs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'crates/gpui_platform_windows/src/vsync_cadence.rs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'crates/gpui_renderer_metal/src/metal_renderer.rs', LF will be replaced by CRLF the next time Git touches it
+RESULT not formatted:
+warning: in the working copy of 'crates/gpui_platform_windows/src/dialog.rs', LF will be replaced by CRLF the next time Git touches it
+diff --git a/crates/gpui_platform_windows/src/dialog.rs b/crates/gpui_platform_windows/src/dialog.rs
+index ac90915..f0f7158 100644
+--- a/crates/gpui_platform_windows/src/dialog.rs
++++ b/crates/gpui_platform_windows/src/dialog.rs
+@@ -770,18 +770,30 @@ mod tests {
+             let mut text = [0u16; 64];
+             let mut class_name = [0u16; 32];
+             let length = unsafe { GetClassNameW(hwnd, &mut class_name) } as usize;
+-            if String::from_utf16_lossy(&class_name[..length]) != "Button" { return TRUE; }
++            if String::from_utf16_lossy(&class_name[..length]) != "Button" {
++                return TRUE;
++            }
+             let length = unsafe { GetWindowTextW(hwnd, &mut text) } as usize;
+             let text = String::from_utf16_lossy(&text[..length]);
+-            let enabled = unsafe { windows::Win32::UI::Input::KeyboardAndMouse::IsWindowEnabled(hwnd) }.as_bool();
+-            SEEN.with_borrow_mut(|s| s.push(format!("{text} {} {enabled}", unsafe { GetDlgCtrlID(hwnd) })));
+-            if unsafe { GetDlgCtrlID(hwnd) } == 1 { unsafe { SendMessageW(hwnd, BM_CLICK, None, None) }; }
++            let enabled =
++                unsafe { windows::Win32::UI::Input::KeyboardAndMouse::IsWindowEnabled(hwnd) }
++                    .as_bool();
++            SEEN.with_borrow_mut(|s| {
++                s.push(format!("{text} {} {enabled}", unsafe {
++                    GetDlgCtrlID(hwnd)
++                }))
++            });
++            if unsafe { GetDlgCtrlID(hwnd) } == 1 {
++                unsafe { SendMessageW(hwnd, BM_CLICK, None, None) };
++            }
+             TRUE
+         }
+         unsafe extern "system" fn visit(hwnd: HWND, l: LPARAM) -> BOOL {
+             let mut class_name = [0u16; 32];
+             let length = unsafe { GetClassNameW(hwnd, &mut class_name) } as usize;
+-            if String::from_utf16_lossy(&class_name[..length]) != "#32770" { return TRUE; }
++            if String::from_utf16_lossy(&class_name[..length]) != "#32770" {
++                return TRUE;
++            }
+             if TICKS.get() % 15 == 0 && TICKS.get() < 50 {
+                 unsafe {
+                     let _ = windows::Win32::UI::Input::KeyboardAndMouse::SetActiveWindow(hwnd);
+@@ -806,21 +818,30 @@ mod tests {
+             ("::{031E4825-7B94-4DC3-B131-E946B44C8DD5}", true),
+         ] {
+             TICKS.set(0);
+-            let r = (|| -> Result<PathBuf> { unsafe {
+-                let d: IFileOpenDialog = CoCreateInstance(&FileOpenDialog, None, CLSCTX_ALL)?;
+-                let mut o = FOS_FILEMUSTEXIST | FOS_PICKFOLDERS;
+-                if force { o |= windows::Win32::UI::Shell::FOS_FORCEFILESYSTEM; }
+-                d.SetOptions(o)?;
+-                let item: IShellItem = SHCreateItemFromParsingName(&HSTRING::from(folder), None)?;
+-                d.SetFolder(&item)?;
+-                let timer = SetTimer(None, 0, 100, Some(tick));
+-                let shown = d.Show(None);
+-                KillTimer(None, timer)?;
+-                shown?;
+-                let item = d.GetResults()?.GetItemAt(0)?;
+-                shell_item_path(&item).context("no path")
+-            } })();
+-            report += &format!("{folder} {force}: {r:?} ticks {} seen {:?}\n", TICKS.get(), SEEN.take());
++            let r = (|| -> Result<PathBuf> {
+   Compiling gpui v0.3.0 (D:\a\gpui\gpui\crates\gpui)
+    Checking windows v0.62.2
+   Compiling gpui_derive_refineable v0.3.0 (D:\a\gpui\gpui\crates\refineable\derive_refineable)
+    Checking gpui_scheduler v0.3.0 (D:\a\gpui\gpui\crates\gpui_scheduler)
+    Checking gpui_util v0.3.0 (D:\a\gpui\gpui\crates\gpui_util)
+    Checking gpui_shared_string v0.3.0 (D:\a\gpui\gpui\crates\gpui_shared_string)
+    Checking gpui_sum_tree v0.3.0 (D:\a\gpui\gpui\crates\sum_tree)
+    Checking gpui_http_client v0.3.0 (D:\a\gpui\gpui\crates\http_client)
+   Compiling gpui-macros v0.3.0 (D:\a\gpui\gpui\crates\gpui_macros)
+   Compiling gpui_renderer_d3d11 v0.3.0 (D:\a\gpui\gpui\crates\gpui_renderer_d3d11)
+    Checking gpui_refineable v0.3.0 (D:\a\gpui\gpui\crates\refineable)
+   Compiling gpui_platform_windows v0.3.0 (D:\a\gpui\gpui\crates\gpui_platform_windows)
+    Checking accesskit_windows v0.35.3
+crates\gpui_platform_windows\src\dialog.rs:785:16: warning: manual implementation of `.is_multiple_of()`: help: replace with: `TICKS.get().is_multiple_of(15)`
+warning: `gpui_platform_windows` (lib test) generated 1 warning (run `cargo clippy --fix --lib -p gpui_platform_windows --tests -- ` to apply 1 suggestion)
+    Finished `dev` profile [unoptimized] target(s) in 55.43s
+crates/gpui_platform_windows/src/dialog.rs:785:16: warning: manual implementation of `.is_multiple_of()`: help: replace with: `TICKS.get().is_multiple_of(15)`
+RESULT clippy reports the changed files
