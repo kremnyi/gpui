@@ -1675,6 +1675,26 @@ mod tests {
     }
 
     #[test]
+    fn braking_before_the_release_never_flings_backwards() {
+        let mut recognizer = TouchGestureRecognizer::new(GestureTuning::default());
+        let now = Instant::now();
+        let touch = TouchId(1);
+
+        recognizer.handle_event_at(&touch_event(touch, TouchPhase::Started, 100., 300.), now);
+        for (millis, y) in [(10, 250.), (20, 220.), (30, 215.)] {
+            recognizer.handle_event_at(
+                &touch_event(touch, TouchPhase::Moved, 100., y),
+                now + Duration::from_millis(millis),
+            );
+        }
+        recognizer.handle_event_at(
+            &touch_event(touch, TouchPhase::Ended, 100., 215.),
+            now + Duration::from_millis(40),
+        );
+        assert!(!recognizer.has_momentum());
+    }
+
+    #[test]
     fn new_touch_interrupts_momentum() {
         let mut recognizer = TouchGestureRecognizer::new(GestureTuning::default());
         let now = Instant::now();
