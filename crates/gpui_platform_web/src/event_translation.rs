@@ -1,5 +1,6 @@
 use gpui::{
-    CursorStyle, Modifiers, MouseButton, Pixels, Point, ScrollDelta, Size, TouchId, point, px,
+    CursorStyle, Modifiers, MouseButton, NavigationDirection, Pixels, Point, ScrollDelta, Size,
+    TouchId, point, px,
 };
 use gpui_util::collections::FxHashMap;
 use unicode_script::{Script, UnicodeScript};
@@ -212,6 +213,44 @@ impl ClickState {
     }
 }
 
+pub(crate) fn dom_mouse_button_to_gpui(button: i16) -> MouseButton {
+    match button {
+        0 => MouseButton::Left,
+        1 => MouseButton::Middle,
+        2 => MouseButton::Right,
+        3 => MouseButton::Navigate(NavigationDirection::Back),
+        4 => MouseButton::Navigate(NavigationDirection::Forward),
+        _ => MouseButton::Left,
+    }
+}
+
+/// The button that a `pointermove` pressed or released, and the button held after it.
+///
+/// Browsers send `pointerdown` for the first button of a chord and `pointerup` for the
+/// last one only. The other changes arrive as `pointermove` with a `button`.
+pub(crate) fn chorded_button_change(
+    button: i16,
+    buttons: u16,
+    held: Option<MouseButton>,
+) -> Option<(MouseButton, bool, Option<MouseButton>)> {
+    // `button` indices and the bits of `buttons` order middle and right differently.
+    const BUTTONS: [(i16, u16); 5] = [(0, 1), (2, 2), (1, 4), (3, 8), (4, 16)];
+    let (_, bit) = BUTTONS.into_iter().find(|(index, _)| *index == button)?;
+    let is_down = |bit: u16| buttons & bit != 0;
+    let held = BUTTONS
+        .into_iter()
+        .filter(|(_, bit)| is_down(*bit))
+        .map(|(index, _)| dom_mouse_button_to_gpui(index))
+        .fold(None, |first, button| {
+            if held == Some(button) {
+                held
+            } else {
+                first.or(Some(button))
+            }
+        });
+    Some((dom_mouse_button_to_gpui(button), is_down(bit), held))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -356,5 +395,19 @@ mod tests {
         assert_eq!(pixels(0), point(px(0.), px(-1.)));
         assert_eq!(pixels(1), point(px(0.), px(-20.)));
         assert_eq!(pixels(2), point(px(0.), px(-600.)));
+    }
+
+    #[test]
+    fn chorded_buttons_are_pressed_and_released() {
+        let (left, right) = (MouseButton::Left, MouseButton::Right);
+        assert_eq!(chorded_button_change(-1, 1, Some(left)), None);
+        assert_eq!(
+            chorded_button_change(2, 3, Some(left)),
+            Some((right, true, Some(left)))
+        );
+        assert_eq!(
+            chorded_button_change(0, 2, Some(left)),
+            Some((left, false, Some(right)))
+        );
     }
 }
