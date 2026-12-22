@@ -1,0 +1,637 @@
+    Updating crates.io index
+   Compiling getrandom v0.4.4
+   Compiling once_cell v1.21.4
+   Compiling fastrand v2.5.0
+   Compiling gpui v0.3.0 (D:\a\gpui\gpui\crates\gpui)
+   Compiling read-fonts v0.47.0
+   Compiling piper v0.2.5
+   Compiling futures-lite v2.7.0
+   Compiling blocking v1.7.0
+   Compiling rand v0.9.5
+   Compiling gpui_derive_refineable v0.3.0 (D:\a\gpui\gpui\crates\refineable\derive_refineable)
+   Compiling gpui_util v0.3.0 (D:\a\gpui\gpui\crates\gpui_util)
+   Compiling gpui_scheduler v0.3.0 (D:\a\gpui\gpui\crates\gpui_scheduler)
+   Compiling uuid v1.29.3
+   Compiling gpui_refineable v0.3.0 (D:\a\gpui\gpui\crates\refineable)
+   Compiling accesskit v0.25.2
+   Compiling gpui_shared_string v0.3.0 (D:\a\gpui\gpui\crates\gpui_shared_string)
+   Compiling gpui_sum_tree v0.3.0 (D:\a\gpui\gpui\crates\sum_tree)
+   Compiling gpui_http_client v0.3.0 (D:\a\gpui\gpui\crates\http_client)
+   Compiling gpui-macros v0.3.0 (D:\a\gpui\gpui\crates\gpui_macros)
+   Compiling gpui_renderer_d3d11 v0.3.0 (D:\a\gpui\gpui\crates\gpui_renderer_d3d11)
+   Compiling gpui_platform_windows v0.3.0 (D:\a\gpui\gpui\crates\gpui_platform_windows)
+   Compiling accesskit_consumer v0.39.3
+   Compiling accesskit_windows v0.35.3
+   Compiling harfrust v0.16.2
+   Compiling skrifa v0.50.0
+   Compiling usvg v0.51.0
+   Compiling resvg v0.51.0
+    Finished `test` profile [unoptimized] target(s) in 42.84s
+────────────
+ Nextest run ID b1909ed6-dbff-4cdd-8fe5-bb51d2b6fd35 with nextest profile: default
+    Starting 162 tests across 2 binaries (2 tests skipped)
+        PASS [   0.010s] (  1/162) gpui_platform_windows clipboard::tests::clipboard_dib_pixels_start_after_the_masks_that_are_there
+        PASS [   0.011s] (  2/162) gpui_platform_windows clipboard::tests::clipboard_joins_string_entries_into_one_text
+        PASS [   0.010s] (  3/162) gpui_platform_windows clipboard::tests::clipboard_omits_empty_file_lists_without_losing_other_formats
+        PASS [   0.017s] (  4/162) gpui_platform_windows clipboard::tests::clipboard_png_checks_the_logical_canvas_before_encoding
+        PASS [   0.010s] (  5/162) gpui_platform_windows clipboard::tests::clipboard_png_never_replaces_an_explicit_png
+        PASS [   0.016s] (  6/162) gpui_platform_windows clipboard::tests::clipboard_png_preserves_gif_canvas_and_offset
+        PASS [   0.016s] (  7/162) gpui_platform_windows clipboard::tests::clipboard_png_uses_the_bytes_and_skips_failed_conversions
+        PASS [   0.053s] (  8/162) gpui_platform_windows clipboard::tests::clipboard_prepares_one_file_list_alongside_text_and_images
+        PASS [   0.012s] (  9/162) gpui_platform_windows clipboard::tests::clipboard_rejects_the_entire_item_if_any_path_is_invalid
+        PASS [   0.010s] ( 10/162) gpui_platform_windows clipboard::tests::clipboard_releases_failed_and_pending_formats_only
+        PASS [   0.010s] ( 11/162) gpui_platform_windows clipboard::tests::clipboard_resolves_relative_paths_for_the_receiving_process
+        FAIL [   0.198s] ( 12/162) gpui_platform_windows clipboard::tests::clipboard_true_color_dib_skips_the_optional_palette
+  stdout ───
+
+    running 1 test
+    test clipboard::tests::clipboard_true_color_dib_skips_the_optional_palette ... FAILED
+
+    failures:
+
+    failures:
+        clipboard::tests::clipboard_true_color_dib_skips_the_optional_palette
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 163 filtered out; finished in 0.19s
+
+  stderr ───
+
+    thread 'clipboard::tests::clipboard_true_color_dib_skips_the_optional_palette' (2604) panicked at crates\gpui_platform_windows\src\clipboard.rs:827:9:
+    assertion `left == right` failed
+      left: [0, 0, 0]
+     right: [10, 20, 30]
+    stack backtrace:
+       0: std::panicking::panic_handler
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std\src\panicking.rs:676
+       1: core::panicking::panic_fmt
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core\src\panicking.rs:80
+       2: core::panicking::assert_failed_inner
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core\src\panicking.rs:452
+       3: core::panicking::assert_failed::<alloc::vec::Vec<(u32, u32)>, [(u32, u32); 2]>
+       4: core::char::methods::encode_utf8_raw_unchecked
+       5: gpui_platform_windows::clipboard::tests::clipboard_true_color_dib_skips_the_optional_palette::{closure#0}
+       6: <gpui_platform_windows::clipboard::tests::clipboard_true_color_dib_skips_the_optional_palette::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+       7: core::ops::function::FnOnce::call_once
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core\src\ops\function.rs:250
+    note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+        PASS [   0.011s] ( 13/162) gpui_platform_windows clipboard::tests::custom_images_yield_to_native_order_unless_preferred
+        PASS [   0.010s] ( 14/162) gpui_platform_windows clipboard::tests::image_format_registration_round_trips_native_and_custom_types
+        PASS [   0.104s] ( 15/162) gpui_platform_windows destination_list::tests::jump_list_without_dock_menu_is_committed
+        PASS [   0.011s] ( 16/162) gpui_platform_windows destination_list::tests::recent_folder_arguments_keep_a_drive_root_intact
+        PASS [   0.010s] ( 17/162) gpui_platform_windows dialog::tests::cancelling_one_request_does_not_cancel_its_owner_or_other_requests
+        PASS [   0.010s] ( 18/162) gpui_platform_windows dialog::tests::closed_owner_waits_for_active_dialog_but_queued_requests_stay_cancelled
+        PASS [   0.010s] ( 19/162) gpui_platform_windows dialog::tests::closing_owner_cancels_every_outstanding_dialog
+        PASS [   0.010s] ( 20/162) gpui_platform_windows dialog::tests::dialogs_serialize_per_owner
+        PASS [   0.010s] ( 21/162) gpui_platform_windows dialog::tests::ownerless_request_can_be_cancelled_without_a_window
+        PASS [   0.153s] ( 22/162) gpui_platform_windows dialog::tests::prompt_buttons_show_ampersands
+        PASS [   0.446s] ( 23/162) gpui_platform_windows dialog::tests::prompt_returns_the_index_of_the_clicked_button
+        PASS [   0.137s] ( 24/162) gpui_platform_windows dialog::tests::save_dialog_opens_in_a_network_folder
+        PASS [   0.011s] ( 25/162) gpui_platform_windows dialog::tests::task_dialog_cancellation_requires_cancel_button_or_internal_request
+        PASS [   0.063s] ( 26/162) gpui_platform_windows direct_write::tests::arabic_combining_marks_sit_where_directwrite_draws_them
+        PASS [   0.064s] ( 27/162) gpui_platform_windows direct_write::tests::emoji_are_shaped_as_color_glyphs
+        PASS [   0.096s] ( 28/162) gpui_platform_windows direct_write::tests::emoji_by_default_covers_the_unicode_property
+        PASS [   0.868s] ( 29/162) gpui_platform_windows direct_write::tests::emoji_font_color_glyphs_are_the_glyphs_drawn_in_color
+        PASS [   0.011s] ( 30/162) gpui_platform_windows direct_write::tests::emoji_presentation_follows_selectors_and_keycaps
+        PASS [   0.073s] ( 31/162) gpui_platform_windows direct_write::tests::emoji_presentation_is_drawn_in_color
+        PASS [   0.029s] ( 32/162) gpui_platform_windows direct_write::tests::emoji_presentation_is_drawn_in_color_in_any_run_and_direction
+        PASS [   0.024s] ( 33/162) gpui_platform_windows direct_write::tests::fallback_font_maps_supplementary_character
+        PASS [   0.015s] ( 34/162) gpui_platform_windows direct_write::tests::fallback_font_uses_configured_font_and_respects_exclusions
+        PASS [   0.075s] ( 35/162) gpui_platform_windows direct_write::tests::fallback_glyphs_belong_to_the_face_that_directwrite_served
+        PASS [   0.034s] ( 36/162) gpui_platform_windows direct_write::tests::families_are_found_by_typographic_name
+        PASS [   0.014s] ( 37/162) gpui_platform_windows direct_write::tests::font_data_owns_custom_font_stream_bytes
+        PASS [   0.012s] ( 38/162) gpui_platform_windows direct_write::tests::font_data_preserves_collection_face_index
+        PASS [   0.010s] ( 39/162) gpui_platform_windows direct_write::tests::font_names_fall_back_to_the_first_name
+        PASS [   0.027s] ( 40/162) gpui_platform_windows direct_write::tests::italic_fallback_glyphs_belong_to_the_font_of_their_run
+        PASS [   0.015s] ( 41/162) gpui_platform_windows direct_write::tests::rtl_runs_are_laid_out_in_visual_order
+        PASS [   0.012s] ( 42/162) gpui_platform_windows direct_write::tests::splitting_an_rtl_run_preserves_visual_order
+        PASS [   0.014s] ( 43/162) gpui_platform_windows direct_write::tests::tab_interval_cache_does_not_grow_with_fractional_sizes
+        PASS [   0.013s] ( 44/162) gpui_platform_windows direct_write::tests::tab_intervals_scale_with_the_initial_font_across_segments
+        PASS [   0.010s] ( 45/162) gpui_platform_windows direct_write::tests::test_cluster_map
+        PASS [   0.010s] ( 46/162) gpui_platform_windows direct_write::tests::test_cluster_map_handles_rtl_clusters
+        PASS [   0.009s] ( 47/162) gpui_platform_windows direct_write::tests::test_merge_unicode_ranges
+        PASS [   0.010s] ( 48/162) gpui_platform_windows direct_write::tests::test_string_index_converter_handles_descending_utf16_indices
+        PASS [   0.020s] ( 49/162) gpui_platform_windows direct_write::tests::text_presentation_is_not_drawn_in_color
+        PASS [   0.013s] ( 50/162) gpui_platform_windows direct_write::tests::unshaped_lines_preserve_cursor_boundaries
+        PASS [   0.022s] ( 51/162) gpui_platform_windows direct_write::tests::zero_width_non_joiners_stay_in_visual_order
+        PASS [   0.057s] ( 52/162) gpui_platform_windows keyboard::tests::test_bindings_on_russian_layout
+        PASS [   0.014s] ( 53/162) gpui_platform_windows keyboard::tests::test_keyboard_mapper
+        PASS [   0.011s] ( 54/162) gpui_platform_windows keyboard::tests::test_shortcuts_on_russian_layout
+        PASS [   0.010s] ( 55/162) gpui_platform_windows keyboard::tests::test_us_layout_keys
+        PASS [   0.014s] ( 56/162) gpui_platform_windows platform::power::tests::effective_power_mode_changes
+        PASS [   0.010s] ( 57/162) gpui_platform_windows platform::power::tests::effective_power_mode_unregister_drains_callbacks
+        PASS [   0.013s] ( 58/162) gpui_platform_windows platform::tests::debug_state_without_window_resources
+        PASS [   0.013s] ( 59/162) gpui_platform_windows platform::tests::foreground_wakes_coalesce_across_resize_and_repost_after_yield
+        PASS [   0.038s] ( 60/162) gpui_platform_windows platform::tests::quitting_with_an_open_window_releases_it
+        PASS [   0.010s] ( 61/162) gpui_platform_windows platform::tests::reveal_path_maps_verbatim_shares
+        PASS [   0.015s] ( 62/162) gpui_platform_windows platform::tests::reveal_path_parses_every_path_form
+        PASS [   0.315s] ( 63/162) gpui_platform_windows platform::tests::test_activation_reaches_a_busy_accessibility_adapter
+        PASS [   0.015s] ( 64/162) gpui_platform_windows platform::tests::test_broadcasts_run_callbacks_from_message_loop
+        PASS [   0.010s] ( 65/162) gpui_platform_windows platform::tests::test_encode_arguments
+        PASS [   0.011s] ( 66/162) gpui_platform_windows platform::tests::test_read_credential_with_username
+        PASS [   0.011s] ( 67/162) gpui_platform_windows platform::tests::test_read_credential_without_username
+        PASS [   0.037s] ( 68/162) gpui_platform_windows platform::tests::test_winrt_factories_survive_sequential_platform_lifetimes
+        PASS [   0.015s] ( 69/162) gpui_platform_windows system_notifications::tests::toast_drops_characters_xml_cannot_hold
+        PASS [   0.012s] ( 70/162) gpui_platform_windows system_notifications::tests::toast_keeps_other_characters
+        PASS [   0.010s] ( 71/162) gpui_platform_windows vsync::tests::delayed_wait_recovers_without_a_zero_sleep_burst
+        PASS [   0.009s] ( 72/162) gpui_platform_windows vsync::tests::failed_compositor_wait_reports_local_schedule_even_after_threshold
+        PASS [   0.012s] ( 73/162) gpui_platform_windows vsync::tests::fallback_deadlines_follow_the_injected_clock_without_wall_sleep
+        PASS [   0.012s] ( 74/162) gpui_platform_windows vsync::tests::implausible_qpc_period_uses_the_fractional_refresh_rate
+        PASS [   0.011s] ( 75/162) gpui_platform_windows vsync::tests::one_second_is_valid_but_missing_timing_uses_the_default
+        PASS [   0.011s] ( 76/162) gpui_platform_windows vsync::tests::qpc_frequency_need_not_be_a_whole_number_of_mhz
+        PASS [   0.010s] ( 77/162) gpui_platform_windows vsync::tests::set_interval_updates_cadence_for_subsequent_fallback
+        PASS [   0.010s] ( 78/162) gpui_platform_windows vsync::tests::successful_compositor_wait_reports_native_callback
+        PASS [   0.011s] ( 79/162) gpui_platform_windows vsync_cadence::tests::delayed_wait_resets_deadline_instead_of_burst_sleeping_zero
+        PASS [   0.010s] ( 80/162) gpui_platform_windows vsync_cadence::tests::duration_from_qpc_handles_high_refresh_and_zero_frequency
+        PASS [   0.010s] ( 81/162) gpui_platform_windows vsync_cadence::tests::failed_wait_after_threshold_still_uses_fallback_timing
+        PASS [   0.010s] ( 82/162) gpui_platform_windows vsync_cadence::tests::fallback_deadlines_do_not_drift_over_sixty_ticks
+        PASS [   0.010s] ( 83/162) gpui_platform_windows vsync_cadence::tests::first_fallback_after_native_callback_sleeps_one_interval
+        PASS [   0.010s] ( 84/162) gpui_platform_windows vsync_cadence::tests::identical_refresh_interval_keeps_the_deadline
+        PASS [   0.010s] ( 85/162) gpui_platform_windows vsync_cadence::tests::injected_clock_covers_native_fallback_failed_and_delayed_waits
+        PASS [   0.010s] ( 86/162) gpui_platform_windows vsync_cadence::tests::injected_clock_fallback_does_not_accumulate_sleep_overshoot
+        PASS [   0.011s] ( 87/162) gpui_platform_windows vsync_cadence::tests::instant_failed_waits_park_for_a_full_interval
+        PASS [   0.010s] ( 88/162) gpui_platform_windows vsync_cadence::tests::monitor_refresh_change_resets_deadline_cadence
+        PASS [   0.011s] ( 89/162) gpui_platform_windows vsync_worker::tests::a_restore_racing_with_idle_rescans_before_vsync
+        PASS [   0.010s] ( 90/162) gpui_platform_windows vsync_worker::tests::a_wake_during_device_check_prevents_parking
+        PASS [   0.010s] ( 91/162) gpui_platform_windows vsync_worker::tests::a_wake_during_the_scan_only_invalidates_the_current_wait
+        PASS [   0.010s] ( 92/162) gpui_platform_windows vsync_worker::tests::stopping_during_vsync_or_recovery_skips_the_next_scan
+        PASS [   0.010s] ( 93/162) gpui_platform_windows window::events::tests::ime_caret_rect_matches_the_painted_pixels
+        PASS [   0.011s] ( 94/162) gpui_platform_windows window::events::tests::test_hidden_titlebar_suppresses_native_titlebar_getobject
+        PASS [   0.038s] ( 95/162) gpui_platform_windows window::tests::a_deferred_draw_is_retried_on_the_next_vsync
+        PASS [   0.042s] ( 96/162) gpui_platform_windows window::tests::a_failed_invalidation_is_retried_on_the_next_vsync
+        PASS [   0.048s] ( 97/162) gpui_platform_windows window::tests::a_forced_frame_during_a_synchronous_gpui_draw_is_retried
+        PASS [   0.032s] ( 98/162) gpui_platform_windows window::tests::a_hidden_window_does_not_require_vsync
+        PASS [   0.040s] ( 99/162) gpui_platform_windows window::tests::a_presentation_without_a_redraw_requests_one_more_frame
+        PASS [   0.039s] (100/162) gpui_platform_windows window::tests::a_touchpad_interaction_requests_frames_until_it_ends
+        PASS [   0.041s] (101/162) gpui_platform_windows window::tests::a_vsync_invalidation_during_a_frame_survives_it
+        PASS [   0.039s] (102/162) gpui_platform_windows window::tests::a_window_display_change_updates_the_vsync_refresh_interval
+        PASS [   0.133s] (103/162) gpui_platform_windows window::tests::activation_notification_skips_destroyed_target
+        PASS [   0.031s] (104/162) gpui_platform_windows window::tests::an_accessibility_request_during_another_one_is_declined
+        PASS [   0.037s] (105/162) gpui_platform_windows window::tests::an_idle_window_is_invalidated_only_when_it_needs_a_frame
+        PASS [   0.060s] (106/162) gpui_platform_windows window::tests::app_activation_prefers_the_active_window_or_its_modal_dialog
+        PASS [   0.058s] (107/162) gpui_platform_windows window::tests::app_activation_restores_only_an_eligible_window
+        PASS [   0.057s] (108/162) gpui_platform_windows window::tests::bounds_observers_see_consistent_placement_during_maximize_and_restore
+        PASS [   0.011s] (109/162) gpui_platform_windows window::tests::bounds_that_overlap_a_display_are_accepted_when_their_center_is_outside
+        PASS [   0.010s] (110/162) gpui_platform_windows window::tests::caption_buttons_from_native_hit_tests
+        PASS [   0.036s] (111/162) gpui_platform_windows window::tests::caption_capture_loss_balances_mouse_down
+        PASS [   0.028s] (112/162) gpui_platform_windows window::tests::captured_caption_release_respects_resize_border
+        PASS [   0.059s] (113/162) gpui_platform_windows window::tests::closing_a_floating_window_respects_nested_modal_dialogs
+        PASS [   0.031s] (114/162) gpui_platform_windows window::tests::cursor_refresh_respects_capture_but_not_stale_hover
+        PASS [   0.029s] (115/162) gpui_platform_windows window::tests::cursor_selection_reads_the_latest_style_before_dispatch
+        PASS [   0.029s] (116/162) gpui_platform_windows window::tests::custom_caption_requests_the_window_menu_at_the_release_point
+        PASS [   0.011s] (117/162) gpui_platform_windows window::tests::custom_title_bar_keeps_the_client_below_the_visible_frame
+        PASS [   0.029s] (118/162) gpui_platform_windows window::tests::dark_mode_follows_system_theme_without_an_appearance_callback
+        PASS [   0.031s] (119/162) gpui_platform_windows window::tests::debug_state_distinguishes_cached_native_and_destroyed_windows
+        PASS [   0.032s] (120/162) gpui_platform_windows window::tests::destruction_during_creation_does_not_register_a_dead_window
+        PASS [   0.011s] (121/162) gpui_platform_windows window::tests::disconnected_monitor_preserves_the_restore_frames_capture_scale
+        PASS [   0.032s] (122/162) gpui_platform_windows window::tests::dpi_change_keeps_a_fullscreen_window_on_its_monitor
+        PASS [   0.012s] (123/162) gpui_platform_windows window::tests::failed_backdrop_clear_keeps_mica_for_retry
+        PASS [   0.062s] (124/162) gpui_platform_windows window::tests::floating_window_follows_its_owner_without_becoming_topmost
+        PASS [   0.011s] (125/162) gpui_platform_windows window::tests::fullscreen_refreshes_the_frame_without_a_client_resize
+        PASS [   0.042s] (126/162) gpui_platform_windows window::tests::input::capture_lasts_until_the_last_button_is_released
+        PASS [   0.031s] (127/162) gpui_platform_windows window::tests::input::client_drag_captures_until_release_and_wheels_use_screen_coordinates
+        PASS [   0.028s] (128/162) gpui_platform_windows window::tests::input::drags_with_files_are_accepted
+        PASS [   0.028s] (129/162) gpui_platform_windows window::tests::input::drags_without_files_are_refused
+        PASS [   0.028s] (130/162) gpui_platform_windows window::tests::input::function_key_messages_reach_the_window_in_order
+        PASS [   0.028s] (131/162) gpui_platform_windows window::tests::input::ime_character_commits_to_the_window_input_handler
+        PASS [   0.028s] (132/162) gpui_platform_windows window::tests::input::page_scroll_uses_the_logical_window_height
+        PASS [   0.027s] (133/162) gpui_platform_windows window::tests::interactive_move_and_resize_post_native_hit_targets
+        PASS [   0.010s] (134/162) gpui_platform_windows window::tests::leaving_mica_clears_the_window_backdrop
+        PASS [   0.050s] (135/162) gpui_platform_windows window::tests::maximize_keeps_the_windowed_frame_when_the_hwnd_dpi_differs
+        PASS [   0.056s] (136/162) gpui_platform_windows window::tests::maximized_bounds_round_trip_through_the_visible_frame
+        PASS [   0.011s] (137/162) gpui_platform_windows window::tests::maximized_window_restores_on_its_normal_display
+        PASS [   0.010s] (138/162) gpui_platform_windows window::tests::normal_placement_uses_the_monitors_workspace_except_for_tool_windows
+        PASS [   0.010s] (139/162) gpui_platform_windows window::tests::only_invisible_resize_borders_extend_beyond_the_requested_frame
+        PASS [   0.037s] (140/162) gpui_platform_windows window::tests::redundant_frame_requests_invalidate_a_window_once
+        PASS [   0.033s] (141/162) gpui_platform_windows window::tests::registry_skips_a_window_destroyed_during_dispatch
+        PASS [   0.045s] (142/162) gpui_platform_windows window::tests::resize_changes_the_client_size_without_moving_the_frame
+        PASS [   0.056s] (143/162) gpui_platform_windows window::tests::resize_is_ignored_while_fullscreen_or_maximized
+        PASS [   0.061s] (144/162) gpui_platform_windows window::tests::resizing_a_background_window_keeps_it_in_the_background
+        PASS [   0.029s] (145/162) gpui_platform_windows window::tests::restoring_the_cursor_leaves_resize_borders_to_windows
+        PASS [   0.032s] (146/162) gpui_platform_windows window::tests::set_bounds_places_the_visible_frame_and_ignores_disconnected_display
+        PASS [   0.034s] (147/162) gpui_platform_windows window::tests::settings_change_in_fullscreen_preserves_native_restore_frame
+        PASS [   0.036s] (148/162) gpui_platform_windows window::tests::showing_and_restoring_a_window_wake_idle_vsync
+        PASS [   0.032s] (149/162) gpui_platform_windows window::tests::small_native_frame_uses_the_actual_client_size
+        PASS [   0.011s] (150/162) gpui_platform_windows window::tests::straddling_normal_placement_prefers_the_current_monitor_among_screen_candidates
+        PASS [   0.029s] (151/162) gpui_platform_windows window::tests::synthetic_mouse_move_keeps_the_cursor_hidden
+        PASS [   0.029s] (152/162) gpui_platform_windows window::tests::system_keys_only_forward_native_window_commands
+        PASS [   0.011s] (153/162) gpui_platform_windows window::tests::test_double_click_interval
+        PASS [   0.010s] (154/162) gpui_platform_windows window::tests::test_double_click_spatial_tolerance
+        PASS [   0.010s] (155/162) gpui_platform_windows window::tests::test_drop_files_global_round_trips_paths
+        PASS [   0.009s] (156/162) gpui_platform_windows window::tests::test_frame_sides_follow_the_real_client_offset
+        PASS [   0.009s] (157/162) gpui_platform_windows window::tests::test_system_backdrop_transitions
+        PASS [   0.043s] (158/162) gpui_platform_windows window::tests::two_windows_share_one_vsync_scan_without_duplicate_invalidation
+        PASS [   0.030s] (159/162) gpui_platform_windows window::tests::typing_defers_cursor_refresh_until_after_input_dispatch
+        PASS [   0.029s] (160/162) gpui_platform_windows window::tests::window_activation_skips_destroyed_target
+        PASS [   0.035s] (161/162) gpui_platform_windows window::tests::window_stack_tracks_native_order_and_teardown
+        PASS [   0.051s] (162/162) gpui_platform_windows window::tests::windowed_bounds_round_trip_through_the_visible_frame
+────────────
+     Summary [   6.014s] 162 tests run: 161 passed, 1 failed, 2 skipped
+        FAIL [   0.198s] ( 12/162) gpui_platform_windows clipboard::tests::clipboard_true_color_dib_skips_the_optional_palette
+error: test run failed
+RED exit 100
+   Compiling gpui_platform_windows v0.3.0 (D:\a\gpui\gpui\crates\gpui_platform_windows)
+    Finished `test` profile [unoptimized] target(s) in 10.22s
+────────────
+ Nextest run ID 2f2d2708-1b95-4bc4-b271-ca5ffb6bd115 with nextest profile: default
+    Starting 162 tests across 2 binaries (2 tests skipped)
+        PASS [   0.011s] (  1/162) gpui_platform_windows clipboard::tests::clipboard_dib_pixels_start_after_the_masks_that_are_there
+        PASS [   0.012s] (  2/162) gpui_platform_windows clipboard::tests::clipboard_joins_string_entries_into_one_text
+        PASS [   0.011s] (  3/162) gpui_platform_windows clipboard::tests::clipboard_omits_empty_file_lists_without_losing_other_formats
+        PASS [   0.017s] (  4/162) gpui_platform_windows clipboard::tests::clipboard_png_checks_the_logical_canvas_before_encoding
+        PASS [   0.011s] (  5/162) gpui_platform_windows clipboard::tests::clipboard_png_never_replaces_an_explicit_png
+        PASS [   0.016s] (  6/162) gpui_platform_windows clipboard::tests::clipboard_png_preserves_gif_canvas_and_offset
+        PASS [   0.015s] (  7/162) gpui_platform_windows clipboard::tests::clipboard_png_uses_the_bytes_and_skips_failed_conversions
+        PASS [   0.011s] (  8/162) gpui_platform_windows clipboard::tests::clipboard_prepares_one_file_list_alongside_text_and_images
+        PASS [   0.010s] (  9/162) gpui_platform_windows clipboard::tests::clipboard_rejects_the_entire_item_if_any_path_is_invalid
+        PASS [   0.010s] ( 10/162) gpui_platform_windows clipboard::tests::clipboard_releases_failed_and_pending_formats_only
+        PASS [   0.010s] ( 11/162) gpui_platform_windows clipboard::tests::clipboard_resolves_relative_paths_for_the_receiving_process
+        PASS [   0.009s] ( 12/162) gpui_platform_windows clipboard::tests::clipboard_true_color_dib_skips_the_optional_palette
+        PASS [   0.010s] ( 13/162) gpui_platform_windows clipboard::tests::custom_images_yield_to_native_order_unless_preferred
+        PASS [   0.010s] ( 14/162) gpui_platform_windows clipboard::tests::image_format_registration_round_trips_native_and_custom_types
+        PASS [   0.024s] ( 15/162) gpui_platform_windows destination_list::tests::jump_list_without_dock_menu_is_committed
+        PASS [   0.010s] ( 16/162) gpui_platform_windows destination_list::tests::recent_folder_arguments_keep_a_drive_root_intact
+        PASS [   0.009s] ( 17/162) gpui_platform_windows dialog::tests::cancelling_one_request_does_not_cancel_its_owner_or_other_requests
+        PASS [   0.010s] ( 18/162) gpui_platform_windows dialog::tests::closed_owner_waits_for_active_dialog_but_queued_requests_stay_cancelled
+        PASS [   0.010s] ( 19/162) gpui_platform_windows dialog::tests::closing_owner_cancels_every_outstanding_dialog
+        PASS [   0.010s] ( 20/162) gpui_platform_windows dialog::tests::dialogs_serialize_per_owner
+        PASS [   0.010s] ( 21/162) gpui_platform_windows dialog::tests::ownerless_request_can_be_cancelled_without_a_window
+        PASS [   0.129s] ( 22/162) gpui_platform_windows dialog::tests::prompt_buttons_show_ampersands
+        PASS [   4.239s] ( 23/162) gpui_platform_windows dialog::tests::prompt_returns_the_index_of_the_clicked_button
+        PASS [   0.044s] ( 24/162) gpui_platform_windows dialog::tests::save_dialog_opens_in_a_network_folder
+        PASS [   0.011s] ( 25/162) gpui_platform_windows dialog::tests::task_dialog_cancellation_requires_cancel_button_or_internal_request
+        PASS [   0.014s] ( 26/162) gpui_platform_windows direct_write::tests::arabic_combining_marks_sit_where_directwrite_draws_them
+        PASS [   0.029s] ( 27/162) gpui_platform_windows direct_write::tests::emoji_are_shaped_as_color_glyphs
+        PASS [   0.097s] ( 28/162) gpui_platform_windows direct_write::tests::emoji_by_default_covers_the_unicode_property
+        PASS [   0.037s] ( 29/162) gpui_platform_windows direct_write::tests::emoji_font_color_glyphs_are_the_glyphs_drawn_in_color
+        PASS [   0.011s] ( 30/162) gpui_platform_windows direct_write::tests::emoji_presentation_follows_selectors_and_keycaps
+        PASS [   0.037s] ( 31/162) gpui_platform_windows direct_write::tests::emoji_presentation_is_drawn_in_color
+        PASS [   0.029s] ( 32/162) gpui_platform_windows direct_write::tests::emoji_presentation_is_drawn_in_color_in_any_run_and_direction
+        PASS [   0.021s] ( 33/162) gpui_platform_windows direct_write::tests::fallback_font_maps_supplementary_character
+        PASS [   0.015s] ( 34/162) gpui_platform_windows direct_write::tests::fallback_font_uses_configured_font_and_respects_exclusions
+        PASS [   0.014s] ( 35/162) gpui_platform_windows direct_write::tests::fallback_glyphs_belong_to_the_face_that_directwrite_served
+        PASS [   0.015s] ( 36/162) gpui_platform_windows direct_write::tests::families_are_found_by_typographic_name
+        PASS [   0.014s] ( 37/162) gpui_platform_windows direct_write::tests::font_data_owns_custom_font_stream_bytes
+        PASS [   0.014s] ( 38/162) gpui_platform_windows direct_write::tests::font_data_preserves_collection_face_index
+        PASS [   0.012s] ( 39/162) gpui_platform_windows direct_write::tests::font_names_fall_back_to_the_first_name
+        PASS [   0.016s] ( 40/162) gpui_platform_windows direct_write::tests::italic_fallback_glyphs_belong_to_the_font_of_their_run
+        PASS [   0.015s] ( 41/162) gpui_platform_windows direct_write::tests::rtl_runs_are_laid_out_in_visual_order
+        PASS [   0.014s] ( 42/162) gpui_platform_windows direct_write::tests::splitting_an_rtl_run_preserves_visual_order
+        PASS [   0.016s] ( 43/162) gpui_platform_windows direct_write::tests::tab_interval_cache_does_not_grow_with_fractional_sizes
+        PASS [   0.015s] ( 44/162) gpui_platform_windows direct_write::tests::tab_intervals_scale_with_the_initial_font_across_segments
+        PASS [   0.011s] ( 45/162) gpui_platform_windows direct_write::tests::test_cluster_map
+        PASS [   0.011s] ( 46/162) gpui_platform_windows direct_write::tests::test_cluster_map_handles_rtl_clusters
+        PASS [   0.011s] ( 47/162) gpui_platform_windows direct_write::tests::test_merge_unicode_ranges
+        PASS [   0.012s] ( 48/162) gpui_platform_windows direct_write::tests::test_string_index_converter_handles_descending_utf16_indices
+        PASS [   0.022s] ( 49/162) gpui_platform_windows direct_write::tests::text_presentation_is_not_drawn_in_color
+        PASS [   0.015s] ( 50/162) gpui_platform_windows direct_write::tests::unshaped_lines_preserve_cursor_boundaries
+        PASS [   0.023s] ( 51/162) gpui_platform_windows direct_write::tests::zero_width_non_joiners_stay_in_visual_order
+        PASS [   0.013s] ( 52/162) gpui_platform_windows keyboard::tests::test_bindings_on_russian_layout
+        PASS [   0.012s] ( 53/162) gpui_platform_windows keyboard::tests::test_keyboard_mapper
+        PASS [   0.012s] ( 54/162) gpui_platform_windows keyboard::tests::test_shortcuts_on_russian_layout
+        PASS [   0.011s] ( 55/162) gpui_platform_windows keyboard::tests::test_us_layout_keys
+        PASS [   0.015s] ( 56/162) gpui_platform_windows platform::power::tests::effective_power_mode_changes
+        PASS [   0.011s] ( 57/162) gpui_platform_windows platform::power::tests::effective_power_mode_unregister_drains_callbacks
+        PASS [   0.015s] ( 58/162) gpui_platform_windows platform::tests::debug_state_without_window_resources
+        PASS [   0.015s] ( 59/162) gpui_platform_windows platform::tests::foreground_wakes_coalesce_across_resize_and_repost_after_yield
+        PASS [   0.037s] ( 60/162) gpui_platform_windows platform::tests::quitting_with_an_open_window_releases_it
+        PASS [   0.012s] ( 61/162) gpui_platform_windows platform::tests::reveal_path_maps_verbatim_shares
+        PASS [   0.016s] ( 62/162) gpui_platform_windows platform::tests::reveal_path_parses_every_path_form
+        PASS [   0.059s] ( 63/162) gpui_platform_windows platform::tests::test_activation_reaches_a_busy_accessibility_adapter
+        PASS [   0.015s] ( 64/162) gpui_platform_windows platform::tests::test_broadcasts_run_callbacks_from_message_loop
+        PASS [   0.012s] ( 65/162) gpui_platform_windows platform::tests::test_encode_arguments
+        PASS [   0.012s] ( 66/162) gpui_platform_windows platform::tests::test_read_credential_with_username
+        PASS [   0.012s] ( 67/162) gpui_platform_windows platform::tests::test_read_credential_without_username
+        PASS [   0.042s] ( 68/162) gpui_platform_windows platform::tests::test_winrt_factories_survive_sequential_platform_lifetimes
+        PASS [   0.016s] ( 69/162) gpui_platform_windows system_notifications::tests::toast_drops_characters_xml_cannot_hold
+        PASS [   0.013s] ( 70/162) gpui_platform_windows system_notifications::tests::toast_keeps_other_characters
+        PASS [   0.011s] ( 71/162) gpui_platform_windows vsync::tests::delayed_wait_recovers_without_a_zero_sleep_burst
+        PASS [   0.011s] ( 72/162) gpui_platform_windows vsync::tests::failed_compositor_wait_reports_local_schedule_even_after_threshold
+        PASS [   0.011s] ( 73/162) gpui_platform_windows vsync::tests::fallback_deadlines_follow_the_injected_clock_without_wall_sleep
+        PASS [   0.011s] ( 74/162) gpui_platform_windows vsync::tests::implausible_qpc_period_uses_the_fractional_refresh_rate
+        PASS [   0.011s] ( 75/162) gpui_platform_windows vsync::tests::one_second_is_valid_but_missing_timing_uses_the_default
+        PASS [   0.011s] ( 76/162) gpui_platform_windows vsync::tests::qpc_frequency_need_not_be_a_whole_number_of_mhz
+        PASS [   0.011s] ( 77/162) gpui_platform_windows vsync::tests::set_interval_updates_cadence_for_subsequent_fallback
+        PASS [   0.011s] ( 78/162) gpui_platform_windows vsync::tests::successful_compositor_wait_reports_native_callback
+        PASS [   0.011s] ( 79/162) gpui_platform_windows vsync_cadence::tests::delayed_wait_resets_deadline_instead_of_burst_sleeping_zero
+        PASS [   0.011s] ( 80/162) gpui_platform_windows vsync_cadence::tests::duration_from_qpc_handles_high_refresh_and_zero_frequency
+        PASS [   0.011s] ( 81/162) gpui_platform_windows vsync_cadence::tests::failed_wait_after_threshold_still_uses_fallback_timing
+        PASS [   0.011s] ( 82/162) gpui_platform_windows vsync_cadence::tests::fallback_deadlines_do_not_drift_over_sixty_ticks
+        PASS [   0.011s] ( 83/162) gpui_platform_windows vsync_cadence::tests::first_fallback_after_native_callback_sleeps_one_interval
+        PASS [   0.011s] ( 84/162) gpui_platform_windows vsync_cadence::tests::identical_refresh_interval_keeps_the_deadline
+        PASS [   0.011s] ( 85/162) gpui_platform_windows vsync_cadence::tests::injected_clock_covers_native_fallback_failed_and_delayed_waits
+        PASS [   0.011s] ( 86/162) gpui_platform_windows vsync_cadence::tests::injected_clock_fallback_does_not_accumulate_sleep_overshoot
+        PASS [   0.011s] ( 87/162) gpui_platform_windows vsync_cadence::tests::instant_failed_waits_park_for_a_full_interval
+        PASS [   0.011s] ( 88/162) gpui_platform_windows vsync_cadence::tests::monitor_refresh_change_resets_deadline_cadence
+        PASS [   0.011s] ( 89/162) gpui_platform_windows vsync_worker::tests::a_restore_racing_with_idle_rescans_before_vsync
+        PASS [   0.010s] ( 90/162) gpui_platform_windows vsync_worker::tests::a_wake_during_device_check_prevents_parking
+        PASS [   0.011s] ( 91/162) gpui_platform_windows vsync_worker::tests::a_wake_during_the_scan_only_invalidates_the_current_wait
+        PASS [   0.011s] ( 92/162) gpui_platform_windows vsync_worker::tests::stopping_during_vsync_or_recovery_skips_the_next_scan
+        PASS [   0.011s] ( 93/162) gpui_platform_windows window::events::tests::ime_caret_rect_matches_the_painted_pixels
+        PASS [   0.011s] ( 94/162) gpui_platform_windows window::events::tests::test_hidden_titlebar_suppresses_native_titlebar_getobject
+        PASS [   0.038s] ( 95/162) gpui_platform_windows window::tests::a_deferred_draw_is_retried_on_the_next_vsync
+        PASS [   0.039s] ( 96/162) gpui_platform_windows window::tests::a_failed_invalidation_is_retried_on_the_next_vsync
+        PASS [   0.049s] ( 97/162) gpui_platform_windows window::tests::a_forced_frame_during_a_synchronous_gpui_draw_is_retried
+        PASS [   0.033s] ( 98/162) gpui_platform_windows window::tests::a_hidden_window_does_not_require_vsync
+        PASS [   0.042s] ( 99/162) gpui_platform_windows window::tests::a_presentation_without_a_redraw_requests_one_more_frame
+        PASS [   0.041s] (100/162) gpui_platform_windows window::tests::a_touchpad_interaction_requests_frames_until_it_ends
+        PASS [   0.041s] (101/162) gpui_platform_windows window::tests::a_vsync_invalidation_during_a_frame_survives_it
+        PASS [   0.041s] (102/162) gpui_platform_windows window::tests::a_window_display_change_updates_the_vsync_refresh_interval
+        PASS [   0.062s] (103/162) gpui_platform_windows window::tests::activation_notification_skips_destroyed_target
+        PASS [   0.033s] (104/162) gpui_platform_windows window::tests::an_accessibility_request_during_another_one_is_declined
+        PASS [   0.041s] (105/162) gpui_platform_windows window::tests::an_idle_window_is_invalidated_only_when_it_needs_a_frame
+        PASS [   0.067s] (106/162) gpui_platform_windows window::tests::app_activation_prefers_the_active_window_or_its_modal_dialog
+        PASS [   0.065s] (107/162) gpui_platform_windows window::tests::app_activation_restores_only_an_eligible_window
+        PASS [   0.061s] (108/162) gpui_platform_windows window::tests::bounds_observers_see_consistent_placement_during_maximize_and_restore
+        PASS [   0.012s] (109/162) gpui_platform_windows window::tests::bounds_that_overlap_a_display_are_accepted_when_their_center_is_outside
+        PASS [   0.013s] (110/162) gpui_platform_windows window::tests::caption_buttons_from_native_hit_tests
+        PASS [   0.043s] (111/162) gpui_platform_windows window::tests::caption_capture_loss_balances_mouse_down
+        PASS [   0.033s] (112/162) gpui_platform_windows window::tests::captured_caption_release_respects_resize_border
+        PASS [   0.066s] (113/162) gpui_platform_windows window::tests::closing_a_floating_window_respects_nested_modal_dialogs
+        PASS [   0.032s] (114/162) gpui_platform_windows window::tests::cursor_refresh_respects_capture_but_not_stale_hover
+        PASS [   0.032s] (115/162) gpui_platform_windows window::tests::cursor_selection_reads_the_latest_style_before_dispatch
+        PASS [   0.031s] (116/162) gpui_platform_windows window::tests::custom_caption_requests_the_window_menu_at_the_release_point
+        PASS [   0.011s] (117/162) gpui_platform_windows window::tests::custom_title_bar_keeps_the_client_below_the_visible_frame
+        PASS [   0.032s] (118/162) gpui_platform_windows window::tests::dark_mode_follows_system_theme_without_an_appearance_callback
+        PASS [   0.034s] (119/162) gpui_platform_windows window::tests::debug_state_distinguishes_cached_native_and_destroyed_windows
+        PASS [   0.035s] (120/162) gpui_platform_windows window::tests::destruction_during_creation_does_not_register_a_dead_window
+        PASS [   0.012s] (121/162) gpui_platform_windows window::tests::disconnected_monitor_preserves_the_restore_frames_capture_scale
+        PASS [   0.033s] (122/162) gpui_platform_windows window::tests::dpi_change_keeps_a_fullscreen_window_on_its_monitor
+        PASS [   0.012s] (123/162) gpui_platform_windows window::tests::failed_backdrop_clear_keeps_mica_for_retry
+        PASS [   0.066s] (124/162) gpui_platform_windows window::tests::floating_window_follows_its_owner_without_becoming_topmost
+        PASS [   0.013s] (125/162) gpui_platform_windows window::tests::fullscreen_refreshes_the_frame_without_a_client_resize
+        PASS [   0.046s] (126/162) gpui_platform_windows window::tests::input::capture_lasts_until_the_last_button_is_released
+        PASS [   0.032s] (127/162) gpui_platform_windows window::tests::input::client_drag_captures_until_release_and_wheels_use_screen_coordinates
+        PASS [   0.031s] (128/162) gpui_platform_windows window::tests::input::drags_with_files_are_accepted
+        PASS [   0.030s] (129/162) gpui_platform_windows window::tests::input::drags_without_files_are_refused
+        PASS [   0.032s] (130/162) gpui_platform_windows window::tests::input::function_key_messages_reach_the_window_in_order
+        PASS [   0.030s] (131/162) gpui_platform_windows window::tests::input::ime_character_commits_to_the_window_input_handler
+        PASS [   0.030s] (132/162) gpui_platform_windows window::tests::input::page_scroll_uses_the_logical_window_height
+        PASS [   0.030s] (133/162) gpui_platform_windows window::tests::interactive_move_and_resize_post_native_hit_targets
+        PASS [   0.010s] (134/162) gpui_platform_windows window::tests::leaving_mica_clears_the_window_backdrop
+        PASS [   0.053s] (135/162) gpui_platform_windows window::tests::maximize_keeps_the_windowed_frame_when_the_hwnd_dpi_differs
+        PASS [   0.057s] (136/162) gpui_platform_windows window::tests::maximized_bounds_round_trip_through_the_visible_frame
+        PASS [   0.012s] (137/162) gpui_platform_windows window::tests::maximized_window_restores_on_its_normal_display
+        PASS [   0.011s] (138/162) gpui_platform_windows window::tests::normal_placement_uses_the_monitors_workspace_except_for_tool_windows
+        PASS [   0.011s] (139/162) gpui_platform_windows window::tests::only_invisible_resize_borders_extend_beyond_the_requested_frame
+        PASS [   0.040s] (140/162) gpui_platform_windows window::tests::redundant_frame_requests_invalidate_a_window_once
+        PASS [   0.035s] (141/162) gpui_platform_windows window::tests::registry_skips_a_window_destroyed_during_dispatch
+        PASS [   0.047s] (142/162) gpui_platform_windows window::tests::resize_changes_the_client_size_without_moving_the_frame
+        PASS [   0.057s] (143/162) gpui_platform_windows window::tests::resize_is_ignored_while_fullscreen_or_maximized
+        PASS [   0.069s] (144/162) gpui_platform_windows window::tests::resizing_a_background_window_keeps_it_in_the_background
+        PASS [   0.036s] (145/162) gpui_platform_windows window::tests::restoring_the_cursor_leaves_resize_borders_to_windows
+        PASS [   0.039s] (146/162) gpui_platform_windows window::tests::set_bounds_places_the_visible_frame_and_ignores_disconnected_display
+        PASS [   0.042s] (147/162) gpui_platform_windows window::tests::settings_change_in_fullscreen_preserves_native_restore_frame
+        PASS [   0.039s] (148/162) gpui_platform_windows window::tests::showing_and_restoring_a_window_wake_idle_vsync
+        PASS [   0.037s] (149/162) gpui_platform_windows window::tests::small_native_frame_uses_the_actual_client_size
+        PASS [   0.013s] (150/162) gpui_platform_windows window::tests::straddling_normal_placement_prefers_the_current_monitor_among_screen_candidates
+        PASS [   0.034s] (151/162) gpui_platform_windows window::tests::synthetic_mouse_move_keeps_the_cursor_hidden
+        PASS [   0.033s] (152/162) gpui_platform_windows window::tests::system_keys_only_forward_native_window_commands
+        PASS [   0.013s] (153/162) gpui_platform_windows window::tests::test_double_click_interval
+        PASS [   0.011s] (154/162) gpui_platform_windows window::tests::test_double_click_spatial_tolerance
+        PASS [   0.011s] (155/162) gpui_platform_windows window::tests::test_drop_files_global_round_trips_paths
+        PASS [   0.011s] (156/162) gpui_platform_windows window::tests::test_frame_sides_follow_the_real_client_offset
+        PASS [   0.011s] (157/162) gpui_platform_windows window::tests::test_system_backdrop_transitions
+        PASS [   0.048s] (158/162) gpui_platform_windows window::tests::two_windows_share_one_vsync_scan_without_duplicate_invalidation
+        PASS [   0.034s] (159/162) gpui_platform_windows window::tests::typing_defers_cursor_refresh_until_after_input_dispatch
+        PASS [   0.033s] (160/162) gpui_platform_windows window::tests::window_activation_skips_destroyed_target
+        PASS [   0.039s] (161/162) gpui_platform_windows window::tests::window_stack_tracks_native_order_and_teardown
+        PASS [   0.053s] (162/162) gpui_platform_windows window::tests::windowed_bounds_round_trip_through_the_visible_frame
+────────────
+     Summary [   8.208s] 162 tests run: 162 passed, 2 skipped
+    Finished `test` profile [unoptimized] target(s) in 0.32s
+────────────
+ Nextest run ID 3db050b2-2da4-4c2d-851c-fb8ad0ed63f2 with nextest profile: default
+    Starting 163 tests across 2 binaries (1 test skipped)
+        PASS [   0.010s] (  1/163) gpui_platform_windows clipboard::tests::clipboard_dib_pixels_start_after_the_masks_that_are_there
+        PASS [   0.010s] (  2/163) gpui_platform_windows clipboard::tests::clipboard_joins_string_entries_into_one_text
+        PASS [   0.010s] (  3/163) gpui_platform_windows clipboard::tests::clipboard_omits_empty_file_lists_without_losing_other_formats
+        PASS [   0.016s] (  4/163) gpui_platform_windows clipboard::tests::clipboard_png_checks_the_logical_canvas_before_encoding
+        PASS [   0.011s] (  5/163) gpui_platform_windows clipboard::tests::clipboard_png_never_replaces_an_explicit_png
+        PASS [   0.017s] (  6/163) gpui_platform_windows clipboard::tests::clipboard_png_preserves_gif_canvas_and_offset
+        PASS [   0.016s] (  7/163) gpui_platform_windows clipboard::tests::clipboard_png_uses_the_bytes_and_skips_failed_conversions
+        PASS [   0.011s] (  8/163) gpui_platform_windows clipboard::tests::clipboard_prepares_one_file_list_alongside_text_and_images
+        PASS [   0.011s] (  9/163) gpui_platform_windows clipboard::tests::clipboard_rejects_the_entire_item_if_any_path_is_invalid
+        PASS [   0.011s] ( 10/163) gpui_platform_windows clipboard::tests::clipboard_releases_failed_and_pending_formats_only
+        PASS [   0.010s] ( 11/163) gpui_platform_windows clipboard::tests::clipboard_resolves_relative_paths_for_the_receiving_process
+        PASS [   0.011s] ( 12/163) gpui_platform_windows clipboard::tests::clipboard_true_color_dib_skips_the_optional_palette
+        PASS [   0.012s] ( 13/163) gpui_platform_windows clipboard::tests::custom_images_yield_to_native_order_unless_preferred
+        PASS [   0.013s] ( 14/163) gpui_platform_windows clipboard::tests::image_format_registration_round_trips_native_and_custom_types
+        PASS [   0.030s] ( 15/163) gpui_platform_windows destination_list::tests::jump_list_without_dock_menu_is_committed
+        PASS [   0.012s] ( 16/163) gpui_platform_windows destination_list::tests::recent_folder_arguments_keep_a_drive_root_intact
+        PASS [   0.012s] ( 17/163) gpui_platform_windows dialog::tests::cancelling_one_request_does_not_cancel_its_owner_or_other_requests
+        PASS [   0.012s] ( 18/163) gpui_platform_windows dialog::tests::closed_owner_waits_for_active_dialog_but_queued_requests_stay_cancelled
+        PASS [   0.011s] ( 19/163) gpui_platform_windows dialog::tests::closing_owner_cancels_every_outstanding_dialog
+        PASS [   0.010s] ( 20/163) gpui_platform_windows dialog::tests::dialogs_serialize_per_owner
+        PASS [   0.010s] ( 21/163) gpui_platform_windows dialog::tests::ownerless_request_can_be_cancelled_without_a_window
+        PASS [   0.129s] ( 22/163) gpui_platform_windows dialog::tests::prompt_buttons_show_ampersands
+        PASS [   4.256s] ( 23/163) gpui_platform_windows dialog::tests::prompt_returns_the_index_of_the_clicked_button
+        PASS [   0.040s] ( 24/163) gpui_platform_windows dialog::tests::save_dialog_opens_in_a_network_folder
+        PASS [   0.010s] ( 25/163) gpui_platform_windows dialog::tests::task_dialog_cancellation_requires_cancel_button_or_internal_request
+        PASS [   0.013s] ( 26/163) gpui_platform_windows direct_write::tests::arabic_combining_marks_sit_where_directwrite_draws_them
+        PASS [   0.027s] ( 27/163) gpui_platform_windows direct_write::tests::emoji_are_shaped_as_color_glyphs
+        PASS [   0.096s] ( 28/163) gpui_platform_windows direct_write::tests::emoji_by_default_covers_the_unicode_property
+        PASS [   0.037s] ( 29/163) gpui_platform_windows direct_write::tests::emoji_font_color_glyphs_are_the_glyphs_drawn_in_color
+        PASS [   0.011s] ( 30/163) gpui_platform_windows direct_write::tests::emoji_presentation_follows_selectors_and_keycaps
+        PASS [   0.036s] ( 31/163) gpui_platform_windows direct_write::tests::emoji_presentation_is_drawn_in_color
+        PASS [   0.028s] ( 32/163) gpui_platform_windows direct_write::tests::emoji_presentation_is_drawn_in_color_in_any_run_and_direction
+        PASS [   0.020s] ( 33/163) gpui_platform_windows direct_write::tests::fallback_font_maps_supplementary_character
+        PASS [   0.015s] ( 34/163) gpui_platform_windows direct_write::tests::fallback_font_uses_configured_font_and_respects_exclusions
+        PASS [   0.014s] ( 35/163) gpui_platform_windows direct_write::tests::fallback_glyphs_belong_to_the_face_that_directwrite_served
+        PASS [   0.014s] ( 36/163) gpui_platform_windows direct_write::tests::families_are_found_by_typographic_name
+        PASS [   0.013s] ( 37/163) gpui_platform_windows direct_write::tests::font_data_owns_custom_font_stream_bytes
+        PASS [   0.013s] ( 38/163) gpui_platform_windows direct_write::tests::font_data_preserves_collection_face_index
+        PASS [   0.011s] ( 39/163) gpui_platform_windows direct_write::tests::font_names_fall_back_to_the_first_name
+        PASS [   0.015s] ( 40/163) gpui_platform_windows direct_write::tests::italic_fallback_glyphs_belong_to_the_font_of_their_run
+        FAIL [   0.077s] ( 41/163) gpui_platform_windows direct_write::tests::rtl_clusters_start_at_their_left_edge
+  stdout ───
+
+    running 1 test
+    test direct_write::tests::rtl_clusters_start_at_their_left_edge ... FAILED
+
+    failures:
+
+    failures:
+        direct_write::tests::rtl_clusters_start_at_their_left_edge
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 163 filtered out; finished in 0.06s
+
+  stderr ───
+
+    thread 'direct_write::tests::rtl_clusters_start_at_their_left_edge' (5456) panicked at crates\gpui_platform_windows\src\direct_write.rs:3090:13:
+    "👨\u{200d}👩\u{200d}👧\u{200d}👦" starts at 16.742188px, expected 9.125px
+    stack backtrace:
+       0: std::panicking::panic_handler
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std\src\panicking.rs:676
+       1: core::panicking::panic_fmt
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core\src\panicking.rs:80
+       2: gpui_platform_windows::clipboard::get_clipboard_string
+       3: gpui_platform_windows::direct_write::tests::rtl_clusters_start_at_their_left_edge::{closure#0}
+       4: <gpui_platform_windows::direct_write::tests::rtl_clusters_start_at_their_left_edge::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+       5: core::ops::function::FnOnce::call_once
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core\src\ops\function.rs:250
+    note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+        PASS [   0.015s] ( 42/163) gpui_platform_windows direct_write::tests::rtl_runs_are_laid_out_in_visual_order
+        PASS [   0.014s] ( 43/163) gpui_platform_windows direct_write::tests::splitting_an_rtl_run_preserves_visual_order
+        PASS [   0.015s] ( 44/163) gpui_platform_windows direct_write::tests::tab_interval_cache_does_not_grow_with_fractional_sizes
+        PASS [   0.015s] ( 45/163) gpui_platform_windows direct_write::tests::tab_intervals_scale_with_the_initial_font_across_segments
+        PASS [   0.011s] ( 46/163) gpui_platform_windows direct_write::tests::test_cluster_map
+        PASS [   0.010s] ( 47/163) gpui_platform_windows direct_write::tests::test_cluster_map_handles_rtl_clusters
+        PASS [   0.011s] ( 48/163) gpui_platform_windows direct_write::tests::test_merge_unicode_ranges
+        PASS [   0.011s] ( 49/163) gpui_platform_windows direct_write::tests::test_string_index_converter_handles_descending_utf16_indices
+        PASS [   0.021s] ( 50/163) gpui_platform_windows direct_write::tests::text_presentation_is_not_drawn_in_color
+        PASS [   0.014s] ( 51/163) gpui_platform_windows direct_write::tests::unshaped_lines_preserve_cursor_boundaries
+        PASS [   0.022s] ( 52/163) gpui_platform_windows direct_write::tests::zero_width_non_joiners_stay_in_visual_order
+        PASS [   0.012s] ( 53/163) gpui_platform_windows keyboard::tests::test_bindings_on_russian_layout
+        PASS [   0.012s] ( 54/163) gpui_platform_windows keyboard::tests::test_keyboard_mapper
+        PASS [   0.012s] ( 55/163) gpui_platform_windows keyboard::tests::test_shortcuts_on_russian_layout
+        PASS [   0.011s] ( 56/163) gpui_platform_windows keyboard::tests::test_us_layout_keys
+        PASS [   0.014s] ( 57/163) gpui_platform_windows platform::power::tests::effective_power_mode_changes
+        PASS [   0.011s] ( 58/163) gpui_platform_windows platform::power::tests::effective_power_mode_unregister_drains_callbacks
+        PASS [   0.014s] ( 59/163) gpui_platform_windows platform::tests::debug_state_without_window_resources
+        PASS [   0.014s] ( 60/163) gpui_platform_windows platform::tests::foreground_wakes_coalesce_across_resize_and_repost_after_yield
+        PASS [   0.034s] ( 61/163) gpui_platform_windows platform::tests::quitting_with_an_open_window_releases_it
+        PASS [   0.011s] ( 62/163) gpui_platform_windows platform::tests::reveal_path_maps_verbatim_shares
+        PASS [   0.016s] ( 63/163) gpui_platform_windows platform::tests::reveal_path_parses_every_path_form
+        PASS [   0.056s] ( 64/163) gpui_platform_windows platform::tests::test_activation_reaches_a_busy_accessibility_adapter
+        PASS [   0.015s] ( 65/163) gpui_platform_windows platform::tests::test_broadcasts_run_callbacks_from_message_loop
+        PASS [   0.011s] ( 66/163) gpui_platform_windows platform::tests::test_encode_arguments
+        PASS [   0.012s] ( 67/163) gpui_platform_windows platform::tests::test_read_credential_with_username
+        PASS [   0.012s] ( 68/163) gpui_platform_windows platform::tests::test_read_credential_without_username
+        PASS [   0.040s] ( 69/163) gpui_platform_windows platform::tests::test_winrt_factories_survive_sequential_platform_lifetimes
+        PASS [   0.015s] ( 70/163) gpui_platform_windows system_notifications::tests::toast_drops_characters_xml_cannot_hold
+        PASS [   0.012s] ( 71/163) gpui_platform_windows system_notifications::tests::toast_keeps_other_characters
+        PASS [   0.010s] ( 72/163) gpui_platform_windows vsync::tests::delayed_wait_recovers_without_a_zero_sleep_burst
+        PASS [   0.010s] ( 73/163) gpui_platform_windows vsync::tests::failed_compositor_wait_reports_local_schedule_even_after_threshold
+        PASS [   0.010s] ( 74/163) gpui_platform_windows vsync::tests::fallback_deadlines_follow_the_injected_clock_without_wall_sleep
+        PASS [   0.010s] ( 75/163) gpui_platform_windows vsync::tests::implausible_qpc_period_uses_the_fractional_refresh_rate
+        PASS [   0.010s] ( 76/163) gpui_platform_windows vsync::tests::one_second_is_valid_but_missing_timing_uses_the_default
+        PASS [   0.011s] ( 77/163) gpui_platform_windows vsync::tests::qpc_frequency_need_not_be_a_whole_number_of_mhz
+        PASS [   0.011s] ( 78/163) gpui_platform_windows vsync::tests::set_interval_updates_cadence_for_subsequent_fallback
+        PASS [   0.011s] ( 79/163) gpui_platform_windows vsync::tests::successful_compositor_wait_reports_native_callback
+        PASS [   0.010s] ( 80/163) gpui_platform_windows vsync_cadence::tests::delayed_wait_resets_deadline_instead_of_burst_sleeping_zero
+        PASS [   0.011s] ( 81/163) gpui_platform_windows vsync_cadence::tests::duration_from_qpc_handles_high_refresh_and_zero_frequency
+        PASS [   0.011s] ( 82/163) gpui_platform_windows vsync_cadence::tests::failed_wait_after_threshold_still_uses_fallback_timing
+        PASS [   0.010s] ( 83/163) gpui_platform_windows vsync_cadence::tests::fallback_deadlines_do_not_drift_over_sixty_ticks
+        PASS [   0.010s] ( 84/163) gpui_platform_windows vsync_cadence::tests::first_fallback_after_native_callback_sleeps_one_interval
+        PASS [   0.011s] ( 85/163) gpui_platform_windows vsync_cadence::tests::identical_refresh_interval_keeps_the_deadline
+        PASS [   0.011s] ( 86/163) gpui_platform_windows vsync_cadence::tests::injected_clock_covers_native_fallback_failed_and_delayed_waits
+        PASS [   0.011s] ( 87/163) gpui_platform_windows vsync_cadence::tests::injected_clock_fallback_does_not_accumulate_sleep_overshoot
+        PASS [   0.010s] ( 88/163) gpui_platform_windows vsync_cadence::tests::instant_failed_waits_park_for_a_full_interval
+        PASS [   0.010s] ( 89/163) gpui_platform_windows vsync_cadence::tests::monitor_refresh_change_resets_deadline_cadence
+        PASS [   0.010s] ( 90/163) gpui_platform_windows vsync_worker::tests::a_restore_racing_with_idle_rescans_before_vsync
+        PASS [   0.010s] ( 91/163) gpui_platform_windows vsync_worker::tests::a_wake_during_device_check_prevents_parking
+        PASS [   0.010s] ( 92/163) gpui_platform_windows vsync_worker::tests::a_wake_during_the_scan_only_invalidates_the_current_wait
+        PASS [   0.010s] ( 93/163) gpui_platform_windows vsync_worker::tests::stopping_during_vsync_or_recovery_skips_the_next_scan
+        PASS [   0.010s] ( 94/163) gpui_platform_windows window::events::tests::ime_caret_rect_matches_the_painted_pixels
+        PASS [   0.010s] ( 95/163) gpui_platform_windows window::events::tests::test_hidden_titlebar_suppresses_native_titlebar_getobject
+        PASS [   0.037s] ( 96/163) gpui_platform_windows window::tests::a_deferred_draw_is_retried_on_the_next_vsync
+        PASS [   0.037s] ( 97/163) gpui_platform_windows window::tests::a_failed_invalidation_is_retried_on_the_next_vsync
+        PASS [   0.045s] ( 98/163) gpui_platform_windows window::tests::a_forced_frame_during_a_synchronous_gpui_draw_is_retried
+        PASS [   0.031s] ( 99/163) gpui_platform_windows window::tests::a_hidden_window_does_not_require_vsync
+        PASS [   0.037s] (100/163) gpui_platform_windows window::tests::a_presentation_without_a_redraw_requests_one_more_frame
+        PASS [   0.037s] (101/163) gpui_platform_windows window::tests::a_touchpad_interaction_requests_frames_until_it_ends
+        PASS [   0.037s] (102/163) gpui_platform_windows window::tests::a_vsync_invalidation_during_a_frame_survives_it
+        PASS [   0.038s] (103/163) gpui_platform_windows window::tests::a_window_display_change_updates_the_vsync_refresh_interval
+        PASS [   0.059s] (104/163) gpui_platform_windows window::tests::activation_notification_skips_destroyed_target
+        PASS [   0.030s] (105/163) gpui_platform_windows window::tests::an_accessibility_request_during_another_one_is_declined
+        PASS [   0.037s] (106/163) gpui_platform_windows window::tests::an_idle_window_is_invalidated_only_when_it_needs_a_frame
+        PASS [   0.061s] (107/163) gpui_platform_windows window::tests::app_activation_prefers_the_active_window_or_its_modal_dialog
+        PASS [   0.059s] (108/163) gpui_platform_windows window::tests::app_activation_restores_only_an_eligible_window
+        PASS [   0.056s] (109/163) gpui_platform_windows window::tests::bounds_observers_see_consistent_placement_during_maximize_and_restore
+        PASS [   0.011s] (110/163) gpui_platform_windows window::tests::bounds_that_overlap_a_display_are_accepted_when_their_center_is_outside
+        PASS [   0.010s] (111/163) gpui_platform_windows window::tests::caption_buttons_from_native_hit_tests
+        PASS [   0.039s] (112/163) gpui_platform_windows window::tests::caption_capture_loss_balances_mouse_down
+        PASS [   0.030s] (113/163) gpui_platform_windows window::tests::captured_caption_release_respects_resize_border
+        PASS [   0.062s] (114/163) gpui_platform_windows window::tests::closing_a_floating_window_respects_nested_modal_dialogs
+        PASS [   0.030s] (115/163) gpui_platform_windows window::tests::cursor_refresh_respects_capture_but_not_stale_hover
+        PASS [   0.029s] (116/163) gpui_platform_windows window::tests::cursor_selection_reads_the_latest_style_before_dispatch
+        PASS [   0.029s] (117/163) gpui_platform_windows window::tests::custom_caption_requests_the_window_menu_at_the_release_point
+        PASS [   0.011s] (118/163) gpui_platform_windows window::tests::custom_title_bar_keeps_the_client_below_the_visible_frame
+        PASS [   0.029s] (119/163) gpui_platform_windows window::tests::dark_mode_follows_system_theme_without_an_appearance_callback
+        PASS [   0.030s] (120/163) gpui_platform_windows window::tests::debug_state_distinguishes_cached_native_and_destroyed_windows
+        PASS [   0.033s] (121/163) gpui_platform_windows window::tests::destruction_during_creation_does_not_register_a_dead_window
+        PASS [   0.012s] (122/163) gpui_platform_windows window::tests::disconnected_monitor_preserves_the_restore_frames_capture_scale
+        PASS [   0.032s] (123/163) gpui_platform_windows window::tests::dpi_change_keeps_a_fullscreen_window_on_its_monitor
+        PASS [   0.011s] (124/163) gpui_platform_windows window::tests::failed_backdrop_clear_keeps_mica_for_retry
+        PASS [   0.065s] (125/163) gpui_platform_windows window::tests::floating_window_follows_its_owner_without_becoming_topmost
+        PASS [   0.011s] (126/163) gpui_platform_windows window::tests::fullscreen_refreshes_the_frame_without_a_client_resize
+        PASS [   0.045s] (127/163) gpui_platform_windows window::tests::input::capture_lasts_until_the_last_button_is_released
+        PASS [   0.031s] (128/163) gpui_platform_windows window::tests::input::client_drag_captures_until_release_and_wheels_use_screen_coordinates
+        PASS [   0.031s] (129/163) gpui_platform_windows window::tests::input::drags_with_files_are_accepted
+        PASS [   0.031s] (130/163) gpui_platform_windows window::tests::input::drags_without_files_are_refused
+        PASS [   0.031s] (131/163) gpui_platform_windows window::tests::input::function_key_messages_reach_the_window_in_order
+        PASS [   0.031s] (132/163) gpui_platform_windows window::tests::input::ime_character_commits_to_the_window_input_handler
+        PASS [   0.031s] (133/163) gpui_platform_windows window::tests::input::page_scroll_uses_the_logical_window_height
+        PASS [   0.030s] (134/163) gpui_platform_windows window::tests::interactive_move_and_resize_post_native_hit_targets
+        PASS [   0.011s] (135/163) gpui_platform_windows window::tests::leaving_mica_clears_the_window_backdrop
+        PASS [   0.054s] (136/163) gpui_platform_windows window::tests::maximize_keeps_the_windowed_frame_when_the_hwnd_dpi_differs
+        PASS [   0.059s] (137/163) gpui_platform_windows window::tests::maximized_bounds_round_trip_through_the_visible_frame
+        PASS [   0.011s] (138/163) gpui_platform_windows window::tests::maximized_window_restores_on_its_normal_display
+        PASS [   0.011s] (139/163) gpui_platform_windows window::tests::normal_placement_uses_the_monitors_workspace_except_for_tool_windows
+        PASS [   0.011s] (140/163) gpui_platform_windows window::tests::only_invisible_resize_borders_extend_beyond_the_requested_frame
+        PASS [   0.039s] (141/163) gpui_platform_windows window::tests::redundant_frame_requests_invalidate_a_window_once
+        PASS [   0.034s] (142/163) gpui_platform_windows window::tests::registry_skips_a_window_destroyed_during_dispatch
+        PASS [   0.046s] (143/163) gpui_platform_windows window::tests::resize_changes_the_client_size_without_moving_the_frame
+        PASS [   0.059s] (144/163) gpui_platform_windows window::tests::resize_is_ignored_while_fullscreen_or_maximized
+        PASS [   0.062s] (145/163) gpui_platform_windows window::tests::resizing_a_background_window_keeps_it_in_the_background
+        PASS [   0.030s] (146/163) gpui_platform_windows window::tests::restoring_the_cursor_leaves_resize_borders_to_windows
+        PASS [   0.034s] (147/163) gpui_platform_windows window::tests::set_bounds_places_the_visible_frame_and_ignores_disconnected_display
+        PASS [   0.037s] (148/163) gpui_platform_windows window::tests::settings_change_in_fullscreen_preserves_native_restore_frame
+        PASS [   0.036s] (149/163) gpui_platform_windows window::tests::showing_and_restoring_a_window_wake_idle_vsync
+        PASS [   0.033s] (150/163) gpui_platform_windows window::tests::small_native_frame_uses_the_actual_client_size
+        PASS [   0.011s] (151/163) gpui_platform_windows window::tests::straddling_normal_placement_prefers_the_current_monitor_among_screen_candidates
+        PASS [   0.030s] (152/163) gpui_platform_windows window::tests::synthetic_mouse_move_keeps_the_cursor_hidden
+        PASS [   0.029s] (153/163) gpui_platform_windows window::tests::system_keys_only_forward_native_window_commands
+        PASS [   0.011s] (154/163) gpui_platform_windows window::tests::test_double_click_interval
+        PASS [   0.010s] (155/163) gpui_platform_windows window::tests::test_double_click_spatial_tolerance
+        PASS [   0.011s] (156/163) gpui_platform_windows window::tests::test_drop_files_global_round_trips_paths
+        PASS [   0.011s] (157/163) gpui_platform_windows window::tests::test_frame_sides_follow_the_real_client_offset
+        PASS [   0.010s] (158/163) gpui_platform_windows window::tests::test_system_backdrop_transitions
+        PASS [   0.047s] (159/163) gpui_platform_windows window::tests::two_windows_share_one_vsync_scan_without_duplicate_invalidation
+        PASS [   0.031s] (160/163) gpui_platform_windows window::tests::typing_defers_cursor_refresh_until_after_input_dispatch
+        PASS [   0.031s] (161/163) gpui_platform_windows window::tests::window_activation_skips_destroyed_target
+        PASS [   0.036s] (162/163) gpui_platform_windows window::tests::window_stack_tracks_native_order_and_teardown
+        PASS [   0.055s] (163/163) gpui_platform_windows window::tests::windowed_bounds_round_trip_through_the_visible_frame
+────────────
+     Summary [   8.130s] 163 tests run: 162 passed, 1 failed, 1 skipped
+        FAIL [   0.077s] ( 41/163) gpui_platform_windows direct_write::tests::rtl_clusters_start_at_their_left_edge
+error: test run failed
+info: component rustfmt is up to date
+info: component clippy is up to date
+crates/gpui_platform_windows/src/clipboard.rs
+warning: in the working copy of 'crates/gpui_platform_ios/src/ios/bidi.rs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'crates/gpui_platform_windows/src/gpui_platform_windows.rs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'crates/gpui_platform_windows/src/vsync_cadence.rs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'crates/gpui_renderer_metal/src/metal_renderer.rs', LF will be replaced by CRLF the next time Git touches it
+    Checking image v0.25.10
+    Checking gpui_shared_string v0.3.0 (D:\a\gpui\gpui\crates\gpui_shared_string)
+    Checking gpui_sum_tree v0.3.0 (D:\a\gpui\gpui\crates\sum_tree)
+    Checking lyon_path v1.0.19
+    Checking strum v0.28.0
+    Checking gpui_http_client v0.3.0 (D:\a\gpui\gpui\crates\http_client)
+    Checking icu_segmenter v2.4.0
+    Checking derive_more v2.1.1
+    Checking taffy v0.16.1
+    Checking etagere v0.3.1
+   Compiling gpui-macros v0.3.0 (D:\a\gpui\gpui\crates\gpui_macros)
+    Checking itertools v0.14.0
+    Checking spin v0.10.1
+    Checking hashlink v0.12.2
+   Compiling gpui_renderer_d3d11 v0.3.0 (D:\a\gpui\gpui\crates\gpui_renderer_d3d11)
+    Checking seahash v4.1.0
+    Checking inventory v0.3.25
+    Checking unicode-segmentation v1.14.0
+    Checking raw-window-handle v0.6.2
+    Checking num_cpus v1.17.0
+    Checking pollster v1.0.3
+    Checking waker-fn v1.2.0
+   Compiling gpui_platform_windows v0.3.0 (D:\a\gpui\gpui\crates\gpui_platform_windows)
+    Checking accesskit_consumer v0.39.3
+    Checking static_assertions v1.1.0
+    Checking windows-registry v0.6.1
+    Checking dunce v1.0.5
+    Checking unicode-properties v0.1.3
+    Checking accesskit_windows v0.35.3
+    Finished `dev` profile [unoptimized] target(s) in 1m 09s
