@@ -468,7 +468,20 @@ impl PlatformTextSystem for CosmicTextSystem {
     }
 
     fn layout_line(&self, text: &str, font_size: Pixels, runs: &[FontRun]) -> LineLayout {
-        self.0.write().layout_line(text, font_size, runs)
+        let mut state = self.0.write();
+        let layout = state.layout_line(text, font_size, runs);
+        if let Some(sink) = state.missing_glyph_sink.clone() {
+            let indices = layout
+                .runs
+                .iter()
+                .flat_map(|run| &run.glyphs)
+                .filter(|glyph| glyph.id == GlyphId(0))
+                .map(|glyph| glyph.index);
+            let missing = state.missing_glyphs(text, runs, indices);
+            drop(state);
+            sink.report(missing);
+        }
+        layout
     }
 
     fn recommended_rendering_mode(
@@ -1307,18 +1320,6 @@ impl CosmicTextSystemState {
             }
         }
 
-        let missing_glyphs = self.missing_glyph_sink.as_ref().map(|_| {
-            self.missing_glyphs(
-                text,
-                font_runs,
-                layout
-                    .glyphs
-                    .iter()
-                    .filter(|glyph| glyph.glyph_id == 0)
-                    .map(|glyph| glyph.start),
-            )
-        });
-
         let mut runs: Vec<ShapedRun> = Vec::new();
         for glyph in &layout.glyphs {
             let mut font_id = span_font_id(glyph.metadata);
@@ -1363,10 +1364,6 @@ impl CosmicTextSystemState {
                     glyphs: gpui::ShapedGlyphs::from_vec(vec![shaped_glyph]),
                 });
             }
-        }
-
-        if let Some((sink, missing_glyphs)) = self.missing_glyph_sink.as_ref().zip(missing_glyphs) {
-            sink.report(missing_glyphs);
         }
 
         let (ascent, descent) = if max_ascent > 0.0 || max_descent > 0.0 {
