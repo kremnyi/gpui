@@ -181,7 +181,12 @@ impl LineWrapper {
                         }
                         let next_indent = match indent_adjustment {
                             IndentAdjustment::NoIndent => 0,
-                            IndentAdjustment::SameIndent => base_indent.unwrap_or(0),
+                            IndentAdjustment::SameIndent => base_indent
+                                .filter(|&indent| {
+                                    // Leave at least two columns for a full-width character.
+                                    width_for_char(' ') * (indent + 2) as f32 <= wrap_width
+                                })
+                                .unwrap_or(0),
                             IndentAdjustment::ExtraColumns(extra) => {
                                 if let Some(base_indent) = base_indent {
                                     let candidate = base_indent.saturating_add(extra);
@@ -1508,6 +1513,27 @@ mod tests {
                 .collect::<Vec<_>>(),
             &[Boundary::new(12, 0),], // special chars above take up 3, 2 and 3 bytes, so boundary ends up at 12
         );
+    }
+
+    #[test]
+    fn same_indent_leaves_room_for_text() {
+        let (mut wrapper, _) = fixed_width_system();
+        // Ten columns fit in a row.
+        for (indent, expected) in [
+            (8, vec![Boundary::new(10, 8), Boundary::new(12, 8)]),
+            (9, vec![Boundary::new(10, 0)]),
+            (10, vec![Boundary::new(10, 0)]),
+        ] {
+            let text = format!("{}abcdef", " ".repeat(indent));
+            let actual = wrapper
+                .wrap_line(
+                    &[LineFragment::text(&text)],
+                    px(60.),
+                    IndentAdjustment::SameIndent,
+                )
+                .collect::<Vec<_>>();
+            assert_eq!(actual, expected, "{indent} spaces");
+        }
     }
 
     #[test]

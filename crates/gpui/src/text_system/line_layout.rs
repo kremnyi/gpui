@@ -501,6 +501,9 @@ impl LineLayout {
         if count == 0 {
             return Some(current);
         }
+        if clusters.order == GlyphIndexOrder::Descending {
+            return visual_index_in_rtl_line(&indices, current, direction, count, self.len);
+        }
         let stops = visual_caret_stops(&clusters, &clusters, &indices, self.len, self.width);
         let current = if stops.contains(&current) {
             current
@@ -1500,6 +1503,26 @@ fn visual_index_from_stops(
     stops.get(target).copied()
 }
 
+/// Moving left follows the source order, even between clusters at the same position.
+fn visual_index_in_rtl_line(
+    indices: &[usize],
+    index: usize,
+    direction: VisualCaretDirection,
+    count: usize,
+    len: usize,
+) -> Option<usize> {
+    let start = indices.partition_point(|&offset| offset < index);
+    let target = match direction {
+        VisualCaretDirection::Left => start.checked_add(count)?,
+        VisualCaretDirection::Right => start.checked_sub(count)?,
+    };
+    if target == indices.len() {
+        Some(len)
+    } else {
+        indices.get(target).copied()
+    }
+}
+
 /// A visual row borrowing its glyphs from the original shaped line.
 #[derive(Clone, Copy, Debug)]
 pub struct VisualRow<'a> {
@@ -2120,16 +2143,7 @@ impl WrappedLineLayout {
             return Some(current);
         }
         if clusters.order == GlyphIndexOrder::Descending {
-            let start = indices.partition_point(|&offset| offset < current);
-            let target = match direction {
-                VisualCaretDirection::Left => start.checked_add(count)?,
-                VisualCaretDirection::Right => start.checked_sub(count)?,
-            };
-            return if target == indices.len() {
-                Some(self.len())
-            } else {
-                indices.get(target).copied()
-            };
+            return visual_index_in_rtl_line(&indices, current, direction, count, self.len());
         }
         let row_count = self.row_count();
         let (mut row_ix, mut stops) =
@@ -3879,6 +3893,28 @@ mod tests {
                 layout.visual_index_from(index, direction, 1)
             }),
             [6, 4, 2, 0]
+        );
+    }
+
+    #[test]
+    fn rtl_visual_steps_visit_zero_width_clusters_in_source_order() {
+        // "א\u{200f}בג": the right-to-left mark has an advance of zero.
+        let mut layout = make_layout(vec![
+            glyph_at(0., 7),
+            glyph_at(10., 5),
+            glyph_at(20., 2),
+            glyph_at(20., 0),
+        ]);
+        layout.len = 9;
+        layout.width = px(30.);
+        let step = |index, direction| layout.visual_index_from(index, direction, 1);
+        assert_eq!(
+            walk_visual(0, VisualCaretDirection::Left, step),
+            [0, 2, 5, 7, 9]
+        );
+        assert_eq!(
+            walk_visual(9, VisualCaretDirection::Right, step),
+            [9, 7, 5, 2, 0]
         );
     }
 
