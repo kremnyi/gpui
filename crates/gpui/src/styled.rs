@@ -631,10 +631,10 @@ pub trait Styled: Sized {
     /// [Docs](https://tailwindcss.com/docs/text-decoration-line#underling-text)
     fn underline(mut self) -> Self {
         let style = self.text_style();
-        style.underline = Some(UnderlineStyle {
-            thickness: px(1.),
-            ..Default::default()
-        });
+        let underline = style.underline.get_or_insert_with(Default::default);
+        if underline.thickness == px(0.) {
+            underline.thickness = px(1.);
+        }
         self
     }
 
