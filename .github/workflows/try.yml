@@ -1,16 +1,9 @@
 name: try
-run-name: ${{ inputs.tag }}
+run-name: ${{ fromJSON(github.event.head_commit.message || inputs.job).tag }}
 on:
-  workflow_dispatch:
-    inputs:
-      tag: { type: string, required: true }
-      sha: { type: string, required: true }
-      package: { type: string, default: gpui }
-      filter: { type: string, default: '' }
-      red: { type: boolean, default: true }
-      full: { type: boolean, default: true }
-      os: { type: string, default: ubuntu-22.04 }
-permissions: { contents: read }
+  push: { branches: ['job/**'] }
+  workflow_dispatch: { inputs: { job: { type: string, required: true } } }
+permissions: { contents: write }
 env:
   CARGO_INCREMENTAL: '0'
   CARGO_PROFILE_DEV_DEBUG: '0'
@@ -18,43 +11,53 @@ env:
   RUST_BACKTRACE: '1'
   GPUI_LEAK_DETECTION: '1'
   GPUI_TEST_WINDOW_MANAGER: '1'
-  PACKAGE: ${{ inputs.package }}
-  FILTER: ${{ inputs.filter }}
+  PACKAGE: ${{ fromJSON(github.event.head_commit.message || inputs.job).package }}
+  FILTER: ${{ fromJSON(github.event.head_commit.message || inputs.job).filter }}
 jobs:
   try:
-    runs-on: ${{ inputs.os }}
+    runs-on: ${{ fromJSON(github.event.head_commit.message || inputs.job).os }}
     timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
-        with: { ref: '${{ inputs.sha }}', fetch-depth: 3, persist-credentials: false }
+        with: { ref: '${{ fromJSON(github.event.head_commit.message || inputs.job).sha }}', fetch-depth: 3, persist-credentials: false }
       - if: runner.os == 'Linux'
         uses: ./.github/actions/linux-deps
       - uses: Swatinem/rust-cache@v2
-        with: { shared-key: 'try-${{ inputs.os }}', save-if: "${{ inputs.tag == 'warm' }}" }
+        with: { shared-key: 'try-${{ fromJSON(github.event.head_commit.message || inputs.job).os }}', save-if: "${{ fromJSON(github.event.head_commit.message || inputs.job).tag == 'warm' }}" }
       - uses: taiki-e/install-action@v2
         with: { tool: nextest }
       - name: new tests without the fix
-        if: inputs.red
+        id: red
+        if: fromJSON(github.event.head_commit.message || inputs.job).red
         shell: bash
         run: |
+          exec > >(tee -a "$RUNNER_TEMP/log") 2>&1
           fix=$(git rev-parse HEAD); git checkout -q HEAD~1
           set +e; cargo nextest run --locked -p $PACKAGE --lib --bins --tests --no-fail-fast $FILTER 2>&1 | tee red.log; code=${PIPESTATUS[0]}
           git checkout -q $fix
           echo "RED exit $code"; [ $code = 100 ] || { echo "RESULT the new tests did not fail as tests without the fix"; exit 1; }
       - name: new tests with the fix
-        if: inputs.filter != ''
-        shell: bash
-        run: cargo nextest run --locked -p $PACKAGE --lib --bins --tests --no-fail-fast $FILTER
-      - name: all tests of the package
-        if: inputs.full
-        shell: bash
-        run: cargo nextest run --locked -p $PACKAGE --lib --bins --tests --no-fail-fast
-      - name: format and lints of the changed files
-        if: inputs.tag != 'warm'
+        id: fix
+        if: (success() || failure()) && fromJSON(github.event.head_commit.message || inputs.job).filter != ''
         shell: bash
         run: |
+          exec > >(tee -a "$RUNNER_TEMP/log") 2>&1
+          cargo nextest run --locked -p $PACKAGE --lib --bins --tests --no-fail-fast $FILTER
+      - name: all tests of the package
+        id: full
+        if: (success() || failure()) && fromJSON(github.event.head_commit.message || inputs.job).full
+        shell: bash
+        run: |
+          exec > >(tee -a "$RUNNER_TEMP/log") 2>&1
+          cargo nextest run --locked -p $PACKAGE --lib --bins --tests --no-fail-fast
+      - name: format and lints of the changed files
+        id: lint
+        if: (success() || failure()) && fromJSON(github.event.head_commit.message || inputs.job).tag != 'warm'
+        shell: bash
+        run: |
+          exec > >(tee -a "$RUNNER_TEMP/log") 2>&1
           rustup component add rustfmt clippy
-          git diff --name-only HEAD~${{ inputs.red && '2' || '1' }} HEAD -- '*.rs' | sort > "$RUNNER_TEMP/changed"
+          git diff --name-only HEAD~${{ fromJSON(github.event.head_commit.message || inputs.job).red && '2' || '1' }} HEAD -- '*.rs' | sort > "$RUNNER_TEMP/changed"
           cat "$RUNNER_TEMP/changed"
           cargo fmt --all; git diff --name-only | sort > "$RUNNER_TEMP/unformatted"; bad=0
           comm -12 "$RUNNER_TEMP/changed" "$RUNNER_TEMP/unformatted" > "$RUNNER_TEMP/both"
@@ -64,3 +67,12 @@ jobs:
           tr '\\' '/' < "$RUNNER_TEMP/clippy" | grep -F -f "$RUNNER_TEMP/changed" | grep -E "warning|error" && { echo "RESULT clippy reports the changed files"; bad=1; }
           grep -E "^error" "$RUNNER_TEMP/clippy" && bad=1
           exit $bad
+      - name: publish the result
+        if: always() && fromJSON(github.event.head_commit.message || inputs.job).tag != 'warm'
+        shell: bash
+        run: |
+          sleep 1; mkdir "$RUNNER_TEMP/res"; cd "$RUNNER_TEMP/res"; git init -q
+          echo "red=${{ steps.red.outcome }} fix=${{ steps.fix.outcome }} full=${{ steps.full.outcome }} lint=${{ steps.lint.outcome }} job=${{ job.status }}" > result
+          cp ../log log 2>/dev/null || echo "no log: setup failed" > log
+          git add . ; git -c user.name=ci -c user.email=ci@localhost commit -qm "$(cat result)"
+          for i in 1 2 3; do git push -q "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" "HEAD:refs/heads/res/${{ fromJSON(github.event.head_commit.message || inputs.job).tag }}" && break; sleep 5; done
