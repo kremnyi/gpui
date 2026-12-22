@@ -12705,6 +12705,44 @@ mod tests {
             .unwrap();
     }
 
+    #[gpui::test]
+    fn other_fingers_do_not_multiply_momentum_ticks(cx: &mut TestAppContext) {
+        let window = cx.add_window(|_, _| EmptyView);
+        cx.run_until_parked();
+        let start = gpui_scheduler::Instant::now() - Duration::from_millis(30);
+        for (id, phase, x, millis) in [
+            (1, TouchPhase::Started, 0., 0),
+            (2, TouchPhase::Started, 50., 0),
+            (1, TouchPhase::Moved, 30., 10),
+            (1, TouchPhase::Moved, 60., 20),
+            (1, TouchPhase::Ended, 60., 30),
+            (2, TouchPhase::Moved, 51., 30),
+            (2, TouchPhase::Ended, 51., 30),
+        ] {
+            window
+                .update(cx, |_, window, cx| {
+                    window.dispatch_event(
+                        TouchEvent {
+                            id: TouchId(id),
+                            phase,
+                            position: point(px(x), px(0.)),
+                            predicted_position: None,
+                            force: None,
+                            timestamp: Some(start + Duration::from_millis(millis)),
+                        }
+                        .to_platform_input(),
+                        cx,
+                    );
+                })
+                .unwrap();
+        }
+
+        let momentum_ticks = window
+            .update(cx, |_, window, cx| window.simulate_next_frame(cx))
+            .unwrap();
+        assert_eq!(momentum_ticks, 1);
+    }
+
     struct CachedControl;
 
     impl Render for CachedControl {
