@@ -3676,7 +3676,16 @@ impl Display for DefiniteLength {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             DefiniteLength::Absolute(length) => write!(f, "{length}"),
-            DefiniteLength::Fraction(fraction) => write!(f, "{}%", fraction * 100.0),
+            DefiniteLength::Fraction(fraction) => {
+                // Moving the decimal point of the shortest decimal keeps it exact, while
+                // an `f32` product may round to the percentage of another fraction.
+                let shortest = fraction.to_string();
+                let decimals = shortest
+                    .split_once('.')
+                    .map_or(0, |(_, digits)| digits.len());
+                let percentage = f64::from(*fraction) * 100.0;
+                write!(f, "{percentage:.*}%", decimals.saturating_sub(2))
+            }
         }
     }
 }
@@ -3688,10 +3697,10 @@ impl TryFrom<&'_ str> for DefiniteLength {
 
     fn try_from(value: &'_ str) -> Result<Self, Self::Error> {
         if let Some(percentage) = value.strip_suffix('%') {
-            let fraction: f32 = percentage.parse::<f32>().with_context(|| {
+            let percentage = percentage.parse::<f64>().with_context(|| {
                 format!("invalid DefiniteLength '{value}', expected {EXPECTED_DEFINITE_LENGTH}")
             })?;
-            Ok(DefiniteLength::Fraction(fraction / 100.0))
+            Ok(DefiniteLength::Fraction((percentage / 100.0) as f32))
         } else if let Ok(absolute_length) = value.try_into() {
             Ok(DefiniteLength::Absolute(absolute_length))
         } else {
@@ -4143,6 +4152,17 @@ mod tests {
             let length = Length::try_from(value).unwrap();
             assert_eq!(length.to_string(), value);
         }
+    }
+
+    #[test]
+    fn fractions_survive_serialization() {
+        for fraction in [1. / 3., 2. / 3., 1. / 6., 1. / 12., 0.27, 1e-7, 12345.678] {
+            let length = Length::from(relative(fraction));
+            let json = serde_json::to_string(&length).unwrap();
+            assert_eq!(serde_json::from_str::<Length>(&json).unwrap(), length);
+        }
+        assert_eq!(relative(1. / 3.).to_string(), "33.333334%");
+        assert_eq!(relative(0.27).to_string(), "27%");
     }
 
     #[test]
