@@ -598,6 +598,39 @@ mod tests {
     }
 
     #[gpui::test]
+    fn focus_leaving_a_field_ends_its_composition(cx: &mut TestAppContext) {
+        let window = cx.add_window(|_, cx| TextTestView {
+            focus_handle: cx.focus_handle(),
+            text: "ni".into(),
+            selection: 2..2,
+            marked: None,
+        });
+        let view = window.root(cx).unwrap();
+        let focus_handle = view.read_with(cx, |view, _| view.focus_handle.clone());
+
+        for blur in [false, true] {
+            cx.update_window(window.into(), |_, window, cx| {
+                window.focus(&focus_handle, cx);
+                window.draw(cx).clear(cx);
+            })
+            .unwrap();
+            view.update(cx, |view, _| view.marked = Some(0..2));
+
+            cx.update_window(window.into(), |_, window, cx| {
+                if blur {
+                    window.blur(cx);
+                } else {
+                    let other = cx.focus_handle();
+                    window.focus(&other, cx);
+                }
+            })
+            .unwrap();
+
+            assert_eq!(view.read_with(cx, |view, _| view.marked.clone()), None);
+        }
+    }
+
+    #[gpui::test]
     fn surrounding_text_replaces_nul_bytes(cx: &mut TestAppContext) {
         let window = cx.add_window(|_, cx| TextTestView {
             focus_handle: cx.focus_handle(),
