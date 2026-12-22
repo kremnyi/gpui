@@ -1397,7 +1397,9 @@ impl StateInner {
             // Only paint the visible items, if there is actually any space for them (taking padding into account)
             if bounds.size.height > padding.top + padding.bottom {
                 let mut item_origin = bounds.origin + Point::new(padding.left, padding.top);
-                item_origin.y -= layout.scroll_top.offset_in_item;
+                // Rows are whole device pixels tall, so snapping the scroll position
+                // rather than each row's keeps them from rounding apart.
+                item_origin.y -= window.pixel_snap(layout.scroll_top.offset_in_item);
                 for item in &mut layout.item_layouts {
                     if item.offscreen_focused {
                         // The last visible row can end above the bottom padding.

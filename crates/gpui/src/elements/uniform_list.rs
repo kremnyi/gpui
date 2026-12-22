@@ -526,9 +526,12 @@ impl Element for UniformList {
                         }
                     }
 
-                    let scroll_top = -scroll_offset.y;
+                    // Rows are whole device pixels tall, so snapping the scroll position
+                    // rather than each row's keeps them from rounding apart.
+                    let scroll_top = -scroll_offset.y.map(|y| window.pixel_snap_f64(y));
                     let visible_range = children.visible_rows(scroll_offset.y);
-                    let offset = scroll_offset.map(Pixels::from);
+                    let mut offset = scroll_offset.map(Pixels::from);
+                    offset.y = Pixels::from(-scroll_top);
                     drop(scroll_offset);
 
                     let items = if y_flipped {

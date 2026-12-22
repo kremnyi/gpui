@@ -2777,6 +2777,10 @@ impl PrecisePixels {
         Self(self.0.clamp(min.0, max.0))
     }
 
+    pub(crate) fn map(self, f: impl FnOnce(f64) -> f64) -> Self {
+        Self(f(self.0))
+    }
+
     pub(crate) fn round_to_hundredth(self) -> Self {
         Self((self.0 * 100.).round() / 100.)
     }
