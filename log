@@ -1,0 +1,138 @@
+    Updating crates.io index
+   Compiling yeslogic-fontconfig-sys v6.0.2
+   Compiling gpui_derive_refineable v0.3.0 (/home/runner/work/gpui/gpui/crates/refineable/derive_refineable)
+   Compiling gpui v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui)
+   Compiling gpui_scheduler v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_scheduler)
+   Compiling zed-font-kit v0.14.1-zed (https://github.com/zed-industries/font-kit?rev=94b0f28166665e8fd2f53ff6d268a14955c82269#94b0f281)
+   Compiling gpui_http_client v0.3.0 (/home/runner/work/gpui/gpui/crates/http_client)
+   Compiling gpui_sum_tree v0.3.0 (/home/runner/work/gpui/gpui/crates/sum_tree)
+   Compiling gpui_shared_string v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_shared_string)
+   Compiling gpui_util v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_util)
+   Compiling gpui-macros v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_macros)
+   Compiling gpui_refineable v0.3.0 (/home/runner/work/gpui/gpui/crates/refineable)
+   Compiling gpui_renderer_wgpu v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_renderer_wgpu)
+   Compiling gpui_platform_linux v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_platform_linux)
+    Finished `test` profile [unoptimized] target(s) in 19.91s
+────────────
+ Nextest run ID c569f47d-d5a5-4e0d-80f4-ae775ad1e981 with nextest profile: default
+    Starting 1 test across 1 binary (104 tests skipped)
+        FAIL [ 126.915s] (1/1) gpui_platform_linux linux::platform::display_tests::x11b::x11b_driver
+  stdout ───
+
+    running 1 test
+    test linux::platform::display_tests::x11b::x11b_driver has been running for over 60 seconds
+    test linux::platform::display_tests::x11b::x11b_driver ... FAILED
+
+    failures:
+
+    failures:
+        linux::platform::display_tests::x11b::x11b_driver
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 104 filtered out; finished in 126.91s
+
+  stderr ───
+
+    thread 'linux::platform::display_tests::x11b::x11b_driver' (3292) panicked at crates/gpui_platform_linux/src/linux/platform/display_tests/x11b.rs:163:5:
+    OUTPUT
+    + sudo apt-get update -qq
+    + sudo apt-get install -y -qq xvfb xauth openbox xdotool xclip x11-xkb-utils x11-utils
+    ++ mktemp -d
+    + export LIBGL_ALWAYS_SOFTWARE=1 XDG_RUNTIME_DIR=/tmp/tmp.RKu8h5sRlB
+    + LIBGL_ALWAYS_SOFTWARE=1
+    + XDG_RUNTIME_DIR=/tmp/tmp.RKu8h5sRlB
+    + sleep 2
+    + Xvfb :77 -screen 0 1024x768x24 -nolisten tcp -noreset
+    + export DISPLAY=:77
+    + DISPLAY=:77
+    + sleep 3
+    + openbox --sm-disable
+    Openbox-Message: Unable to find a valid menu file "/var/lib/openbox/debian-menu.xml"
+    + echo '=== WITH FIX'
+    === WITH FIX
+    + checks
+    + timeout 900 cargo test --locked -p gpui_platform_linux --no-default-features --features x11 --lib x11b_checks -- --ignored --nocapture
+    + grep -E 'CHECK|panicked|test result|^error'
+    CHECK opened: bounds=Bounds { origin: Point { x: 312px, y: 241px }, size: Size { 400px × 300px } } window_bounds=Windowed(Bounds { origin: Point { x: 312px, y: 241px }, size: Size { 400px × 300px } }) active=true maximized=false fullscreen=false map=VIEWABLE
+    CHECK after maximize: bounds=Bounds { origin: Point { x: 0px, y: 19px }, size: Size { 1024px × 749px } } window_bounds=Maximized(Bounds { origin: Point { x: 312px, y: 241px }, size: Size { 400px × 300px } }) active=true maximized=true fullscreen=false map=VIEWABLE
+    CHECK after unmaximize: bounds=Bounds { origin: Point { x: 312px, y: 241px }, size: Size { 400px × 300px } } window_bounds=Windowed(Bounds { origin: Point { x: 312px, y: 241px }, size: Size { 400px × 300px } }) active=true maximized=false fullscreen=false map=VIEWABLE
+    CHECK after fullscreen: bounds=Bounds { origin: Point { x: 0px, y: 0px }, size: Size { 1024px × 768px } } window_bounds=Fullscreen(Bounds { origin: Point { x: 312px, y: 241px }, size: Size { 400px × 300px } }) active=true maximized=false fullscreen=true map=VIEWABLE
+    CHECK after leaving fullscreen: bounds=Bounds { origin: Point { x: 312px, y: 241px }, size: Size { 400px × 300px } } window_bounds=Windowed(Bounds { origin: Point { x: 312px, y: 241px }, size: Size { 400px × 300px } }) active=true maximized=false fullscreen=false map=VIEWABLE
+    CHECK opened maximized: bounds=Bounds { origin: Point { x: 0px, y: 19px }, size: Size { 1024px × 749px } } window_bounds=Maximized(Bounds { origin: Point { x: 60px, y: 50px }, size: Size { 400px × 300px } }) active=true maximized=true fullscreen=false map=VIEWABLE
+    CHECK first, after opening focus=false: bounds=Bounds { origin: Point { x: 312px, y: 241px }, size: Size { 400px × 300px } } window_bounds=Windowed(Bounds { origin: Point { x: 312px, y: 241px }, size: Size { 400px × 300px } }) active=true maximized=false fullscreen=false map=VIEWABLE
+    CHECK focus=false: bounds=Bounds { origin: Point { x: 1px, y: 463px }, size: Size { 400px × 300px } } window_bounds=Windowed(Bounds { origin: Point { x: 1px, y: 463px }, size: Size { 400px × 300px } }) active=false maximized=false fullscreen=false map=VIEWABLE
+    CHECK focus=false after activate: bounds=Bounds { origin: Point { x: 1px, y: 463px }, size: Size { 400px × 300px } } window_bounds=Windowed(Bounds { origin: Point { x: 1px, y: 463px }, size: Size { 400px × 300px } }) active=true maximized=false fullscreen=false map=VIEWABLE
+    CHECK show=false: bounds=Bounds { origin: Point { x: 60px, y: 50px }, size: Size { 400px × 300px } } window_bounds=Windowed(Bounds { origin: Point { x: 60px, y: 50px }, size: Size { 400px × 300px } }) active=false maximized=false fullscreen=false map=UNMAPPED
+    CHECK show=false after activate: bounds=Bounds { origin: Point { x: 623px, y: 463px }, size: Size { 400px × 300px } } window_bounds=Windowed(Bounds { origin: Point { x: 623px, y: 463px }, size: Size { 400px × 300px } }) active=true maximized=false fullscreen=false map=VIEWABLE
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 49 filtered out; finished in 8.73s
+    ++ git rev-parse HEAD~1
+    + base=5b6c9ef1adc82e016c47acb8d2a0cc9db48e69a0
+    + git checkout -q 5b6c9ef1adc82e016c47acb8d2a0cc9db48e69a0 -- crates/gpui_platform_linux/src/linux/x11
+    + echo '=== WITHOUT FIX'
+    === WITHOUT FIX
+    + checks
+    + timeout 900 cargo test --locked -p gpui_platform_linux --no-default-features --features x11 --lib x11b_checks -- --ignored --nocapture
+    + grep -E 'CHECK|panicked|test result|^error'
+    CHECK opened: bounds=Bounds { origin: Point { x: 312px, y: 241px }, size: Size { 400px × 300px } } window_bounds=Windowed(Bounds { origin: Point { x: 312px, y: 241px }, size: Size { 400px × 300px } }) active=true maximized=false fullscreen=false map=VIEWABLE
+    CHECK after maximize: bounds=Bounds { origin: Point { x: 0px, y: 19px }, size: Size { 1024px × 749px } } window_bounds=Maximized(Bounds { origin: Point { x: 0px, y: 19px }, size: Size { 1024px × 749px } }) active=true maximized=true fullscreen=false map=VIEWABLE
+    CHECK after unmaximize: bounds=Bounds { origin: Point { x: 312px, y: 241px }, size: Size { 400px × 300px } } window_bounds=Windowed(Bounds { origin: Point { x: 312px, y: 241px }, size: Size { 400px × 300px } }) active=true maximized=false fullscreen=false map=VIEWABLE
+    CHECK after fullscreen: bounds=Bounds { origin: Point { x: 0px, y: 0px }, size: Size { 1024px × 768px } } window_bounds=Fullscreen(Bounds { origin: Point { x: 0px, y: 0px }, size: Size { 1024px × 768px } }) active=true maximized=false fullscreen=true map=VIEWABLE
+    CHECK after leaving fullscreen: bounds=Bounds { origin: Point { x: 312px, y: 241px }, size: Size { 400px × 300px } } window_bounds=Windowed(Bounds { origin: Point { x: 312px, y: 241px }, size: Size { 400px × 300px } }) active=true maximized=false fullscreen=false map=VIEWABLE
+    CHECK opened maximized: bounds=Bounds { origin: Point { x: 0px, y: 19px }, size: Size { 1024px × 749px } } window_bounds=Maximized(Bounds { origin: Point { x: 0px, y: 19px }, size: Size { 1024px × 749px } }) active=true maximized=true fullscreen=false map=VIEWABLE
+    CHECK first, after opening focus=false: bounds=Bounds { origin: Point { x: 312px, y: 241px }, size: Size { 400px × 300px } } window_bounds=Windowed(Bounds { origin: Point { x: 312px, y: 241px }, size: Size { 400px × 300px } }) active=false maximized=false fullscreen=false map=VIEWABLE
+    CHECK focus=false: bounds=Bounds { origin: Point { x: 1px, y: 463px }, size: Size { 400px × 300px } } window_bounds=Windowed(Bounds { origin: Point { x: 1px, y: 463px }, size: Size { 400px × 300px } }) active=true maximized=false fullscreen=false map=VIEWABLE
+    CHECK focus=false after activate: bounds=Bounds { origin: Point { x: 1px, y: 463px }, size: Size { 400px × 300px } } window_bounds=Windowed(Bounds { origin: Point { x: 1px, y: 463px }, size: Size { 400px × 300px } }) active=true maximized=false fullscreen=false map=VIEWABLE
+    CHECK show=false: bounds=Bounds { origin: Point { x: 623px, y: 463px }, size: Size { 400px × 300px } } window_bounds=Windowed(Bounds { origin: Point { x: 623px, y: 463px }, size: Size { 400px × 300px } }) active=true maximized=false fullscreen=false map=VIEWABLE
+    CHECK show=false after activate: bounds=Bounds { origin: Point { x: 623px, y: 463px }, size: Size { 400px × 300px } } window_bounds=Windowed(Bounds { origin: Point { x: 623px, y: 463px }, size: Size { 400px × 300px } }) active=true maximized=false fullscreen=false map=VIEWABLE
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 48 filtered out; finished in 8.68s
+    + git checkout -q HEAD -- crates/gpui_platform_linux/src/linux/x11
+    + pkill openbox
+    + pkill Xvfb
+    + unset DISPLAY
+    + echo '=== UPSTREAM WINDOW TESTS'
+    === UPSTREAM WINDOW TESTS
+    + timeout 1200 bash .github/scripts/linux-window-tests.sh x11
+    + grep -E 'test result|panicked|FAIL|failed|^error|Running|timed out'
+         Running tests/lifecycle/main.rs (target/debug/build/gpui_platform/5a7e1b4d54fce77a/out/lifecycle-5a7e1b4d54fce77a)
+    test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.95s
+         Running tests/native/main.rs (target/debug/build/gpui_platform/43818c7c005335a9/out/native-43818c7c005335a9)
+    test result: ok. 14 passed; 0 failed; 7 ignored; 0 measured; 0 filtered out; finished in 3.83s
+         Running unittests src/gpui_platform_linux.rs (target/debug/build/gpui_platform_linux/310820bf6f7c4e00/out/gpui_platform_linux-310820bf6f7c4e00)
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 49 filtered out; finished in 13.52s
+         Running tests/native/main.rs (target/debug/build/gpui_platform/43818c7c005335a9/out/native-43818c7c005335a9)
+    test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 14 filtered out; finished in 1.74s
+    + echo 'window tests exit 0'
+    window tests exit 0
+
+    stack backtrace:
+       0: __rustc::rust_begin_unwind
+       1: core::panicking::panic_fmt
+       2: gpui_platform_linux::linux::platform::display_tests::x11b::x11b_driver
+       3: gpui_platform_linux::linux::platform::display_tests::x11b::x11b_driver::{closure#0}
+       4: <gpui_platform_linux::linux::platform::display_tests::x11b::x11b_driver::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+    note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+────────────
+     Summary [ 126.916s] 1 test run: 0 passed, 1 failed, 104 skipped
+        FAIL [ 126.915s] (1/1) gpui_platform_linux linux::platform::display_tests::x11b::x11b_driver
+error: test run failed
+info: component rustfmt is up to date
+info: component clippy is up to date
+crates/gpui_platform_linux/src/linux/platform/display_tests.rs
+crates/gpui_platform_linux/src/linux/platform/display_tests/x11b.rs
+crates/gpui_platform_linux/src/linux/wayland/client.rs
+crates/gpui_platform_linux/src/linux/x11/client.rs
+crates/gpui_platform_linux/src/linux/x11/window.rs
+   Compiling gpui_derive_refineable v0.3.0 (/home/runner/work/gpui/gpui/crates/refineable/derive_refineable)
+   Compiling gpui v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui)
+    Checking gpui_scheduler v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_scheduler)
+    Checking gpui_http_client v0.3.0 (/home/runner/work/gpui/gpui/crates/http_client)
+    Checking gpui_sum_tree v0.3.0 (/home/runner/work/gpui/gpui/crates/sum_tree)
+    Checking gpui_shared_string v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_shared_string)
+    Checking gpui_util v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_util)
+    Checking yeslogic-fontconfig-sys v6.0.2
+   Compiling gpui-macros v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_macros)
+    Checking zed-font-kit v0.14.1-zed (https://github.com/zed-industries/font-kit?rev=94b0f28166665e8fd2f53ff6d268a14955c82269#94b0f281)
+    Checking gpui_refineable v0.3.0 (/home/runner/work/gpui/gpui/crates/refineable)
+    Checking gpui_renderer_wgpu v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_renderer_wgpu)
+    Checking gpui_platform_linux v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_platform_linux)
+    Finished `dev` profile [unoptimized] target(s) in 11.57s
