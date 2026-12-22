@@ -6387,6 +6387,41 @@ mod tests {
     }
 
     #[gpui::test]
+    fn tab_group_container_comes_before_its_tab_stops(cx: &mut TestAppContext) {
+        struct IndexedGroup([FocusHandle; 3]);
+
+        impl Render for IndexedGroup {
+            fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+                let [container, item, after] = &self.0;
+                div()
+                    .child(
+                        div()
+                            .track_focus(container)
+                            .tab_group()
+                            .child(div().track_focus(item)),
+                    )
+                    .child(div().track_focus(after))
+            }
+        }
+
+        let (view, cx) = cx.add_window_view(|_, cx| {
+            IndexedGroup([
+                cx.focus_handle().tab_index(1),
+                cx.focus_handle().tab_stop(true),
+                cx.focus_handle().tab_index(2).tab_stop(true),
+            ])
+        });
+
+        cx.update(|window, cx| {
+            let [container, item, _] = view.read(cx).0.clone();
+            window.draw(cx).clear(cx);
+            window.focus(&container, cx);
+            window.focus_next(cx);
+            assert_eq!(window.focused(cx).as_ref(), Some(&item));
+        });
+    }
+
+    #[gpui::test]
     fn hidden_element_is_left_out_of_the_tab_order(cx: &mut TestAppContext) {
         struct HiddenTabStop {
             handles: [FocusHandle; 3],

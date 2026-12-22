@@ -5160,10 +5160,11 @@ impl Window {
     ) -> R {
         self.with_tab_group(index, |window| {
             if let Some(focus_handle) = focus_handle {
-                window
-                    .rendered_frame
-                    .records
-                    .push_tab_stop(tab_stop::TabStopOperation::Insert(focus_handle));
+                let operation = match index {
+                    Some(_) => tab_stop::TabStopOperation::InsertContainer(focus_handle),
+                    None => tab_stop::TabStopOperation::Insert(focus_handle),
+                };
+                window.rendered_frame.records.push_tab_stop(operation);
             }
             f(window)
         })
