@@ -2034,8 +2034,9 @@ impl Interactivity {
         window.with_optional_state_mut::<InteractiveElementState, _>(
             global_id,
             |mut element_state, window| {
+                // An element that isn't painted has no listeners, so it can miss the release.
                 if let Some(element_state) = element_state.as_ref()
-                    && cx.has_active_drag()
+                    && (cx.has_active_drag() || window.pressed_buttons.is_empty())
                 {
                     if let Some(pending_mouse_down) = element_state.pending_mouse_down.as_ref() {
                         *pending_mouse_down.borrow_mut() = None;
