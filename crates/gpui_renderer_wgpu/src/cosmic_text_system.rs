@@ -2306,6 +2306,30 @@ mod tests {
     }
 
     #[test]
+    fn missing_glyph_sink_can_read_font_state() -> Result<()> {
+        struct Sink(
+            std::sync::Weak<CosmicTextSystem>,
+            mpsc::Sender<MissingGlyph>,
+        );
+
+        impl MissingGlyphSink for Sink {
+            fn report(&self, glyphs: Vec<MissingGlyph>) {
+                assert!(self.0.upgrade().unwrap().0.try_read().is_some());
+                for glyph in glyphs {
+                    self.1.send(glyph).unwrap();
+                }
+            }
+        }
+
+        let system = Arc::new(text_system()?);
+        let (sender, receiver) = mpsc::channel();
+        system.set_missing_glyph_sink(Some(Arc::new(Sink(Arc::downgrade(&system), sender))));
+        layout_text(&system, "\u{05d0}")?;
+        assert_eq!(receiver.try_recv()?.grapheme(), "\u{05d0}");
+        Ok(())
+    }
+
+    #[test]
     fn rtl_layout_preserves_glyph_order_within_a_cluster() -> Result<()> {
         let text_system = text_system()?;
         text_system.add_fonts(vec![
