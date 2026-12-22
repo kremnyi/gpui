@@ -113,16 +113,20 @@ impl Animation {
             return (delta, NextFrame::At(deadline));
         }
 
+        if self.oneshot && elapsed >= self.duration {
+            return (1.0, NextFrame::Done);
+        }
         let mut delta = elapsed.as_secs_f32() / self.duration.as_secs_f32();
         if delta > 1.0 {
-            if self.oneshot {
-                return (1.0, NextFrame::Done);
-            }
             delta %= 1.0;
         }
         let next = match self.max_fps {
             Some(fps) if fps.is_finite() && fps > 0.0 => {
-                NextFrame::At(now + Duration::from_secs_f32(1.0 / fps))
+                let mut interval = Duration::from_secs_f32(1.0 / fps);
+                if self.oneshot {
+                    interval = interval.min(self.duration - elapsed);
+                }
+                NextFrame::At(now + interval)
             }
             _ => NextFrame::Immediate,
         };
