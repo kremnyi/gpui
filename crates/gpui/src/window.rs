@@ -7137,8 +7137,8 @@ impl Window {
             self.draw(cx).clear(cx);
         }
 
-        let node_id = self.focus_node_id_in_rendered_frame(self.focus);
-        let dispatch_path = self.rendered_frame.dispatch_tree.dispatch_path(node_id);
+        let mut node_id = self.focus_node_id_in_rendered_frame(self.focus);
+        let mut dispatch_path = self.rendered_frame.dispatch_tree.dispatch_path(node_id);
 
         let mut keystroke: Option<Keystroke> = None;
 
@@ -7219,15 +7219,29 @@ impl Window {
             currently_pending = PendingInput::default();
         }
 
-        let match_result = self.rendered_frame.dispatch_tree.dispatch_key(
+        let mut match_result = self.rendered_frame.dispatch_tree.dispatch_key(
             currently_pending.keystrokes,
             keystroke.clone(),
             &dispatch_path,
         );
 
-        if !match_result.to_replay.is_empty() {
-            self.replay_pending_input(match_result.to_replay, cx);
+        while !match_result.to_replay.is_empty() {
+            self.replay_pending_input(mem::take(&mut match_result.to_replay), cx);
             cx.propagate();
+
+            // Replayed keys can move focus or change key contexts, so match the rest again.
+            if self.invalidator.is_dirty() {
+                self.draw(cx).clear(cx);
+                node_id = self.focus_node_id_in_rendered_frame(self.focus);
+                dispatch_path = self.rendered_frame.dispatch_tree.dispatch_path(node_id);
+                let mut still_pending = match_result.pending;
+                still_pending.pop();
+                match_result = self.rendered_frame.dispatch_tree.dispatch_key(
+                    still_pending,
+                    keystroke.clone(),
+                    &dispatch_path,
+                );
+            }
         }
 
         if !match_result.pending.is_empty() {
@@ -7564,10 +7578,13 @@ impl Window {
     }
 
     fn replay_pending_input(&mut self, replays: SmallVec<[Replay; 1]>, cx: &mut App) {
-        let node_id = self.focus_node_id_in_rendered_frame(self.focus);
-        let dispatch_path = self.rendered_frame.dispatch_tree.dispatch_path(node_id);
-
         'replay: for replay in replays {
+            if self.invalidator.is_dirty() {
+                self.draw(cx).clear(cx);
+            }
+            let node_id = self.focus_node_id_in_rendered_frame(self.focus);
+            let dispatch_path = self.rendered_frame.dispatch_tree.dispatch_path(node_id);
+
             let event = KeyDownEvent {
                 keystroke: replay.keystroke.clone(),
                 is_held: false,
