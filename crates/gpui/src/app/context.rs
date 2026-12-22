@@ -273,16 +273,13 @@ impl<'a, T: 'static> Context<'a, T> {
         }
     }
 
-    /// Run something using this entity and cx, when the returned struct is dropped
-    pub fn on_drop(
+    /// Run something using this entity and cx, when the returned struct is dropped.
+    /// If it is dropped while the app is being updated, the callback runs after that update.
+    pub fn on_drop<F: FnOnce(&mut T, &mut Context<T>) + 'static>(
         &self,
-        f: impl FnOnce(&mut T, &mut Context<T>) + 'static,
-    ) -> Deferred<impl FnOnce()> {
-        let this = self.weak_entity();
-        let mut cx = self.to_async();
-        gpui_util::defer(move || {
-            this.update(&mut cx, f).ok();
-        })
+        f: F,
+    ) -> Deferred<impl FnOnce() + use<T, F>> {
+        self.to_async().on_drop(&self.entity_state, f)
     }
 
     /// Focus the given view in the given window. View type is required to implement Focusable.
