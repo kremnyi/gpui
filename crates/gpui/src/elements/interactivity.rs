@@ -2200,16 +2200,16 @@ impl Interactivity {
                             };
 
                             // Window prepaint checks whether the active tooltip is still hovered
-                            // after this, so it needs the bounds from this frame rather than the
-                            // ones from when the tooltip was scheduled.
+                            // after this, so it needs the hitbox from this frame rather than the
+                            // one from when the tooltip was scheduled.
                             if self.tooltip_builder.is_some()
                                 && let Some(hitbox) = hitbox.as_ref()
                                 && let Some(element_state) = element_state.as_mut()
                             {
                                 element_state
-                                    .tooltip_source_bounds
+                                    .tooltip_source_hitbox
                                     .get_or_insert_with(Default::default)
-                                    .set(hitbox.bounds.intersect(&hitbox.content_mask.bounds));
+                                    .set(Some(hitbox.id));
                             }
 
                             let scroll_offset =
@@ -3010,17 +3010,21 @@ impl Interactivity {
                 let build_tooltip = Rc::new(move |window: &mut Window, cx: &mut App| {
                     Some(((tooltip_builder.build)(window, cx), tooltip_is_hoverable))
                 });
-                // Use bounds instead of testing hitbox since this is called during prepaint. They
-                // are updated every prepaint, so the check follows the element when it moves.
+                // This is called during prepaint, before the window's hit test is updated, so test
+                // the hitboxes of this frame. The source hitbox is updated every prepaint, so the
+                // check follows the element when it moves.
                 let check_is_hovered_during_prepaint = Rc::new({
                     let pending_mouse_down = pending_mouse_down.clone();
-                    let source_bounds = element_state.tooltip_source_bounds.clone();
+                    let source_hitbox = element_state.tooltip_source_hitbox.clone();
                     move |window: &Window| {
                         !window.last_input_was_keyboard()
                             && pending_mouse_down.borrow().is_none()
-                            && source_bounds.as_ref().is_some_and(|bounds| {
-                                bounds.get().contains(&window.mouse_position())
-                            })
+                            && source_hitbox
+                                .as_ref()
+                                .and_then(|hitbox_id| hitbox_id.get())
+                                .is_some_and(|hitbox_id| {
+                                    hitbox_id.is_hovered_at(window.mouse_position(), window)
+                                })
                     }
                 });
                 let check_is_hovered = Rc::new({
@@ -3459,9 +3463,9 @@ pub struct InteractiveElementState {
     pub(crate) scroll_offset: Option<Rc<RefCell<Point<PrecisePixels>>>>,
     ongoing_scroll: Option<Rc<RefCell<OngoingScroll>>>,
     active_tooltip: Option<Rc<RefCell<Option<ActiveTooltip>>>>,
-    /// The bounds of the element's hitbox in the latest prepaint, used to check whether a pending
-    /// or visible tooltip is still hovered after the element has moved.
-    tooltip_source_bounds: Option<Rc<Cell<Bounds<Pixels>>>>,
+    /// The element's hitbox in the latest prepaint, used to check whether a pending or visible
+    /// tooltip is still hovered after the element has moved or was covered.
+    tooltip_source_hitbox: Option<Rc<Cell<Option<HitboxId>>>>,
     long_press_tooltip_active: Option<Rc<Cell<bool>>>,
 }
 
