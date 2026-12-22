@@ -967,7 +967,7 @@ impl Platform for WindowsPlatform {
         self.foreground_executor
             .background_executor()
             .spawn_blocking(move || {
-                let Some(path) = std::path::absolute(path).log_err() else {
+                let Some(path) = shell_path(&path).log_err() else {
                     return;
                 };
                 let path = HSTRING::from(path.as_os_str());
