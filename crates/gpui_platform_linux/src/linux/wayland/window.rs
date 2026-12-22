@@ -849,6 +849,8 @@ impl Drop for WaylandWindow {
             decoration.destroy();
         }
 
+        destroy_child_popups(&state);
+
         // Surface state might contain xdg_toplevel/xdg_surface which can be destroyed now that
         // decorations are gone. layer_surface has no dependencies.
         state.surface_state.destroy();
@@ -872,6 +874,27 @@ impl Drop for WaylandWindow {
             })
             .detach();
         drop(state);
+    }
+}
+
+/// Destroys the popups anchored to a window, topmost first.
+///
+/// Destroying a popup while another popup is anchored to it is a fatal
+/// `not_the_topmost_popup` protocol error. The windows of these popups only close once their
+/// parent is gone, and destroying their role objects again then does nothing.
+fn destroy_child_popups(state: &WaylandWindowState) {
+    let Some(client) = state.client.try_get_client() else {
+        return;
+    };
+    for child in state.children.keys() {
+        let child = get_window(&mut client.borrow_mut(), child);
+        if let Some(child) = child
+            && child.popup_parent().is_some()
+        {
+            let mut child = child.state.borrow_mut();
+            destroy_child_popups(&child);
+            child.surface_state.destroy();
+        }
     }
 }
 
