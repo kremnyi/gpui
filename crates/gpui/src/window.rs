@@ -12169,6 +12169,33 @@ mod tests {
     }
 
     #[gpui::test]
+    fn test_paths_and_quads_share_a_fractional_content_mask(cx: &mut TestAppContext) {
+        test_paint_at_scales(cx, |window| {
+            let square = Bounds::new(point(px(20.), px(20.)), size(px(40.), px(40.)));
+            let mask = Bounds::new(point(px(30.3), px(30.3)), size(px(10.1), px(10.1)));
+            window.with_content_mask(Some(ContentMask { bounds: mask }), |window| {
+                let mut path = crate::PathBuilder::fill();
+                path.add_polygon(
+                    &[
+                        square.origin,
+                        square.top_right(),
+                        square.bottom_right(),
+                        square.bottom_left(),
+                    ],
+                    true,
+                );
+                window.paint_quad(crate::fill(square, crate::red()));
+                window.paint_path(path.build().unwrap(), crate::red());
+            });
+            let scene = window.flatten_painted_scene();
+            assert_eq!(
+                scene.paths.last().unwrap().content_mask(),
+                &scene.quads.last().unwrap().content_mask,
+            );
+        });
+    }
+
+    #[gpui::test]
     fn test_content_masks_ignore_float_error_at_fractional_scales(cx: &mut TestAppContext) {
         let cx = cx.add_empty_window();
         cx.update(|window, _| window.set_scale_factor(1.5));
