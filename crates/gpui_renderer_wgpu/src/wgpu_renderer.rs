@@ -4287,6 +4287,25 @@ mod tests {
         );
     }
 
+    #[cfg(not(target_family = "wasm"))]
+    #[test]
+    fn wgpu_offscreen_damage_preserves_the_previous_frame() -> anyhow::Result<()> {
+        let mut renderer = WgpuHeadlessRenderer::new()?;
+        let viewport = device_size(8, 8);
+        let mut scene = Scene::default();
+        scene.insert_primitive(composite_quad(0., 0., 8., 8.));
+        scene.finish();
+        let original = renderer.render_scene_to_image(&scene, viewport)?;
+        for damage in [
+            Bounds::new(gpui::point(DevicePixels(8), DevicePixels(0)), viewport),
+            Bounds::new(Point::default(), device_size(0, 8)),
+        ] {
+            renderer.render_scene_damaged(&Scene::default(), viewport, Some(damage))?;
+            assert_eq!(renderer.read_image()?, original);
+        }
+        Ok(())
+    }
+
     #[test]
     fn clamp_wgpu_scissor_handles_edges_and_empty() {
         let viewport = gpui::size(DevicePixels(100), DevicePixels(80));
