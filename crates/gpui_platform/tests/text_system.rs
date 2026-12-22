@@ -141,6 +141,29 @@ fn typographic_bounds_follow_the_outline_not_the_advance() -> Result<()> {
 }
 
 #[test]
+fn space_has_empty_raster_bounds() -> Result<()> {
+    let system = text_system_with_ibm_plex()?;
+    let font_id = system.font_id(&font("IBM Plex Sans"))?;
+    let params = RenderGlyphParams {
+        font_id,
+        glyph_id: system
+            .glyph_for_char(font_id, ' ')
+            .context("missing space")?,
+        font_size: px(16.),
+        scale_factor: 2.,
+        subpixel_variant: Default::default(),
+        is_emoji: false,
+        subpixel_rendering: false,
+        dilation: 0,
+    };
+    assert_eq!(
+        system.glyph_raster_bounds(&params)?,
+        gpui::Bounds::default()
+    );
+    Ok(())
+}
+
+#[test]
 fn raster_bounds_place_ink_at_the_scaled_outline() -> Result<()> {
     let system = gpui_platform::current_text_system();
     system.add_fonts(vec![Cow::Borrowed(IBM_PLEX)])?;
