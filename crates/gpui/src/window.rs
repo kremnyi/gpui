@@ -6881,7 +6881,12 @@ impl Window {
             RecognizedTouchGesture::Scroll(scroll_wheel) => {
                 self.mouse_position = scroll_wheel.position;
                 cx.propagate();
+                let update_count_before = self.invalidator.update_count();
                 self.dispatch_mouse_event(&scroll_wheel, cx);
+                if scroll_wheel.touch_phase == crate::TouchPhase::Moved {
+                    let moved = self.invalidator.update_count() > update_count_before;
+                    self.touch_gestures.set_momentum_moves_content(moved);
+                }
             }
             RecognizedTouchGesture::Tap { down, up } => {
                 self.mouse_position = up.position;

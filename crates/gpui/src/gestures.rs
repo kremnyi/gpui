@@ -519,6 +519,9 @@ struct Momentum {
     duration: Duration,
     /// Distance already emitted along `direction`, in pixels.
     emitted_distance: f32,
+    /// Whether the last step scrolled anything. The curve runs on after the
+    /// content reached its end.
+    moves_content: bool,
 }
 
 impl TouchGestureRecognizer {
@@ -562,7 +565,7 @@ impl TouchGestureRecognizer {
                         Point::default(),
                         TouchPhase::Ended,
                     )));
-                    true
+                    momentum.moves_content
                 } else {
                     false
                 };
@@ -821,6 +824,7 @@ impl TouchGestureRecognizer {
                                 started_at: now,
                                 duration,
                                 emitted_distance,
+                                moves_content: true,
                             });
                         }
                     }
@@ -982,6 +986,14 @@ impl TouchGestureRecognizer {
 
     pub(crate) fn has_momentum(&self) -> bool {
         self.momentum.is_some()
+    }
+
+    /// Records whether the last momentum step scrolled anything. A touch that
+    /// lands on content at rest does not catch the fling, so it can be a tap.
+    pub(crate) fn set_momentum_moves_content(&mut self, moves_content: bool) {
+        if let Some(momentum) = &mut self.momentum {
+            momentum.moves_content = moves_content;
+        }
     }
 
     /// Advances post-fling momentum by one frame, returning the scroll step
