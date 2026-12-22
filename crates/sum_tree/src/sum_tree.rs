@@ -1938,6 +1938,16 @@ mod tests {
     }
 
     #[test]
+    fn test_seek_forward_from_before_the_start() {
+        let tree = SumTree::<u8>::from_iter(0..20, ());
+        let mut cursor = tree.cursor::<Count>(());
+        cursor.next();
+        cursor.prev();
+        assert_eq!(cursor.item(), None);
+        assert_eq!(cursor.suffix().items(()), tree.items(()));
+    }
+
+    #[test]
     fn test_edit() {
         let mut tree = SumTree::<u8>::default();
 
