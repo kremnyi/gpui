@@ -2100,6 +2100,27 @@ mod tests {
     }
 
     #[test]
+    fn a_hard_braking_swipe_does_not_fling_backwards() {
+        let mut recognizer = TouchGestureRecognizer::new(GestureTuning::default());
+        let now = Instant::now();
+        let touch = TouchId(1);
+
+        recognizer.handle_event_at(&touch_event(touch, TouchPhase::Started, 100., 300.), now);
+        for (step, y) in [270., 245., 235., 232., 231.].into_iter().enumerate() {
+            recognizer.handle_event_at(
+                &touch_event(touch, TouchPhase::Moved, 100., y),
+                now + Duration::from_millis((step as u64 + 1) * 10),
+            );
+        }
+        recognizer.handle_event_at(
+            &touch_event(touch, TouchPhase::Ended, 100., 231.),
+            now + Duration::from_millis(60),
+        );
+
+        assert!(!recognizer.has_momentum());
+    }
+
+    #[test]
     fn samples_before_a_pause_do_not_contribute_velocity() {
         // Fast motion, then a hold longer than the stopped-finger gap, then
         // a slow nudge: only the motion after the pause describes the
