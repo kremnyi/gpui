@@ -73,10 +73,16 @@ impl App {
             return;
         }
 
+        let was_propagating = self.is_propagating();
         self.propagate();
         self.dispatch_global_action_phase(action, DispatchPhase::Capture, None);
         if self.is_propagating() {
             self.dispatch_global_action_phase(action, DispatchPhase::Bubble, None);
+        }
+        if was_propagating {
+            self.propagate();
+        } else {
+            self.stop_propagation();
         }
     }
 
