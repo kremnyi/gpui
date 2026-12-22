@@ -435,6 +435,28 @@ impl ProfilingCollector {
     }
 }
 
+#[cfg(test)]
+mod collector_tests {
+    use super::*;
+
+    #[test]
+    fn collect_unseen_returns_timings_recorded_after_the_buffers_were_cleared() {
+        let thread = |count: u64| ThreadTaskTimings {
+            thread_name: None,
+            thread_id: std::thread::current().id(),
+            timings: (0..count).map(|_| TaskTiming::placeholder()).collect(),
+            stats: TaskStatistics::default(),
+            total_pushed: count,
+        };
+        let mut collector = ProfilingCollector::new(Instant::now());
+        collector.collect_unseen(vec![thread(5)]);
+
+        // Disabling tracing clears the buffers and restarts `total_pushed`.
+        let deltas = collector.collect_unseen(vec![thread(2)]);
+        assert_eq!(deltas.first().map(|delta| delta.new_timings.len()), Some(2));
+    }
+}
+
 // Allow 16MiB of task timing entries.
 // VecDeque grows by doubling its capacity when full, so keep this a power of 2 to avoid wasting
 // memory.
