@@ -2568,6 +2568,29 @@ mod tests {
     }
 
     #[test]
+    fn empty_font_runs_leave_nonempty_line_metrics_unchanged() -> Result<()> {
+        let system = CosmicTextSystem::new_without_system_fonts("Lilex");
+        system.add_fonts(vec![
+            Cow::Borrowed(LILEX),
+            Cow::Borrowed(include_bytes!("../../gpui/test_fonts/GpuiTestColor.ttf")),
+        ])?;
+        let letter = FontRun {
+            len: 1,
+            font_id: system.font_id(&gpui::font("GpuiTestColor"))?,
+        };
+        let empty = FontRun {
+            len: 0,
+            font_id: system.font_id(&gpui::font("Lilex"))?,
+        };
+        let metrics = |runs: &[FontRun]| {
+            let layout = system.layout_line("A", gpui::px(20.), runs);
+            (layout.ascent, layout.descent)
+        };
+        assert_eq!(metrics(&[empty, letter]), metrics(&[letter]));
+        Ok(())
+    }
+
+    #[test]
     fn paragraph_separator_detection() {
         for separator in SEPARATORS {
             assert!(is_paragraph_separator(*separator), "{separator:?}");
