@@ -3350,11 +3350,12 @@ impl App {
 
     /// Tell GPUI that an entity has changed and observers of it should be notified.
     pub fn notify(&mut self, entity_id: EntityId) {
-        let window_invalidators = mem::take(
-            self.window_invalidators_by_entity
-                .entry(entity_id)
-                .or_default(),
-        );
+        // No entry is created here: nothing would remove one for a released entity.
+        let window_invalidators = self
+            .window_invalidators_by_entity
+            .get_mut(&entity_id)
+            .map(mem::take)
+            .unwrap_or_default();
 
         // `window_invalidators_by_entity` is monotonic, so an entry alone
         // doesn't mean the window is currently rendering the entity. Filter
@@ -3381,8 +3382,9 @@ impl App {
             }
         }
 
-        self.window_invalidators_by_entity
-            .insert(entity_id, window_invalidators);
+        if let Some(entry) = self.window_invalidators_by_entity.get_mut(&entity_id) {
+            *entry = window_invalidators;
+        }
     }
 
     /// Returns the name for this [`App`].
