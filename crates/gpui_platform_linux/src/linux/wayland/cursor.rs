@@ -153,8 +153,20 @@ impl Cursor {
 }
 
 /// The buffer scale to draw a cursor image of `dimensions` with on an output of `output_scale`.
-fn cursor_buffer_scale(_dimensions: (u32, u32), _size: u32, output_scale: i32) -> i32 {
-    output_scale
+///
+/// A theme without an image of the scaled size gives its nearest one. Use a lower scale if that
+/// image would come out at half of `size` or less, or if the scale doesn't divide its dimensions,
+/// which `wl_surface` requires.
+fn cursor_buffer_scale((width, height): (u32, u32), size: u32, output_scale: i32) -> i32 {
+    (2..=output_scale)
+        .rev()
+        .find(|&scale| {
+            let scale = scale as u32;
+            width.is_multiple_of(scale)
+                && height.is_multiple_of(scale)
+                && 2 * width.max(height) > size * scale
+        })
+        .unwrap_or(1)
 }
 
 #[cfg(test)]
