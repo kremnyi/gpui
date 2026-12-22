@@ -27,6 +27,13 @@ impl XimHandler {
             last_callback_event: None,
         }
     }
+
+    /// Switches to a new input context and returns the one the server can destroy.
+    fn replace_input_context(&mut self, input_context_id: u16) -> Option<u16> {
+        self.connected = true;
+        self.ic_id = input_context_id;
+        None
+    }
 }
 
 impl<C: Client<XEvent = xproto::KeyPressEvent>> ClientHandler<C> for XimHandler {
@@ -57,12 +64,13 @@ impl<C: Client<XEvent = xproto::KeyPressEvent>> ClientHandler<C> for XimHandler 
 
     fn handle_create_ic(
         &mut self,
-        _client: &mut C,
-        _input_method_id: u16,
+        client: &mut C,
+        input_method_id: u16,
         input_context_id: u16,
     ) -> Result<(), ClientError> {
-        self.connected = true;
-        self.ic_id = input_context_id;
+        if let Some(previous) = self.replace_input_context(input_context_id) {
+            client.destroy_ic(input_method_id, previous)?;
+        }
         Ok(())
     }
 
@@ -129,5 +137,19 @@ impl<C: Client<XEvent = xproto::KeyPressEvent>> ClientHandler<C> for XimHandler 
             String::from(preedit_string),
         ));
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_new_input_context_releases_the_previous_one() {
+        let mut handler = XimHandler::new();
+        assert_eq!(handler.replace_input_context(1), None);
+        assert_eq!(handler.replace_input_context(2), Some(1));
+        assert_eq!(handler.replace_input_context(3), Some(2));
+        assert_eq!(handler.ic_id, 3);
     }
 }
