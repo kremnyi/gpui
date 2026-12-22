@@ -2295,6 +2295,26 @@ mod tests {
     }
 
     #[crate::test]
+    fn interactive_text_maps_lines_after_an_end_ellipsis_to_their_source(cx: &mut TestAppContext) {
+        let source = "abcdefghijkl\ngo on";
+        let link = source.find("on").unwrap();
+        let (view, cx) = cx.add_window_view(|_, _| LinkView {
+            source,
+            ranges: vec![link..source.len()],
+            overflow: Some(TextOverflow::Truncate("…".into())),
+            ..Default::default()
+        });
+        cx.simulate_resize(size(px(80.), px(100.)));
+        cx.run_until_parked();
+        let links = view.read_with(cx, |links, _| links.clone());
+        let shown = links.layout.text();
+        assert!(shown.ends_with("…\ngo on"), "{shown}");
+
+        cx.simulate_click(links.at(shown.find("on").unwrap()), Default::default());
+        assert_eq!(*links.clicks.borrow(), [0]);
+    }
+
+    #[crate::test]
     fn interactive_text_maps_each_truncated_line_to_its_source(cx: &mut TestAppContext) {
         let source = "first and some more words\nplain\nαβγ words before second";
         let second = source.find("second").unwrap();
