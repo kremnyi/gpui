@@ -324,6 +324,8 @@ pub(crate) struct X11WindowState {
     /// Mirrors `WindowRef::is_mapped` so `set_bounds` only sends EWMH
     /// `_NET_MOVERESIZE_WINDOW` messages while the window manager manages it.
     is_mapped: bool,
+    /// The window was opened with `show: false` and is mapped when it is activated.
+    hidden_until_activated: bool,
     hovered: bool,
     redraw_requested: bool,
     client_side_decorations_supported: bool,
@@ -896,6 +898,7 @@ impl X11WindowState {
                 // The window is not mapped until the client sees `MapNotify`.
                 visibility: WindowVisibility::Hidden,
                 is_mapped: false,
+                hidden_until_activated: !params.show,
                 hovered: false,
                 redraw_requested: false,
                 appearance,
@@ -1672,6 +1675,15 @@ impl PlatformWindow for X11Window {
     }
 
     fn activate(&self) {
+        let show = std::mem::take(&mut self.0.state.borrow_mut().hidden_until_activated);
+        if show {
+            check_reply(
+                || "X11 MapWindow failed.",
+                self.0.xcb.map_window(self.0.x_window),
+            )
+            .log_err();
+        }
+
         let data = [1, xproto::Time::CURRENT_TIME.into(), 0, 0, 0];
         let message = xproto::ClientMessageEvent::new(
             32,
@@ -1766,6 +1778,9 @@ impl PlatformWindow for X11Window {
     }
 
     fn map_window(&mut self) -> anyhow::Result<()> {
+        if self.0.state.borrow().hidden_until_activated {
+            return Ok(());
+        }
         check_reply(
             || "X11 MapWindow failed.",
             self.0.xcb.map_window(self.0.x_window),
