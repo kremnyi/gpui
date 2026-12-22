@@ -666,6 +666,20 @@ mod tests {
     }
 
     #[test]
+    fn hsla_interpolation_ignores_the_hue_of_grays() {
+        let blue = crate::blue();
+        for gray in [crate::white(), crate::transparent_black()] {
+            for color in [
+                AnimationPhase(0.5).interpolate(gray, blue),
+                AnimationPhase(0.5).interpolate(blue, gray),
+            ] {
+                assert!((color.h - blue.h).abs() < EPSILON, "{color:?}");
+                assert!((color.s - blue.s / 2.0).abs() < EPSILON, "{color:?}");
+            }
+        }
+    }
+
+    #[test]
     fn propagators_compose_and_have_expected_determinant() {
         for damping_ratio in [0.4, 1.0, 1.5] {
             let natural_frequency = 12.0;
