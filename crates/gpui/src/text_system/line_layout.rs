@@ -3221,6 +3221,28 @@ mod tests {
     }
 
     #[test]
+    fn rtl_visual_steps_visit_zero_width_clusters_in_source_order() {
+        // "א\u{200f}בג": the right-to-left mark has an advance of zero.
+        let mut layout = make_layout(vec![
+            glyph_at(0., 7),
+            glyph_at(10., 5),
+            glyph_at(20., 2),
+            glyph_at(20., 0),
+        ]);
+        layout.len = 9;
+        layout.width = px(30.);
+        let step = |index, direction| layout.visual_index_from(index, direction, 1);
+        assert_eq!(
+            walk_visual(0, VisualCaretDirection::Left, step),
+            [0, 2, 5, 7, 9]
+        );
+        assert_eq!(
+            walk_visual(9, VisualCaretDirection::Right, step),
+            [9, 7, 5, 2, 0]
+        );
+    }
+
+    #[test]
     fn mixed_runs_keep_a_direction_per_shaped_cluster() {
         // Paint order: Latin "ab", then RTL Hebrew letters at 4 and 2, then "c".
         let mut layout = make_layout(vec![
