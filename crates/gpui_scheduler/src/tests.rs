@@ -211,6 +211,24 @@ fn test_dropping_dedicated_executor_cancels_queued_tasks() {
 }
 
 #[test]
+fn dropping_dedicated_executor_from_its_session_cancels_queued_tasks() {
+    TestScheduler::once(async |scheduler| {
+        let dedicated = Arc::new(parking_lot::Mutex::new(Some(DedicatedExecutor::new(
+            &scheduler.background(),
+        ))));
+        let (dropping, queued) = {
+            let guard = dedicated.lock();
+            let executor = guard.as_ref().expect("executor was just created");
+            let owner = dedicated.clone();
+            let dropping = executor.spawn(async move { drop(owner.lock().take()) });
+            (dropping, executor.spawn(async { 42 }))
+        };
+        dropping.await;
+        assert_eq!(queued.fallible().await, None);
+    });
+}
+
+#[test]
 fn test_scheduler_drops_with_stalled_detached_foreground_task() {
     let scheduler = Arc::new(TestScheduler::new(TestSchedulerConfig::default()));
     let weak_scheduler = Arc::downgrade(&scheduler);
