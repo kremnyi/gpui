@@ -2906,7 +2906,8 @@ fn compose_key_press(
             if let Some(pre_edit) = pre_edit_text.take() {
                 ime_inputs.push(ImeInput::InsertText(pre_edit));
             }
-            if let Some(current_key) = keystroke_underlying_dead_key(keysym) {
+            *pre_edit_text = keystroke_underlying_dead_key(keysym);
+            if let Some(current_key) = pre_edit_text.clone() {
                 ime_inputs.push(ImeInput::SetMarkedText(current_key, None));
             }
             compose_state.feed(keysym);
