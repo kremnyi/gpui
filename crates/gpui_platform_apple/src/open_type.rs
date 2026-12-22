@@ -35,7 +35,7 @@ use crate::text_system::utf16_cf_string;
 /// Core Text finds a fallback family by name only among installed fonts, so a fallback family the
 /// app added is listed by the descriptors of its faces instead.
 pub(crate) struct AddedFace {
-    family: String,
+    pub(crate) family: String,
     descriptor: CTFontDescriptor,
     weight: f64,
     italic: bool,
