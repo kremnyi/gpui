@@ -365,6 +365,30 @@ fn each_continuous_corner_has_its_own_radius() -> Result<()> {
 /// A translucent underline or strikethrough is as strong as its color's alpha, whether it
 /// is straight or wavy.
 #[test]
+fn blurred_inset_shadow_without_a_hole_covers_its_element() -> Result<()> {
+    let bounds = solid_quad(0., 0., 40., 40., gpui::white()).bounds;
+    let shadow = Shadow {
+        order: 0,
+        blur_radius: ScaledPixels(4.),
+        bounds,
+        corner_radii: Corners::default(),
+        content_mask: ContentMask { bounds },
+        color: gpui::white(),
+        // GPUI collapses the hole to a point once the spread closes it.
+        shape_bounds: Bounds::new(bounds.center(), Size::default()),
+        shape_corner_radii: Corners::default(),
+        inset: true.into(),
+        corner_curve: CornerCurve::Circular,
+        pad: 0,
+    };
+    let image = render_on_black(shadow, 40)?;
+    for (x, y) in [(5, 5), (34, 5), (5, 34), (34, 34), (22, 22)] {
+        assert_pixel(&image, x, y, WHITE);
+    }
+    Ok(())
+}
+
+#[test]
 fn underlines_apply_their_color_alpha_once() -> Result<()> {
     let mut renderer = headless_renderer()?;
     let mut scene = Scene::default();
