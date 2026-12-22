@@ -97,7 +97,9 @@ impl FontInfo {
                 .GetGlyphIndices(&raw const codepoint, 1, &raw mut glyph_index)
                 .log_err()
         }
-        .map(|_| GlyphId(glyph_index as u32))
+        // DirectWrite maps a character the face lacks to glyph 0.
+        .filter(|()| glyph_index != 0)
+        .map(|()| GlyphId(glyph_index as u32))
     }
 }
 
@@ -763,9 +765,7 @@ impl DirectWriteState {
             let interval = match self.tab_intervals_em.get(&font_id).copied() {
                 Some(interval) => interval,
                 None => {
-                    let space = self
-                        .glyph_for_char(font_id, ' ')
-                        .context("failed to find the initial font's space glyph")?;
+                    let space = self.glyph_for_char(font_id, ' ').unwrap_or(GlyphId(0));
                     let advance = self.get_advance(font_id, space)?.width;
                     let units_per_em = self.font_metrics(font_id).units_per_em;
                     let interval = 4.0 * advance / units_per_em as f32;
@@ -2796,7 +2796,7 @@ mod tests {
             ..Default::default()
         })?;
         let character = '\u{e0b0}';
-        assert_eq!(system.glyph_for_char(base, character), Some(GlyphId(0)));
+        assert_eq!(system.glyph_for_char(base, character), None);
         let fallback = system
             .fallback_font(base, character, &[])
             .context("missing configured fallback")?;
