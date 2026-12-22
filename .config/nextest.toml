@@ -17,3 +17,7 @@ test-group = "windows-desktop"
 platform = "cfg(target_os = \"macos\")"
 filter = "(package(=gpui_platform) | package(=gpui_platform_macos)) & (binary(=lifecycle) | binary(=native))"
 test-group = "macos-frames"
+
+[[profile.default.overrides]]
+filter = "test(x11b_driver)"
+slow-timeout = { period = "1800s", terminate-after = 1 }
