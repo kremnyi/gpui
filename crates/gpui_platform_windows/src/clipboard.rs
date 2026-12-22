@@ -443,14 +443,13 @@ fn convert_dib_to_bmp(dib: &[u8]) -> Option<Vec<u8>> {
     let bit_count = u16::from_le_bytes(dib[14..16].try_into().ok()?);
     let compression = u32::from_le_bytes(dib[16..20].try_into().ok()?);
 
-    let color_table_size = if bit_count <= 8 {
-        let colors_used = u32::from_le_bytes(dib[32..36].try_into().ok()?);
-        (if colors_used == 0 {
-            1u32 << bit_count
-        } else {
-            colors_used
-        }) * 4
-    } else if compression == 3 {
+    let colors_used = u32::from_le_bytes(dib[32..36].try_into().ok()?);
+    let colors = if bit_count <= 8 && colors_used == 0 {
+        1u32 << bit_count
+    } else {
+        colors_used
+    };
+    let mask_size = if compression == 3 {
         // BI_BITFIELDS. A 40-byte header is followed by the three masks. Larger headers hold
         // them at the same offset, and only some producers repeat them after the header.
         let masks = dib.get(40..52)?;
@@ -463,8 +462,13 @@ fn convert_dib_to_bmp(dib: &[u8]) -> Option<Vec<u8>> {
         0
     };
 
-    let pixel_offset = 14 + header_size + color_table_size;
-    let file_size = 14 + dib.len() as u32;
+    let pixel_offset = header_size
+        .checked_add(14 + mask_size)?
+        .checked_add(colors.checked_mul(4)?)?;
+    let file_size = u32::try_from(dib.len()).ok()?.checked_add(14)?;
+    if pixel_offset > file_size {
+        return None;
+    }
 
     let mut bmp = Vec::with_capacity(file_size as usize);
     bmp.extend_from_slice(b"BM");
@@ -808,6 +812,26 @@ mod tests {
             .into_rgba8();
         assert_eq!(pixels.as_raw(), &[10, 20, 30, 255]);
         assert_eq!(item.entries[0], ClipboardEntry::Image(bad));
+    }
+
+    #[test]
+    fn clipboard_true_color_dib_skips_the_optional_palette() {
+        let mut dib = vec![0u8; 40];
+        dib[0..4].copy_from_slice(&40u32.to_le_bytes());
+        dib[4..8].copy_from_slice(&1u32.to_le_bytes());
+        dib[8..12].copy_from_slice(&1u32.to_le_bytes());
+        dib[12..14].copy_from_slice(&1u16.to_le_bytes());
+        dib[14..16].copy_from_slice(&24u16.to_le_bytes());
+        dib[32..36].copy_from_slice(&1u32.to_le_bytes());
+        dib.extend_from_slice(&[0, 0, 0, 0]); // palette
+        dib.extend_from_slice(&[30, 20, 10, 0]); // padded row
+
+        let bmp = convert_dib_to_bmp(&dib).unwrap();
+        let image = image::load_from_memory_with_format(&bmp, image::ImageFormat::Bmp).unwrap();
+        assert_eq!(image.into_rgb8().into_raw(), [10, 20, 30]);
+
+        dib[32..36].copy_from_slice(&u32::MAX.to_le_bytes());
+        assert!(convert_dib_to_bmp(&dib).is_none());
     }
 
     #[test]
