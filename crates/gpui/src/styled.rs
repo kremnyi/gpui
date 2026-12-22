@@ -933,9 +933,10 @@ pub trait Styled: Sized {
 #[cfg(test)]
 mod tests {
     use crate::{
-        Context, IntoElement, Modifiers, Render, TestAppContext, VisualTestContext, Window, div,
-        point, prelude::*, px, size,
+        Context, Font, FontFallbacks, IntoElement, Modifiers, Render, TestAppContext,
+        VisualTestContext, Window, canvas, div, font, point, prelude::*, px, size,
     };
+    use std::{cell::RefCell, rc::Rc};
 
     struct Link;
 
@@ -952,6 +953,32 @@ mod tests {
 
     fn underline_count(cx: &mut VisualTestContext) -> usize {
         cx.update(|window, _| window.rendered_frame.scene.underlines.len())
+    }
+
+    #[gpui::test]
+    fn font_replaces_inherited_fallbacks(cx: &mut TestAppContext) {
+        let cx = cx.add_empty_window();
+        let with_fallbacks = Font {
+            fallbacks: Some(FontFallbacks::from_fonts(vec!["Fallback".into()])),
+            ..font("Parent")
+        };
+        let painted = Rc::new(RefCell::new(None));
+
+        cx.draw(point(px(0.), px(0.)), size(px(100.), px(100.)), {
+            let painted = painted.clone();
+            move |_, _| {
+                div()
+                    .font(with_fallbacks)
+                    .child(div().font(font("Child")).child(canvas(
+                        |_, _, _| {},
+                        move |_, _, window, _| {
+                            *painted.borrow_mut() = Some(window.text_style().font());
+                        },
+                    )))
+            }
+        });
+
+        assert_eq!(painted.take(), Some(font("Child")));
     }
 
     #[gpui::test]
