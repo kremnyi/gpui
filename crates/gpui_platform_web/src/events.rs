@@ -1199,7 +1199,11 @@ fn dom_key_to_gpui_key(event: &web_sys::KeyboardEvent) -> String {
                     }
                 }
             }
-            other.to_lowercase()
+            crate::event_translation::latin_key(
+                other.to_lowercase(),
+                &event.code(),
+                event.shift_key(),
+            )
         }
     }
 }
