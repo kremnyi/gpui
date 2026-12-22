@@ -83,15 +83,6 @@ impl WindowRegistry {
             .and_then(|(_, window)| window.upgrade())
     }
 
-    /// Whether an open modal dialog still needs `owner` to stay disabled.
-    pub(super) fn has_modal_dialog(&self, owner: HWND) -> bool {
-        self.windows
-            .borrow()
-            .iter()
-            .filter_map(|(_, window)| window.upgrade())
-            .any(|window| window.modal_owner == Some(owner))
-    }
-
     /// Keep owned windows and minimized windows in native Z order. Unlike
     /// minimization, hiding clears WS_VISIBLE and takes a window out of the stack.
     pub(crate) fn window_stack(&self) -> Option<impl Iterator<Item = Rc<WindowsWindowInner>>> {

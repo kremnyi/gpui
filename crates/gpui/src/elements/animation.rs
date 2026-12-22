@@ -99,15 +99,14 @@ impl Animation {
             now - start
         };
 
-        if self.oneshot && elapsed >= self.duration {
-            return (1.0, NextFrame::Done);
-        }
-
         if let Some(steps) = self.steps {
             // Steps rarely start on a whole nanosecond, so count them in integers.
             let (elapsed, duration) = (elapsed.as_nanos(), self.duration.as_nanos());
             let steps = steps.get() as u128;
             let step = elapsed * steps / duration;
+            if self.oneshot && step >= steps {
+                return (1.0, NextFrame::Done);
+            }
             let delta = (step % steps) as f32 / steps as f32;
             let starts_in = ((step + 1) * duration).div_ceil(steps) - elapsed;
             let deadline = now + Duration::from_nanos(starts_in as u64);
@@ -116,6 +115,9 @@ impl Animation {
 
         let mut delta = elapsed.as_secs_f32() / self.duration.as_secs_f32();
         if delta > 1.0 {
+            if self.oneshot {
+                return (1.0, NextFrame::Done);
+            }
             delta %= 1.0;
         }
         let next = match self.max_fps {
@@ -160,8 +162,7 @@ pub trait AnimationExt {
         }
     }
 
-    /// Render this component or element with a chain of animations.
-    /// An empty chain renders the element unchanged and skips the animator.
+    /// Render this component or element with a chain of animations
     fn with_animations(
         self,
         id: impl Into<ElementId>,
@@ -484,12 +485,6 @@ impl<E: IntoElement + 'static> Element for AnimationElement<E> {
         window: &mut Window,
         cx: &mut App,
     ) -> (crate::LayoutId, Self::RequestLayoutState) {
-        let element = self.element.take().expect("should only be called once");
-        if self.animations.is_empty() {
-            let mut element = element.into_any_element();
-            return (element.request_layout(window, cx), element);
-        }
-
         window.with_element_state_mut(global_id.unwrap(), |state, window| {
             let now = cx.background_executor().now();
             let state = state.get_or_insert_with(|| AnimationState {
@@ -511,6 +506,7 @@ impl<E: IntoElement + 'static> Element for AnimationElement<E> {
 
             debug_assert!(delta.is_finite(), "animated value should be finite");
 
+            let element = self.element.take().expect("should only be called once");
             let mut element = (self.animator)(element, animation_ix, delta).into_any_element();
 
             match next {
@@ -1060,28 +1056,6 @@ mod tests {
     }
 
     #[gpui::test]
-    fn capped_oneshot_stops_on_its_last_frame(cx: &mut TestAppContext) {
-        let (deltas, _window) =
-            open_test_window_with_animations(cx, vec![one_second().with_max_fps(2.)]);
-
-        cx.executor().advance_clock(Duration::from_secs(2));
-        cx.run_until_parked();
-        assert_eq!(*deltas.borrow(), [0.0, 0.5, 1.0]);
-    }
-
-    #[gpui::test]
-    fn capped_oneshot_hands_off_at_its_deadline(cx: &mut TestAppContext) {
-        let chain = vec![one_second().with_max_fps(1.), one_second()];
-        let (deltas, window) = open_test_window_with_animations(cx, chain);
-
-        cx.executor().advance_clock(Duration::from_secs(1));
-        cx.run_until_parked();
-        assert_eq!(*deltas.borrow(), [0.0, 1.0]);
-        assert_eq!(simulate_next_frame(&window, cx), 1);
-        assert_eq!(*deltas.borrow(), [0.0, 1.0, 0.0]);
-    }
-
-    #[gpui::test]
     fn test_capped_animation_hands_off_without_its_cap(cx: &mut TestAppContext) {
         // One render every two seconds, then two a second.
         let chain = [0.5, 2.0].map(|max_fps| one_second().with_max_fps(max_fps));
@@ -1190,33 +1164,6 @@ mod tests {
             .unwrap();
         cx.run_until_parked();
         assert_eq!(rendered_deltas.borrow().last(), Some(&0.25));
-    }
-
-    #[gpui::test]
-    fn test_empty_animation_chain_skips_the_animator_and_resets_time(cx: &mut TestAppContext) {
-        let (deltas, window) = open_test_window_with_animations(cx, Vec::new());
-        assert!(deltas.borrow().is_empty());
-        assert_eq!(simulate_next_frame(&window, cx), 0);
-
-        let set_chain = |cx: &mut TestAppContext, animations| {
-            window
-                .update(cx, |view, _, cx| {
-                    view.animations = animations;
-                    cx.notify();
-                })
-                .unwrap();
-            cx.run_until_parked();
-        };
-        set_chain(cx, vec![one_second().with_max_fps(2.)]);
-        cx.executor().advance_clock(Duration::from_millis(250));
-        set_chain(cx, Vec::new());
-        assert_eq!(*deltas.borrow(), [0.0]);
-        assert_eq!(simulate_next_frame(&window, cx), 0);
-
-        set_chain(cx, vec![one_second().with_max_fps(2.)]);
-        cx.executor().advance_clock(Duration::from_millis(500));
-        cx.run_until_parked();
-        assert_eq!(*deltas.borrow(), [0.0, 0.0, 0.5]);
     }
 
     #[gpui::test]

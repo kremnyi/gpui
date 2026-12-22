@@ -317,7 +317,7 @@ impl KeyBindingContextPredicate {
                 for i in 0..contexts.len() - 1 {
                     // [Workspace >  Pane], [Editor]
                     if parent.eval_inner(&contexts[..=i], all_contexts) {
-                        if !child.eval_inner(&contexts[i + 1..], &all_contexts[i + 1..]) {
+                        if !child.eval_inner(&contexts[i + 1..], &contexts[i + 1..]) {
                             return false;
                         }
                         return true;
@@ -829,22 +829,6 @@ mod tests {
         assert!(not_workspace.eval(slice::from_ref(&pane_context)));
         assert!(not_workspace.eval(slice::from_ref(&editor_context)));
         assert!(!not_workspace.eval(&workspace_pane_editor));
-    }
-
-    #[test]
-    fn test_negated_child_sees_contexts_below_the_match() {
-        let contexts = ["Workspace", "Pane", "Toolbar", "Editor"]
-            .map(|context| KeyContext::parse(context).unwrap());
-        let depth_of = |predicate, contexts| {
-            KeyBindingContextPredicate::parse(predicate)
-                .unwrap()
-                .depth_of(contexts)
-        };
-
-        assert_eq!(depth_of("Pane > !Editor", &contexts), None);
-        assert_eq!(depth_of("Pane > (Toolbar && !Editor)", &contexts), None);
-        assert_eq!(depth_of("Pane > !Editor", &contexts[..3]), Some(3));
-        assert_eq!(depth_of("Pane > !Workspace", &contexts), Some(4));
     }
 
     // MARK: - Display

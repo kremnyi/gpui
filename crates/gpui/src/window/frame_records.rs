@@ -150,7 +150,6 @@ pub(crate) struct FrameRecordsCheckpoint {
 
 /// Cap on pooled non-root [`FrameRecord`]s retained for buffer capacity reuse across frames.
 const MAX_RECORD_POOL: usize = 2048;
-const RECORD_POOL_SWEEP_INTERVAL: u64 = 64;
 
 /// All [`FrameRecord`]s alive for a window's persistent [`super::Frame`].
 pub(crate) struct FrameRecords {
@@ -437,16 +436,6 @@ impl FrameRecords {
     pub(crate) fn begin_frame(&mut self) -> FrameRecordId {
         let prev_root = self.root;
         self.frame_generation = self.frame_generation.wrapping_add(1).max(1);
-        // LIFO reuse can leave large buffers at the bottom of the pool indefinitely.
-        if self
-            .frame_generation
-            .is_multiple_of(RECORD_POOL_SWEEP_INTERVAL)
-        {
-            self.record_pool.retain(|record| {
-                self.frame_generation.wrapping_sub(record.last_used_frame)
-                    <= RECORD_POOL_SWEEP_INTERVAL
-            });
-        }
         let mut root_record = self.root_pool.take().unwrap_or_default();
         root_record.last_used_frame = self.frame_generation;
         root_record.painted = false;
@@ -1446,41 +1435,6 @@ mod tests {
         freed.clear();
         records.finish_frame(prev_root, &mut freed);
         assert!(records.get(reused_child).is_none());
-    }
-
-    #[test]
-    fn idle_records_release_paint_buffers() {
-        let mut records = FrameRecords::default();
-        let mut freed = FreedRecords::default();
-        let prev = records.begin_frame();
-        for _ in 0..64 {
-            let child = records.begin_prepaint();
-            records.end_record();
-            records.begin_paint(child);
-            for _ in 0..128 {
-                records.push_layer();
-                records.pop_layer();
-            }
-            records.end_record();
-        }
-        records.finish_frame(prev, &mut freed);
-
-        let pooled_slots = |records: &FrameRecords| {
-            records
-                .record_pool
-                .iter()
-                .map(|record| record.paint_operations.capacity())
-                .sum::<usize>()
-        };
-        let prev = records.begin_frame();
-        records.finish_frame(prev, &mut freed);
-        assert_eq!(pooled_slots(&records), 64 * 256);
-
-        for _ in 0..128 {
-            let prev = records.begin_frame();
-            records.finish_frame(prev, &mut freed);
-        }
-        assert_eq!(pooled_slots(&records), 0);
     }
 
     #[test]

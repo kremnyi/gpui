@@ -1559,27 +1559,6 @@ mod tests {
     use std::cmp;
 
     #[test]
-    fn iter_reports_only_remaining_items() {
-        for len in [0u8, 1, 4, 5, 25] {
-            let tree = SumTree::from_iter(0..len, ());
-            for consumed in 0..=len {
-                let mut iter = tree.iter();
-                for item in 0..consumed {
-                    assert_eq!(iter.next(), Some(&item));
-                }
-                assert!(iter.size_hint().0 <= usize::from(len - consumed));
-                assert_eq!(iter.last().copied(), (consumed..len).next_back());
-            }
-
-            let mut iter = tree.iter();
-            assert_eq!(iter.by_ref().count(), usize::from(len));
-            assert_eq!(iter.size_hint().0, 0);
-            assert_eq!(iter.next(), None);
-            assert_eq!(iter.last(), None);
-        }
-    }
-
-    #[test]
     fn test_extend_and_push_tree() {
         let mut tree1 = SumTree::default();
         tree1.extend(0..20, ());

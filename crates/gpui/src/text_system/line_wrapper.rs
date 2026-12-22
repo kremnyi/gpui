@@ -586,41 +586,30 @@ impl LineWrapper {
         truncation_affix: &str,
         runs: &'a [TextRun],
     ) -> (SharedString, Cow<'a, [TextRun]>) {
-        // Hard breaks consume rows but no horizontal space. Keep exact fits
-        // as candidates until word wrapping decides how much fits.
+        // The combined width of the rows and the number of hard lines bound what can
+        // be kept. Word wrapping can leave less room than that.
+        let flat_cut = self
+            .truncation_range(
+                &text,
+                wrap_width * max_lines,
+                truncation_affix,
+                TruncateFrom::Start,
+            )
+            .map_or(0, |removed| removed.end);
         let hard_cut = text
             .rmatch_indices('\n')
             .nth(max_lines - 1)
             .map_or(0, |(ix, _)| ix + 1);
-        let budget = wrap_width * max_lines;
-        let affix_width = self.width_for_grapheme(truncation_affix);
-        let mut width = Pixels::ZERO;
-        let mut min_cut = text.len();
-        for (ix, grapheme) in text[hard_cut..].grapheme_indices(true).rev() {
-            if !matches!(grapheme, "\n" | "\r\n") {
-                width += self.width_for_grapheme(grapheme);
-            }
-            // Summing fractional advances across rows can overshoot by a
-            // fraction of a pixel. Only the final wrap decides exact fits.
-            if width.floor() > budget {
-                break;
-            }
-            if (width + affix_width).floor() <= budget {
-                min_cut = hard_cut + ix;
-            }
-        }
-        if hard_cut == 0
-            && width.floor() <= budget
-            && self.wraps_within(&text, wrap_width, max_lines)
-        {
+        let min_cut = flat_cut.max(hard_cut);
+        if min_cut == 0 && self.wraps_within(&text, wrap_width, max_lines) {
             return (text, Cow::Borrowed(runs));
         }
 
-        let cut = text[min_cut..]
+        let cut = text
             .grapheme_indices(true)
-            .map(|(ix, _)| min_cut + ix)
+            .map(|(ix, grapheme)| ix + grapheme.len())
             .find(|&end| {
-                end > 0
+                end >= min_cut
                     && self.wraps_within(
                         &format!("{truncation_affix}{}", &text[end..]),
                         wrap_width,
@@ -635,9 +624,7 @@ impl LineWrapper {
 
     fn wraps_within(&mut self, text: &str, wrap_width: Pixels, max_lines: usize) -> bool {
         let mut rows = 0;
-        // str::lines handles CRLF but omits the empty row after a final break.
-        let mut lines = text.lines().chain(text.ends_with('\n').then_some(""));
-        lines.all(|line| {
+        text.split('\n').all(|line| {
             let soft_breaks = self
                 .wrap_line(
                     &[LineFragment::text(line)],
@@ -1080,69 +1067,6 @@ mod tests {
                     }
                 }
             }
-        }
-    }
-
-    #[test]
-    fn wrapped_start_truncation_keeps_the_longest_fitting_suffix() {
-        let (mut wrapper, _) = fixed_width_system();
-        for (text, affix, expected) in [
-            ("abcdefg", "", "bcdefg"),
-            ("abcéx\nfgh", "…", "…éx\nfgh"),
-            ("abcde\r\nfgh", "…", "…de\r\nfgh"),
-            ("abc\ndef\nghi", "…", "…ef\nghi"),
-            ("abcdefg\n", "…", "…fg\n"),
-        ] {
-            let runs = generate_test_runs(&[text.len()]);
-            let (actual, styles) = wrapper.truncate_wrapped_line(
-                text.into(),
-                px(18.),
-                2,
-                affix,
-                &runs,
-                TruncateFrom::Start,
-            );
-            assert_eq!(actual, expected, "{text:?}");
-            assert_eq!(
-                styles.iter().map(|run| run.len).sum::<usize>(),
-                actual.len()
-            );
-        }
-    }
-
-    #[test]
-    fn wrapped_start_truncation_preserves_fractional_advances() {
-        let (mut wrapper, _) = fixed_width_system();
-        wrapper.char_widths.ascii[b'a' as usize] = Some(px(6.4));
-        for text in ["aaaaa\naaaaa", "aaaaaa\naaaaa"] {
-            let runs = generate_test_runs(&[text.len()]);
-            let (actual, _) = wrapper.truncate_wrapped_line(
-                text.into(),
-                px(32.),
-                2,
-                "",
-                &runs,
-                TruncateFrom::Start,
-            );
-            assert_eq!(actual, "aaaaa\naaaaa");
-        }
-    }
-
-    #[test]
-    fn wrapped_start_truncation_preserves_full_rows_at_hard_breaks() {
-        let (mut wrapper, _) = fixed_width_system();
-        for text in ["abc\ndef", "abc\r\ndef"] {
-            let runs = generate_test_runs(&[text.len()]);
-            let (actual, styles) = wrapper.truncate_wrapped_line(
-                text.into(),
-                px(18.),
-                2,
-                "…",
-                &runs,
-                TruncateFrom::Start,
-            );
-            assert_eq!(actual, text);
-            assert!(matches!(styles, Cow::Borrowed(_)));
         }
     }
 

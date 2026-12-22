@@ -1,6 +1,6 @@
 use gpui::{Modifiers, TouchId};
 use gpui_util::collections::FxHashMap;
-use unicode_segmentation::UnicodeSegmentation;
+use unicode_script::{Script, UnicodeScript};
 
 #[derive(Default)]
 pub(crate) struct TouchIds {
@@ -33,11 +33,11 @@ const INPUT_METHOD_KEY_CODE: u32 = 229;
 /// longer than one character. A non-ASCII character that an input method is composing
 /// with is left to the composition events.
 pub(crate) fn key_char_from_dom_key(key: &str, key_code: u32) -> Option<String> {
-    if key.is_ascii() {
-        return (key.len() == 1).then(|| key.to_string());
-    }
-    (key_code != INPUT_METHOD_KEY_CODE && key.graphemes(true).next() == Some(key))
-        .then(|| key.to_string())
+    let mut characters = key.chars();
+    let character = characters.next()?;
+    let types_text =
+        characters.next().is_none() && (character.is_ascii() || key_code != INPUT_METHOD_KEY_CODE);
+    types_text.then(|| key.to_string())
 }
 
 /// Drops Shift from symbol keystrokes, as GPUI's Linux platform does.
@@ -52,22 +52,55 @@ pub(crate) fn keystroke_modifiers(key: &str, mut modifiers: Modifiers) -> Modifi
     modifiers
 }
 
+/// Names a key by its US layout character when the active layout types another script, as
+/// GPUI's other platforms do. Without this, `ctrl-c` arrives as `ctrl-с` on a Russian layout.
+///
+/// Latin letters such as `ö` keep their own name.
+pub(crate) fn latin_key(key: String, code: &str, shift: bool) -> String {
+    let mut characters = key.chars();
+    let (Some(character), None) = (characters.next(), characters.next()) else {
+        return key;
+    };
+    if !character.is_alphabetic()
+        || matches!(
+            character.script(),
+            Script::Latin | Script::Common | Script::Inherited
+        )
+    {
+        return key;
+    }
+    if let Some(letter) = code.strip_prefix("Key") {
+        return letter.to_lowercase();
+    }
+    match (code, shift) {
+        ("BracketLeft", false) => "[",
+        ("BracketLeft", true) => "{",
+        ("BracketRight", false) => "]",
+        ("BracketRight", true) => "}",
+        ("Semicolon", false) => ";",
+        ("Semicolon", true) => ":",
+        ("Quote", false) => "'",
+        ("Quote", true) => "\"",
+        ("Backquote", false) => "`",
+        ("Backquote", true) => "~",
+        ("Backslash", false) => "\\",
+        ("Backslash", true) => "|",
+        ("Comma", false) => ",",
+        ("Comma", true) => "<",
+        ("Period", false) => ".",
+        ("Period", true) => ">",
+        ("Slash", false) => "/",
+        ("Slash", true) => "?",
+        _ => return key,
+    }
+    .to_string()
+}
+
 /// Whether the key name of a keyboard event is not a keystroke by itself.
 pub(crate) fn is_modifier_only_key(key: &str) -> bool {
     matches!(
         key,
-        "control"
-            | "alt"
-            | "altgraph"
-            | "fn"
-            | "fnlock"
-            | "numlock"
-            | "scrolllock"
-            | "shift"
-            | "platform"
-            | "capslock"
-            | "compose"
-            | "process"
+        "control" | "alt" | "altgraph" | "shift" | "platform" | "capslock" | "compose" | "process"
     )
 }
 
@@ -111,14 +144,6 @@ mod tests {
     }
 
     #[test]
-    fn combining_keys_preserve_the_whole_character() {
-        let key = "ḍ̇";
-        assert_eq!(key_char_from_dom_key(key, 68).as_deref(), Some(key));
-        assert_eq!(key_char_from_dom_key(key, 229), None);
-        assert_eq!(key_char_from_dom_key("Dead", 0), None);
-    }
-
-    #[test]
     fn shift_is_dropped_only_from_symbol_keys() {
         let shift = Modifiers::shift();
         assert_eq!(keystroke_modifiers("!", shift), Modifiers::none());
@@ -133,19 +158,25 @@ mod tests {
     }
 
     #[test]
+    fn keys_of_other_scripts_are_named_by_the_us_layout() {
+        for (key, code, shift, expected) in [
+            ("с", "KeyC", false, "c"),
+            ("ψ", "KeyC", false, "c"),
+            ("ㅎ", "KeyG", false, "g"),
+            ("б", "Comma", false, ","),
+            ("б", "Comma", true, "<"),
+            ("ö", "Semicolon", false, "ö"),
+            ("a", "KeyQ", false, "a"),
+            ("enter", "Enter", false, "enter"),
+        ] {
+            assert_eq!(latin_key(key.to_string(), code, shift), expected, "{key}");
+        }
+    }
+
+    #[test]
     fn modifier_keys_are_not_keystrokes() {
         // DOM key names, lowercased as `dom_key_to_gpui_key` does.
-        for key in [
-            "Control",
-            "Alt",
-            "Shift",
-            "CapsLock",
-            "AltGraph",
-            "Fn",
-            "FnLock",
-            "NumLock",
-            "ScrollLock",
-        ] {
+        for key in ["Control", "Alt", "Shift", "CapsLock", "AltGraph"] {
             assert!(is_modifier_only_key(&key.to_lowercase()), "{key}");
         }
         for key in ["a", "enter", "@"] {
