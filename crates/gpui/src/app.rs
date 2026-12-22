@@ -3497,8 +3497,22 @@ impl App {
                         }
                     }
                     // `tracked_entities` covers only the last frame, so check every entity.
+                    let tracked_entities = &cx.tracked_entities;
                     cx.current_window_by_entity
-                        .retain(|_, current_window| *current_window != window_id);
+                        .retain(|entity_id, current_window| {
+                            if *current_window != window_id {
+                                return true;
+                            }
+                            // Another window may still show the entity without redrawing soon.
+                            let Some((other_window, _)) = tracked_entities
+                                .iter()
+                                .find(|(_, entities)| entities.contains(entity_id))
+                            else {
+                                return false;
+                            };
+                            *current_window = *other_window;
+                            true
+                        });
 
                     cx.notify_window_closed(window_id);
 
