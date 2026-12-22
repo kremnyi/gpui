@@ -1210,41 +1210,18 @@ impl X11Client {
                     }
 
                     if let Some(mut compose_state) = state.compose_state.take() {
-                        compose_state.feed(keysym);
-                        match compose_state.status() {
-                            xkbc::Status::Composed => {
-                                state.pre_edit_text.take();
-                                keystroke.key_char = compose_state.utf8();
-                                if let Some(keysym) = compose_state.keysym() {
-                                    keystroke.key = xkbc::keysym_get_name(keysym);
-                                }
-                            }
-                            xkbc::Status::Composing => {
-                                keystroke.key_char = None;
-                                state.pre_edit_text = compose_state
-                                    .utf8()
-                                    .or(keystroke_underlying_dead_key(keysym));
-                                let pre_edit =
-                                    state.pre_edit_text.clone().unwrap_or(String::default());
-                                drop(state);
-                                window.handle_ime(ImeInput::SetMarkedText(pre_edit, None));
-                                state = self.0.borrow_mut();
-                            }
-                            xkbc::Status::Cancelled => {
-                                let pre_edit = state.pre_edit_text.take();
-                                drop(state);
-                                if let Some(pre_edit) = pre_edit {
-                                    window.handle_ime(ImeInput::InsertText(pre_edit));
-                                }
-                                if let Some(current_key) = keystroke_underlying_dead_key(keysym) {
-                                    window.handle_ime(ImeInput::SetMarkedText(current_key, None));
-                                }
-                                state = self.0.borrow_mut();
-                                compose_state.feed(keysym);
-                            }
-                            _ => {}
-                        }
+                        let ime_inputs = compose_key_press(
+                            &mut compose_state,
+                            &mut state.pre_edit_text,
+                            &mut keystroke,
+                            keysym,
+                        );
                         state.compose_state = Some(compose_state);
+                        drop(state);
+                        for input in ime_inputs {
+                            window.handle_ime(input);
+                        }
+                        state = self.0.borrow_mut();
                     }
                     keystroke
                 };
@@ -2898,6 +2875,47 @@ fn valid_scale_factor(scale_factor: f32) -> bool {
     scale_factor.is_sign_positive() && scale_factor.is_normal()
 }
 
+/// Feeds a key press to the compose state and updates the keystroke with a composed character.
+///
+/// Returns what the input handler needs before it receives the key press.
+fn compose_key_press(
+    compose_state: &mut xkbc::compose::State,
+    pre_edit_text: &mut Option<String>,
+    keystroke: &mut Keystroke,
+    keysym: xkbc::Keysym,
+) -> SmallVec<[ImeInput; 2]> {
+    let mut ime_inputs = SmallVec::new();
+    compose_state.feed(keysym);
+    match compose_state.status() {
+        xkbc::Status::Composed => {
+            pre_edit_text.take();
+            keystroke.key_char = compose_state.utf8();
+            if let Some(keysym) = compose_state.keysym() {
+                keystroke.key = xkbc::keysym_get_name(keysym);
+            }
+        }
+        xkbc::Status::Composing => {
+            keystroke.key_char = None;
+            *pre_edit_text = compose_state
+                .utf8()
+                .or(keystroke_underlying_dead_key(keysym));
+            let pre_edit = pre_edit_text.clone().unwrap_or_default();
+            ime_inputs.push(ImeInput::SetMarkedText(pre_edit, None));
+        }
+        xkbc::Status::Cancelled => {
+            if let Some(pre_edit) = pre_edit_text.take() {
+                ime_inputs.push(ImeInput::InsertText(pre_edit));
+            }
+            if let Some(current_key) = keystroke_underlying_dead_key(keysym) {
+                ime_inputs.push(ImeInput::SetMarkedText(current_key, None));
+            }
+            compose_state.feed(keysym);
+        }
+        xkbc::Status::Nothing => {}
+    }
+    ime_inputs
+}
+
 #[inline]
 fn xkb_state_for_key_event(xkb: &xkbc::State, event_state: xproto::KeyButMask) -> xkbc::State {
     let keymap = xkb.get_keymap();
@@ -3006,6 +3024,43 @@ mod tests {
                 expected
             );
         }
+    }
+
+    #[test]
+    fn cancelled_dead_keys_are_all_inserted() {
+        let context = xkbc::Context::new(xkbc::CONTEXT_NO_FLAGS);
+        let table = xkbc::compose::Table::new_from_buffer(
+            &context,
+            "<dead_acute> <e> : \"é\"\n<dead_grave> <e> : \"è\"\n",
+            "C",
+            xkbc::compose::FORMAT_TEXT_V1,
+            xkbc::compose::COMPILE_NO_FLAGS,
+        )
+        .expect("test compose table should compile");
+        let mut compose_state = xkbc::compose::State::new(&table, xkbc::compose::STATE_NO_FLAGS);
+        let mut pre_edit_text = None;
+        let mut inserted = Vec::new();
+
+        for keysym in [
+            xkbc::Keysym::dead_acute,
+            xkbc::Keysym::dead_grave,
+            xkbc::Keysym::x,
+        ] {
+            let mut keystroke = Keystroke::default();
+            for input in compose_key_press(
+                &mut compose_state,
+                &mut pre_edit_text,
+                &mut keystroke,
+                keysym,
+            ) {
+                if let ImeInput::InsertText(text) = input {
+                    inserted.push(text);
+                }
+            }
+        }
+
+        assert_eq!(inserted, ["´", "`"]);
+        assert_eq!(pre_edit_text, None);
     }
 
     fn test_keymap(layouts: &str) -> xkbc::Keymap {
