@@ -1151,6 +1151,54 @@ mod tests {
     }
 
     #[gpui::test]
+    fn animated_img_renders_once_per_image_frame(cx: &mut TestAppContext) {
+        use std::{cell::Cell, rc::Rc};
+
+        struct View {
+            image: Arc<RenderImage>,
+            renders: Rc<Cell<usize>>,
+        }
+
+        impl Render for View {
+            fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+                self.renders.set(self.renders.get() + 1);
+                img(ImageSource::Render(self.image.clone())).id(TEST_IMG_ID)
+            }
+        }
+
+        let frames = [0, 1, 2].map(|shade| {
+            crate::ImageFrame::from_bgra(1, 1, vec![shade, 0, 0, 255], Duration::from_millis(100))
+                .expect("frame")
+        });
+        let image = Arc::new(RenderImage::from_frames(frames));
+        let renders = Rc::new(Cell::new(0));
+        let (_, window) = cx.add_window_view(|_, _| View {
+            image: image.clone(),
+            renders: renders.clone(),
+        });
+        window.update(|window, _| window.activate_window());
+        window.run_until_parked();
+        window.update(|window, cx| {
+            window.draw(cx).clear(cx);
+            window.simulate_next_frame(cx);
+        });
+        renders.set(0);
+
+        // Display frames arrive every 10 ms for 200 ms.
+        for _ in 0..20 {
+            window
+                .background_executor
+                .advance_clock(Duration::from_millis(10));
+            window.run_until_parked();
+            window.update(|window, cx| window.simulate_next_frame(cx));
+        }
+        assert_eq!(renders.get(), 2);
+        window.update(|window, _| {
+            assert!(window.has_image_frame_atlas_entry(image.id, 2));
+        });
+    }
+
+    #[gpui::test]
     fn animated_img_does_not_replay_frames_after_a_stall(cx: &mut TestAppContext) {
         use std::sync::atomic::{AtomicUsize, Ordering};
 
