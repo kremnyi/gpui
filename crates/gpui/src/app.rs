@@ -4153,6 +4153,43 @@ mod test {
     }
 
     #[gpui::test]
+    fn shared_entity_keeps_its_callbacks_after_one_window_closes(cx: &mut TestAppContext) {
+        struct Source;
+        impl crate::EventEmitter<()> for Source {}
+
+        struct Reader(crate::Entity<Vec<crate::AnyWindowHandle>>);
+        impl Render for Reader {
+            fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+                self.0.read(cx);
+                Empty
+            }
+        }
+
+        let source = cx.new(|_| Source);
+        let shared = cx.new(|_| Vec::new());
+        let first = cx.add_window(|_, _| Reader(shared.clone()));
+        let second = cx.add_window(|_, _| Reader(shared.clone()));
+        let _subscription = first
+            .update(cx, |_, window, cx| {
+                shared.update(cx, |_, cx| {
+                    cx.subscribe_in(&source, window, |windows, _, _: &(), window, _| {
+                        windows.push(window.window_handle());
+                    })
+                })
+            })
+            .unwrap();
+        second
+            .update(cx, |_, window, _| window.remove_window())
+            .unwrap();
+
+        source.update(cx, |_, cx| cx.emit(()));
+        assert_eq!(
+            shared.read_with(cx, |windows, _| windows.clone()),
+            [first.into()]
+        );
+    }
+
+    #[gpui::test]
     fn active_display_is_available_during_window_update(cx: &mut TestAppContext) {
         let window = cx.add_window(|_, _| Empty);
         window
