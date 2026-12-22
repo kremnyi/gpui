@@ -417,8 +417,8 @@ impl TaffyLayoutEngine {
     ///
     /// This is applied to window roots before layout so they behave like the
     /// root element on the web, which stretches to fill the initial containing
-    /// block (the viewport) unless given an explicit size. Explicitly styled
-    /// dimensions are preserved.
+    /// block (the viewport) unless given an explicit size. The node's margins are
+    /// kept inside `size`. Explicitly styled dimensions are preserved.
     pub(crate) fn stretch_auto_size_to_fill(
         &mut self,
         id: LayoutId,
@@ -437,13 +437,15 @@ impl TaffyLayoutEngine {
             node.stretched = true;
         }
         let mut style = style.clone();
+        let size = size.map(|length| round_to_device_pixel(length.0, scale_factor));
+        let margin = style.margin.resolve_or_zero(Some(size.width), |_, _| 0.0);
         if stretch_width {
-            style.size.width =
-                taffy::style::Dimension::length(round_to_device_pixel(size.width.0, scale_factor));
+            let width = size.width - margin.left - margin.right;
+            style.size.width = taffy::style::Dimension::length(width.max(0.0));
         }
         if stretch_height {
-            style.size.height =
-                taffy::style::Dimension::length(round_to_device_pixel(size.height.0, scale_factor));
+            let height = size.height - margin.top - margin.bottom;
+            style.size.height = taffy::style::Dimension::length(height.max(0.0));
         }
         self.taffy.set_style(id.0, style).expect(EXPECT_MESSAGE);
     }
