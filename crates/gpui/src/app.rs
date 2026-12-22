@@ -4263,6 +4263,20 @@ mod test {
     }
 
     #[gpui::test]
+    fn on_drop_guard_can_be_dropped_during_an_update(cx: &mut TestAppContext) {
+        let runs = cx.new(|_| 0);
+        let guard = cx.update(|cx| {
+            cx.to_async()
+                .on_drop(&runs.downgrade(), |runs: &mut i32, _| *runs += 1)
+        });
+
+        runs.update(cx, |_, _| drop(guard));
+        cx.run_until_parked();
+
+        assert_eq!(runs.read_with(cx, |runs, _| *runs), 1);
+    }
+
+    #[gpui::test]
     fn async_app_refresh_flushes_refresh_effect(cx: &mut TestAppContext) {
         let render_count = Rc::new(Cell::new(0));
 
