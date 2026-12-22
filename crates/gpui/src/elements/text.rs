@@ -1173,6 +1173,80 @@ pub struct InteractiveText {
     clickable_ranges: Vec<Range<usize>>,
 }
 
+/// Hit tests the laid out text of an [`InteractiveText`], returning indices into the
+/// text it was given, which truncation may have shortened.
+#[derive(Clone)]
+struct SourceHitTest {
+    layout: TextLayout,
+    source: SharedString,
+    overflow: Option<TextOverflow>,
+}
+
+impl SourceHitTest {
+    fn index_for_position(&self, position: Point<Pixels>) -> Option<usize> {
+        let index = self.layout.index_for_position(position).ok()?;
+        Some(match &self.overflow {
+            Some(overflow) => source_index(&self.source, &self.layout.text(), overflow, index),
+            None => index,
+        })
+    }
+}
+
+/// Maps a byte index in the `displayed` text to one in the `source` it was truncated from.
+fn source_index(source: &str, displayed: &str, overflow: &TextOverflow, index: usize) -> usize {
+    // Hard lines are truncated one by one, unless whole lines were removed.
+    if source.split('\n').count() == displayed.split('\n').count() {
+        let (mut source_start, mut displayed_start) = (0, 0);
+        for (source, displayed) in source.split('\n').zip(displayed.split('\n')) {
+            if index <= displayed_start + displayed.len() {
+                let index = index - displayed_start;
+                return source_start + index_before_truncation(source, displayed, overflow, index);
+            }
+            source_start += source.len() + 1;
+            displayed_start += displayed.len() + 1;
+        }
+    }
+    index_before_truncation(source, displayed, overflow, index)
+}
+
+/// Undoes a single truncation. An index on the affix maps to the start of the cut.
+fn index_before_truncation(
+    source: &str,
+    displayed: &str,
+    overflow: &TextOverflow,
+    index: usize,
+) -> usize {
+    if source == displayed {
+        return index;
+    }
+    match overflow {
+        TextOverflow::Truncate(affix) if displayed.ends_with(affix.as_ref()) => {
+            index.min(displayed.len() - affix.len())
+        }
+        TextOverflow::TruncateStart(affix) if displayed.starts_with(affix.as_ref()) => {
+            if index < affix.len() {
+                0
+            } else {
+                index + source.len() - displayed.len()
+            }
+        }
+        TextOverflow::TruncateMiddle(affix) => {
+            let cut = displayed.match_indices(affix.as_ref()).find(|&(cut, _)| {
+                source.starts_with(&displayed[..cut])
+                    && source.ends_with(&displayed[cut + affix.len()..])
+            });
+            match cut {
+                Some((cut, _)) if index >= cut + affix.len() => {
+                    index + source.len() - displayed.len()
+                }
+                Some((cut, _)) => index.min(cut),
+                None => index,
+            }
+        }
+        _ => index,
+    }
+}
+
 struct InteractiveTextClickEvent {
     mouse_down_index: usize,
     mouse_up_index: usize,
@@ -1313,13 +1387,18 @@ impl Element for InteractiveText {
     ) {
         let current_view = window.current_view();
         let text_layout = self.text.layout().clone();
+        let hit_test = SourceHitTest {
+            layout: text_layout.clone(),
+            source: self.text.text.clone(),
+            overflow: window.text_style().text_overflow,
+        };
         window.with_element_state_mut::<InteractiveTextState, _>(
             global_id.unwrap(),
             |interactive_state, window| {
                 let interactive_state = interactive_state.get_or_insert_default();
                 if let Some(click_listener) = self.click_listener.take() {
                     let mouse_position = window.mouse_position();
-                    if let Ok(ix) = text_layout.index_for_position(mouse_position)
+                    if let Some(ix) = hit_test.index_for_position(mouse_position)
                         && self
                             .clickable_ranges
                             .iter()
@@ -1330,13 +1409,13 @@ impl Element for InteractiveText {
 
                     window.on_mouse_event({
                         let hitbox = hitbox.clone();
-                        let text_layout = text_layout.clone();
+                        let hit_test = hit_test.clone();
                         let mouse_down = interactive_state.mouse_down_index.clone();
                         move |event: &MouseDownEvent, phase, window, _| {
                             if phase == DispatchPhase::Bubble
                                 && event.button == MouseButton::Left
                                 && hitbox.is_hovered(window)
-                                && let Ok(index) = text_layout.index_for_position(event.position)
+                                && let Some(index) = hit_test.index_for_position(event.position)
                             {
                                 mouse_down.set(Some(index));
                                 window.refresh();
@@ -1346,7 +1425,7 @@ impl Element for InteractiveText {
 
                     window.on_mouse_event({
                         let hitbox = hitbox.clone();
-                        let text_layout = text_layout.clone();
+                        let hit_test = hit_test.clone();
                         let mouse_down = interactive_state.mouse_down_index.clone();
                         let clickable_ranges = mem::take(&mut self.clickable_ranges);
                         let mut captured_mouse_down = None;
@@ -1365,8 +1444,8 @@ impl Element for InteractiveText {
                                 DispatchPhase::Bubble => {
                                     if let Some(mouse_down_index) = captured_mouse_down.take()
                                         && hitbox.is_hovered(window)
-                                        && let Ok(mouse_up_index) =
-                                            text_layout.index_for_position(event.position)
+                                        && let Some(mouse_up_index) =
+                                            hit_test.index_for_position(event.position)
                                     {
                                         click_listener(
                                             &clickable_ranges,
@@ -1403,13 +1482,13 @@ impl Element for InteractiveText {
                 window.on_mouse_event({
                     let update_hover = update_hover.clone();
                     let hitbox = hitbox.clone();
-                    let text_layout = text_layout.clone();
+                    let hit_test = hit_test.clone();
                     move |event: &MouseMoveEvent, phase, window, cx| {
                         if phase != DispatchPhase::Bubble {
                             return;
                         }
                         let updated = if hitbox.is_hovered(window) {
-                            text_layout.index_for_position(event.position).ok()
+                            hit_test.index_for_position(event.position)
                         } else {
                             None
                         };
@@ -1438,11 +1517,10 @@ impl Element for InteractiveText {
                     let active_tooltip = interactive_state.active_tooltip.clone();
                     let build_tooltip = Rc::new({
                         let tooltip_is_hoverable = false;
-                        let text_layout = text_layout.clone();
+                        let hit_test = hit_test.clone();
                         move |window: &mut Window, cx: &mut App| {
-                            text_layout
+                            hit_test
                                 .index_for_position(window.mouse_position())
-                                .ok()
                                 .and_then(|position| tooltip_builder(position, window, cx))
                                 .map(|view| (view, tooltip_is_hoverable))
                         }
