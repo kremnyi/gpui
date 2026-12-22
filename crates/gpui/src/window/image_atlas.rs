@@ -298,6 +298,56 @@ impl WindowImageAtlasCache {
     }
 }
 
+/// Shrinks straight-alpha BGRA `pixels` so that neither side is longer than `max_dimension`.
+///
+/// Each output pixel is the average of the source pixels it covers, weighted by their alpha.
+fn shrink_to_fit(
+    size: Size<DevicePixels>,
+    pixels: &[u8],
+    max_dimension: DevicePixels,
+) -> (Size<DevicePixels>, Cow<'_, [u8]>) {
+    let longest = size.width.max(size.height);
+    if longest <= max_dimension || max_dimension.0 <= 0 {
+        return (size, Cow::Borrowed(pixels));
+    }
+    let shrunk = size.map(|side| {
+        let side = i64::from(side.0) * i64::from(max_dimension.0) / i64::from(longest.0);
+        DevicePixels(side.max(1) as i32)
+    });
+    let covered = |index: i32, source: DevicePixels, output: DevicePixels| {
+        let edge =
+            |index: i32| (i64::from(index) * i64::from(source.0) / i64::from(output.0)) as usize;
+        edge(index)..edge(index + 1)
+    };
+
+    let row_len = size.width.0 as usize;
+    let (pixels, _) = pixels.as_chunks::<4>();
+    let mut output = Vec::with_capacity(shrunk.width.0 as usize * shrunk.height.0 as usize * 4);
+    for y in 0..shrunk.height.0 {
+        let rows = covered(y, size.height, shrunk.height);
+        for x in 0..shrunk.width.0 {
+            let columns = covered(x, size.width, shrunk.width);
+            let mut color_sum = [0u64; 3];
+            let mut alpha_sum = 0u64;
+            for row in rows.clone() {
+                let row = &pixels[row * row_len..][..row_len];
+                for [blue, green, red, alpha] in &row[columns.clone()] {
+                    let alpha = u64::from(*alpha);
+                    alpha_sum += alpha;
+                    for (sum, channel) in color_sum.iter_mut().zip([blue, green, red]) {
+                        *sum += u64::from(*channel) * alpha;
+                    }
+                }
+            }
+            let count = (rows.len() * columns.len()) as u64;
+            let weight = alpha_sum.max(1);
+            output.extend(color_sum.map(|sum| ((sum + weight / 2) / weight) as u8));
+            output.push(((alpha_sum + count / 2) / count) as u8);
+        }
+    }
+    (shrunk, Cow::Owned(output))
+}
+
 impl Window {
     pub(super) fn image_tile_for_paint(
         &mut self,
@@ -313,13 +363,15 @@ impl Window {
                     image_id: image.id,
                     frame_index,
                 };
+                let max_dimension = self.sprite_atlas.max_texture_dimension();
                 let tile = self
                     .sprite_atlas
                     .get_or_insert_with(params.into(), &mut || {
                         let bytes = image
                             .as_bytes(frame_index)
                             .expect("It's the caller's job to pass a valid frame index");
-                        Ok(Some((image.size(frame_index), Cow::Borrowed(bytes))))
+                        let size = image.size(frame_index);
+                        Ok(Some(shrink_to_fit(size, bytes, max_dimension)))
                     })?;
                 let Some(tile) = tile else {
                     return Ok(None);
