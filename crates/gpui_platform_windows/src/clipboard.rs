@@ -443,14 +443,13 @@ fn convert_dib_to_bmp(dib: &[u8]) -> Option<Vec<u8>> {
     let bit_count = u16::from_le_bytes(dib[14..16].try_into().ok()?);
     let compression = u32::from_le_bytes(dib[16..20].try_into().ok()?);
 
-    let color_table_size = if bit_count <= 8 {
-        let colors_used = u32::from_le_bytes(dib[32..36].try_into().ok()?);
-        (if colors_used == 0 {
-            1u32 << bit_count
-        } else {
-            colors_used
-        }) * 4
-    } else if compression == 3 {
+    let colors_used = u32::from_le_bytes(dib[32..36].try_into().ok()?);
+    let colors = if bit_count <= 8 && colors_used == 0 {
+        1u32 << bit_count
+    } else {
+        colors_used
+    };
+    let mask_size = if compression == 3 {
         // BI_BITFIELDS. A 40-byte header is followed by the three masks. Larger headers hold
         // them at the same offset, and only some producers repeat them after the header.
         let masks = dib.get(40..52)?;
@@ -463,8 +462,13 @@ fn convert_dib_to_bmp(dib: &[u8]) -> Option<Vec<u8>> {
         0
     };
 
-    let pixel_offset = 14 + header_size + color_table_size;
-    let file_size = 14 + dib.len() as u32;
+    let pixel_offset = header_size
+        .checked_add(14 + mask_size)?
+        .checked_add(colors.checked_mul(4)?)?;
+    let file_size = u32::try_from(dib.len()).ok()?.checked_add(14)?;
+    if pixel_offset > file_size {
+        return None;
+    }
 
     let mut bmp = Vec::with_capacity(file_size as usize);
     bmp.extend_from_slice(b"BM");
