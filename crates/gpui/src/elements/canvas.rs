@@ -83,7 +83,9 @@ impl<T: 'static> Element for Canvas<T> {
         }
 
         Some(window.with_element_opacity(style.opacity, |window| {
-            self.callbacks.prepaint(bounds, window, cx)
+            window.with_text_style(style.text_style().cloned(), |window| {
+                self.callbacks.prepaint(bounds, window, cx)
+            })
         }))
     }
 
@@ -103,7 +105,9 @@ impl<T: 'static> Element for Canvas<T> {
         match style.visibility {
             Visibility::Visible => window.with_element_opacity(style.opacity, |window| {
                 style.paint(bounds, window, cx, |window, cx| {
-                    self.callbacks.paint(bounds, prepaint, window, cx)
+                    window.with_text_style(style.text_style().cloned(), |window| {
+                        self.callbacks.paint(bounds, prepaint, window, cx)
+                    })
                 });
             }),
             Visibility::Hidden => {}
@@ -178,6 +182,29 @@ mod tests {
                 "Скрытый Canvas должен пропускать обе фазы и не добавлять quad в сцену",
             );
         });
+    }
+
+    #[gpui::test]
+    fn canvas_applies_its_text_style_to_both_callbacks(cx: &mut TestAppContext) {
+        let window = cx.add_empty_window();
+        let prepaint_color = Rc::new(Cell::new(None));
+        let paint_color = Rc::new(Cell::new(None));
+
+        window.draw(point(px(0.), px(0.)), size(px(100.), px(100.)), |_, _| {
+            let prepaint_color = prepaint_color.clone();
+            let paint_color = paint_color.clone();
+            canvas(
+                move |_, window, _| prepaint_color.set(Some(window.text_style().color)),
+                move |_, _, window, _| paint_color.set(Some(window.text_style().color)),
+            )
+            .size(px(10.))
+            .text_color(crate::red())
+        });
+
+        assert_eq!(
+            (prepaint_color.get(), paint_color.get()),
+            (Some(crate::red()), Some(crate::red()))
+        );
     }
 
     #[gpui::test]
