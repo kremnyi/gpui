@@ -239,10 +239,7 @@ impl NotificationCenter {
             return identifier.clone();
         }
 
-        let identifier = SharedString::from(format!(
-            "gpui-system-notification-{}",
-            self.categories.len()
-        ));
+        let identifier = category_identifier(actions);
         let platform_actions: Vec<Retained<UNNotificationAction>> = actions
             .iter()
             .map(|action| {
@@ -280,6 +277,12 @@ impl NotificationCenter {
         self.center
             .removeDeliveredNotificationsWithIdentifiers(&identifiers);
     }
+}
+
+/// Delivered notifications outlive the app and keep their category identifier, so it
+/// must name the same actions in every launch.
+fn category_identifier(actions: &[SystemNotificationAction]) -> SharedString {
+    format!("gpui-system-notification-{actions:?}").into()
 }
 
 struct DelegateIvars {
@@ -355,6 +358,20 @@ impl NotificationResponseDelegate {
 mod tests {
     use super::*;
     use futures::FutureExt as _;
+
+    #[test]
+    fn category_identifiers_follow_their_actions_and_not_the_posting_order() {
+        let actions = |id: &'static str, label: &'static str| {
+            [SystemNotificationAction {
+                id: id.into(),
+                label: label.into(),
+            }]
+        };
+        let approve = category_identifier(&actions("approve", "Approve"));
+        assert_eq!(approve, category_identifier(&actions("approve", "Approve")));
+        assert_ne!(approve, category_identifier(&actions("open", "Approve")));
+        assert_ne!(approve, category_identifier(&actions("approve", "Open")));
+    }
 
     #[gpui::test]
     async fn test_notification_commands_do_not_wait_for_the_service(cx: &mut gpui::TestAppContext) {
