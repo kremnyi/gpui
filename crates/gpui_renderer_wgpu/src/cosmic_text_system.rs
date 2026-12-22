@@ -1186,6 +1186,9 @@ impl CosmicTextSystemState {
         let mut max_descent = 0.0f32;
         let mut prev_font_id = None;
         for run in font_runs {
+            if run.len == 0 && !text.is_empty() {
+                continue;
+            }
             let run_end = offs + run.len;
 
             if prev_font_id != Some(run.font_id) {
