@@ -279,7 +279,8 @@ pub(crate) struct IosWindowState {
     keyboard_dismiss_touch: Cell<Option<KeyboardDismissTouch>>,
     /// Where the back gesture an element claimed started, while it runs.
     back_gesture_start: Cell<Option<Point<Pixels>>>,
-    keyboard_height: Cell<f32>,
+    /// Where the keyboard is, in screen coordinates.
+    keyboard_frame: Cell<CGRect>,
     /// Current mouse position (from touch)
     mouse_position: Cell<Point<Pixels>>,
     /// Current modifiers
@@ -438,7 +439,7 @@ impl IosWindow {
             insets_changed_callback: CallbackSlot::default(),
             keyboard_dismiss_touch: Cell::new(None),
             back_gesture_start: Cell::new(None),
-            keyboard_height: Cell::new(0.),
+            keyboard_frame: Cell::new(CGRect::ZERO),
             mouse_position: Cell::new(Point::default()),
             modifiers: Cell::new(Modifiers::default()),
             renderer: Mutex::new(renderer),
@@ -489,14 +490,14 @@ impl IosWindowState {
                     };
                     let frame = frame_value.CGRectValue();
                     if let Some(window) = window.upgrade() {
-                        window.set_keyboard_height(frame.size.height as f32);
+                        window.set_keyboard_frame(frame);
                     }
                 });
 
             let window = Rc::downgrade(self);
             let hide_block = block2::RcBlock::new(move |_notification: NonNull<NSNotification>| {
                 if let Some(window) = window.upgrade() {
-                    window.set_keyboard_height(0.);
+                    window.set_keyboard_frame(CGRect::ZERO);
                 }
             });
 
@@ -593,7 +594,7 @@ impl IosWindowState {
     }
 
     fn handle_keyboard_dismiss_touch(&self, event: &TouchEvent) {
-        if self.keyboard_height.get() <= 0. {
+        if self.keyboard_height() <= 0. {
             self.keyboard_dismiss_touch.set(None);
             return;
         }
@@ -667,7 +668,7 @@ impl IosWindowState {
                 left: px(left),
             },
             ime: Edges {
-                bottom: px(self.keyboard_height.get()),
+                bottom: px(self.keyboard_height()),
                 ..Default::default()
             },
             corner_radii: self.display_corner_radii(),
@@ -696,12 +697,23 @@ impl IosWindowState {
         self.appearance_changed_callback.with(|callback| callback());
     }
 
-    fn set_keyboard_height(&self, height: f32) {
-        let height = height.max(0.);
-        if (self.keyboard_height.get() - height).abs() <= 0.5 {
+    /// How much of the bottom of the view the keyboard covers.
+    fn keyboard_height(&self) -> f32 {
+        // Without a source window, UIKit converts from screen coordinates.
+        let frame = self
+            .window
+            .convertRect_fromWindow(self.keyboard_frame.get(), None);
+        let frame = self.view.convertRect_fromView(frame, None);
+        covered_height(self.view.bounds(), frame) as f32
+    }
+
+    fn set_keyboard_frame(&self, frame: CGRect) {
+        let previous_height = self.keyboard_height();
+        self.keyboard_frame.set(frame);
+        let height = self.keyboard_height();
+        if (previous_height - height).abs() <= 0.5 {
             return;
         }
-        self.keyboard_height.set(height);
         if height <= 0. {
             self.keyboard_dismiss_touch.set(None);
         }
@@ -788,6 +800,19 @@ impl IosWindowState {
         self.resize_callback
             .with(|callback| callback(new_size, new_scale));
     }
+}
+
+/// The height of `view` below the top of a `keyboard` attached to its bottom edge.
+///
+/// The keyboard can extend past the view, as it does with a hardware keyboard
+/// connected. A floating or split iPad keyboard isn't attached to the edge.
+fn covered_height(view: CGRect, keyboard: CGRect) -> f64 {
+    let (view_max, keyboard_max) = (view.max(), keyboard.max());
+    let beside = keyboard_max.x <= view.origin.x || keyboard.origin.x >= view_max.x;
+    if beside || keyboard_max.y < view_max.y - 0.5 {
+        return 0.;
+    }
+    (view_max.y - keyboard.origin.y).clamp(0., view.size.height)
 }
 
 /// Whether UIKit can resolve corner configurations, which arrived in iOS 26.
