@@ -964,6 +964,16 @@ mod tests {
     }
 
     #[gpui::test]
+    fn test_max_fps_does_not_delay_the_end(cx: &mut TestAppContext) {
+        let (deltas, _window) =
+            open_test_window_with_animations(cx, vec![one_second().with_max_fps(0.8)]);
+
+        cx.executor().advance_clock(Duration::from_secs(1));
+        cx.run_until_parked();
+        assert_eq!(deltas.borrow().last(), Some(&1.0));
+    }
+
+    #[gpui::test]
     fn test_capped_animation_hands_off_without_its_cap(cx: &mut TestAppContext) {
         // One render every two seconds, then two a second.
         let chain = [0.5, 2.0].map(|max_fps| one_second().with_max_fps(max_fps));
