@@ -6,6 +6,7 @@ use std::{
 
 use calloop::{LoopHandle, PostAction};
 use filedescriptor::Pipe;
+use uuid::Uuid;
 use wayland_client::{Connection, protocol::wl_data_offer::WlDataOffer};
 use wayland_protocols::wp::primary_selection::zv1::client::zwp_primary_selection_offer_v1::ZwpPrimarySelectionOfferV1;
 
@@ -159,7 +160,8 @@ impl Clipboard {
         Self {
             connection,
             loop_handle,
-            self_mime: format!("pid/{}", std::process::id()),
+            // Not the process ID, which two sandboxed apps can share.
+            self_mime: format!("application/x-gpui-clipboard-{}", Uuid::new_v4()),
 
             contents: None,
             primary_contents: None,
