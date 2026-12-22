@@ -2248,6 +2248,30 @@ mod tests {
     }
 
     #[test]
+    fn split_right_to_left_line_keeps_its_carets() {
+        let line = make_shaped_line(
+            "אבגד",
+            &[(6, 0.0), (4, 10.0), (2, 20.0), (0, 30.0)],
+            40.0,
+            &[],
+        );
+        let (left, right) = line.split_at(4);
+        let line_height = px(16.0);
+        for piece in [left, right] {
+            for (index, x) in [(0, 20.0), (2, 10.0), (4, 0.0)] {
+                assert_eq!(
+                    piece
+                        .caret_bounds_for_index(index, line_height)
+                        .map(|bounds| bounds.origin.x),
+                    Some(px(x)),
+                    "{:?} at {index}",
+                    piece.text
+                );
+            }
+        }
+    }
+
+    #[test]
     fn test_cursor_preserves_existing_visual_order_splitting() {
         let line = make_shaped_line("abc", &[(0, 0.0), (2, 10.0), (1, 20.0)], 30.0, &[]);
         let mut cursor = line.cursor();

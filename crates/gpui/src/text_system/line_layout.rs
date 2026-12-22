@@ -620,6 +620,10 @@ impl LineLayout {
                 *width += end - start;
                 start = end;
             }
+            drop((prefix, suffix));
+            for run in left.runs.iter_mut().chain(&mut right.runs) {
+                run.glyphs.refresh_position_order();
+            }
         }
         (left, right)
     }
