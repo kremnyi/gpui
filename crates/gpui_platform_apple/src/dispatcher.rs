@@ -61,7 +61,9 @@ impl PlatformDispatcher for AppleDispatcher {
         let queue = DispatchQueue::global_queue(GlobalQueueIdentifier::Priority(
             DispatchQueueGlobalPriority::High,
         ));
-        let when = DispatchTime::NOW.time(duration.as_nanos() as i64);
+        // A longer delay saturates to "forever" instead of wrapping into the past.
+        let nanos = i64::try_from(duration.as_nanos()).unwrap_or(i64::MAX);
+        let when = DispatchTime::NOW.time(nanos);
         unsafe {
             DispatchQueue::exec_after_f(when, &queue, context, trampoline);
         }
