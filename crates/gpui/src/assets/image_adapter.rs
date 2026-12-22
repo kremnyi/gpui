@@ -226,7 +226,11 @@ fn decode_animated_frames<'a>(
         match frame {
             Ok(frame) => {
                 consecutive_errors = 0;
-                let delay = frame.delay().into();
+                let mut delay = Duration::from(frame.delay());
+                // Encoders write 0 or 10 ms for "unspecified"; browsers show those for 100 ms.
+                if delay <= Duration::from_millis(10) {
+                    delay = Duration::from_millis(100);
+                }
                 frames.push(ImageFrame::from_rgba(frame.into_buffer(), delay)?);
             }
             // Fail the whole image instead of showing an animation with frames missing.
