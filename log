@@ -1,0 +1,224 @@
+    Updating crates.io index
+   Compiling rustix v1.1.6
+   Compiling linux-raw-sys v0.12.1
+   Compiling futures-lite v2.7.0
+   Compiling event-listener-strategy v0.5.4
+   Compiling futures-channel v0.3.34
+   Compiling futures-util v0.3.34
+   Compiling async-channel v2.5.0
+   Compiling naga v31.0.1
+   Compiling blocking v1.7.0
+   Compiling byteorder v1.5.1
+   Compiling hash32 v0.3.1
+   Compiling anstream v1.0.1
+   Compiling heapless v0.9.4
+   Compiling async-lock v3.5.0
+   Compiling gpui_derive_refineable v0.3.0 (/home/runner/work/gpui/gpui/crates/refineable/derive_refineable)
+   Compiling futures-executor v0.3.34
+   Compiling futures v0.3.34
+   Compiling gpui v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui)
+   Compiling strsim v0.11.1
+   Compiling gpui_scheduler v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_scheduler)
+   Compiling clap_builder v4.6.10
+   Compiling gpui_refineable v0.3.0 (/home/runner/work/gpui/gpui/crates/refineable)
+   Compiling gpui_http_client v0.3.0 (/home/runner/work/gpui/gpui/crates/http_client)
+   Compiling gpui_sum_tree v0.3.0 (/home/runner/work/gpui/gpui/crates/sum_tree)
+   Compiling gpui_shared_string v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_shared_string)
+   Compiling gpui_util v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_util)
+   Compiling polling v3.12.0
+   Compiling zruntime v0.2.4
+   Compiling async-io v2.6.0
+   Compiling clap_derive v4.6.9
+   Compiling zbus v6.6.0
+   Compiling gpui-macros v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_macros)
+   Compiling ciborium-ll v0.2.2
+   Compiling clap v4.6.10
+   Compiling async-signal v0.2.15
+   Compiling num-bigint-dig v0.9.1
+   Compiling wgpu-naga-bridge v31.0.1
+   Compiling wgpu-hal v31.0.1
+   Compiling async-fs v2.3.0
+   Compiling perf-event-data v0.1.8
+   Compiling wgpu-core-deps-linux-android-bsd v31.0.1
+   Compiling wgpu-core v31.0.1
+   Compiling async-process v2.6.0
+   Compiling plotters v0.3.7
+   Compiling ashpd v0.14.3
+   Compiling oo7 v0.7.3
+   Compiling notify-rust v4.19.0
+   Compiling ciborium v0.2.2
+   Compiling calloop v0.14.5
+   Compiling criterion v0.8.2
+   Compiling perf-event2 v0.7.4
+   Compiling wgpu v31.0.1
+   Compiling escape8259 v0.5.4
+   Compiling libtest-mimic v0.8.2
+   Compiling gpui_bench_metrics v0.3.0 (/home/runner/work/gpui/gpui/crates/bench_metrics)
+   Compiling gpui_renderer_wgpu v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_renderer_wgpu)
+   Compiling gpui_platform_linux v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_platform_linux)
+   Compiling gpui_platform v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_platform)
+    Finished `test` profile [unoptimized] target(s) in 22.49s
+────────────
+ Nextest run ID 62f66232-de9a-4f52-98a4-0c565f3fbf9a with nextest profile: default
+    Starting 1 test across 5 binaries (95 tests skipped)
+        PASS [   0.459s] (1/1) gpui_platform::renderer blurred_inset_shadow_without_a_hole_covers_its_element
+────────────
+     Summary [   0.460s] 1 test run: 1 passed, 95 skipped
+RED exit 0
+RESULT the new tests did not fail as tests without the fix
+   Compiling gpui_renderer_wgpu v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_renderer_wgpu)
+   Compiling gpui_platform v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_platform)
+    Finished `test` profile [unoptimized] target(s) in 2.84s
+────────────
+ Nextest run ID de649f73-a1bb-489f-8709-0a8021f3c235 with nextest profile: default
+    Starting 1 test across 5 binaries (95 tests skipped)
+        PASS [   0.429s] (1/1) gpui_platform::renderer blurred_inset_shadow_without_a_hole_covers_its_element
+────────────
+     Summary [   0.429s] 1 test run: 1 passed, 95 skipped
+    Finished `test` profile [unoptimized] target(s) in 0.15s
+────────────
+ Nextest run ID 242f0fd9-6f33-4a0c-bfef-1e31f1fa1b10 with nextest profile: default
+    Starting 73 tests across 5 binaries (23 tests skipped)
+        PASS [   0.378s] ( 1/73) gpui_platform::renderer continuous_borders_match_core_animation
+        PASS [   0.386s] ( 2/73) gpui_platform::renderer blurred_inset_shadow_without_a_hole_covers_its_element
+        PASS [   0.436s] ( 3/73) gpui_platform::renderer alpha_mode_leaves_the_corner_curve_alone
+        PASS [   0.438s] ( 4/73) gpui_platform::renderer alpha_mode_is_per_sprite_and_precedes_opacity
+        PASS [   0.373s] ( 5/73) gpui_platform::renderer each_continuous_corner_has_its_own_radius
+        PASS [   0.372s] ( 6/73) gpui_platform::renderer gradient_angle_is_independent_of_aspect_ratio
+        PASS [   0.625s] ( 7/73) gpui_platform::renderer continuous_corners_match_core_animation
+        PASS [   0.646s] ( 8/73) gpui_platform::renderer continuous_corners_shape_images_and_shadows
+        PASS [   0.369s] ( 9/73) gpui_platform::renderer gradient_interpolates_between_stop_positions
+        PASS [   0.371s] (10/73) gpui_platform::renderer gradient_preserves_hard_stop_order
+        PASS [   0.388s] (11/73) gpui_platform::renderer gradients_interpolate_in_their_color_space
+        PASS [   0.374s] (12/73) gpui_platform::renderer images_draw_their_pixels_in_place
+        PASS [   0.360s] (13/73) gpui_platform::renderer images_sample_only_inside_their_tile
+        PASS [   0.369s] (14/73) gpui_platform::renderer images_have_each_requested_size
+        PASS [   0.370s] (15/73) gpui_platform::renderer invalid_sizes_are_rejected
+        PASS [   0.467s] (16/73) gpui_platform::renderer monochrome_sprites_sample_only_inside_their_tile
+        PASS [   0.366s] (17/73) gpui_platform::renderer removing_a_missing_tile_does_nothing
+        PASS [   0.382s] (18/73) gpui_platform::renderer quads_draw_with_distinct_colors
+        FAIL [   0.382s] (19/73) gpui_platform::renderer removing_a_tile_frees_its_space_for_reuse
+  stdout ───
+
+    running 1 test
+    test removing_a_tile_frees_its_space_for_reuse ... FAILED
+
+    failures:
+
+    failures:
+        removing_a_tile_frees_its_space_for_reuse
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 23 filtered out; finished in 0.37s
+
+  stderr ───
+
+    thread 'removing_a_tile_frees_its_space_for_reuse' (4667) panicked at crates/gpui_platform/tests/renderer.rs:665:5:
+    assertion `left == right` failed
+      left: AtlasTextureId { index: 1, kind: Polychrome }
+     right: AtlasTextureId { index: 0, kind: Polychrome }
+    stack backtrace:
+       0: __rustc::rust_begin_unwind
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std/src/panicking.rs:676:5
+       1: core::panicking::panic_fmt
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/panicking.rs:80:14
+       2: core::panicking::assert_failed_inner
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/panicking.rs:452:17
+       3: core::panicking::assert_failed::<gpui::atlas::AtlasTextureId, gpui::atlas::AtlasTextureId>
+       4: renderer::removing_a_tile_frees_its_space_for_reuse
+       5: renderer::removing_a_tile_frees_its_space_for_reuse::{closure#0}
+       6: <renderer::removing_a_tile_frees_its_space_for_reuse::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+       7: <fn() -> core::result::Result<(), alloc::string::String> as core::ops::function::FnOnce<()>>::call_once
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/ops/function.rs:250:5
+    note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+        PASS [   0.382s] (20/73) gpui_platform::renderer scaled_premultiplied_sprites_keep_their_edge_color
+        PASS [   0.365s] (21/73) gpui_platform::renderer tiles_too_wide_for_a_shared_texture_get_their_own
+        PASS [   0.390s] (22/73) gpui_platform::renderer svg_dimensions_follow_the_atlas_tile
+        PASS [   0.158s] (23/73) gpui_platform::text_system adding_fonts_invalidates_cached_line_layouts
+        PASS [   0.146s] (24/73) gpui_platform::text_system adding_fonts_resolves_families_that_failed_to_resolve_before
+        PASS [   0.018s] (25/73) gpui_platform::text_system adding_the_same_fonts_twice_keeps_one_family_and_its_fallbacks
+        PASS [   0.018s] (26/73) gpui_platform::text_system all_font_names_lists_added_families
+        PASS [   0.021s] (27/73) gpui_platform::text_system byte_order_marks_shape_no_glyphs
+        PASS [   0.024s] (28/73) gpui_platform::text_system color_glyphs_are_shaped_as_emoji
+        PASS [   0.018s] (29/73) gpui_platform::text_system colr_v1_glyphs_are_drawn
+        PASS [   0.017s] (30/73) gpui_platform::text_system combining_marks_are_positioned_over_their_base
+        PASS [   0.019s] (31/73) gpui_platform::text_system fallback_fonts_are_found_by_their_typographic_family_name
+        PASS [   0.020s] (32/73) gpui_platform::text_system fallback_fonts_follow_a_weight_the_font_lacks
+        PASS [   0.018s] (33/73) gpui_platform::text_system fallback_fonts_shape_characters_only_a_heavier_face_covers
+        PASS [   0.018s] (34/73) gpui_platform::text_system fallback_fonts_shape_characters_only_some_of_their_faces_cover
+        PASS [   0.373s] (35/73) gpui_platform::renderer underlines_apply_their_color_alpha_once
+        PASS [   0.017s] (36/73) gpui_platform::text_system fallback_fonts_shape_characters_the_font_lacks
+        PASS [   0.016s] (37/73) gpui_platform::text_system fallback_fonts_with_a_format_13_cmap_shape_characters_the_font_lacks
+        PASS [   0.016s] (38/73) gpui_platform::text_system fallback_fonts_without_an_m_shape_characters_the_font_lacks
+        PASS [   0.014s] (39/73) gpui_platform::text_system features_and_fallbacks_select_their_own_font_id
+        PASS [   0.019s] (40/73) gpui_platform::text_system glyph_indices_stay_within_text_across_font_runs
+        PASS [   0.079s] (41/73) gpui_platform::text_system fallback_glyphs_do_not_change_line_ascent_or_descent
+        PASS [   0.017s] (42/73) gpui_platform::text_system kerning_moves_right_to_left_letters_towards_each_other
+        PASS [   0.084s] (43/73) gpui_platform::text_system graphemes_no_font_covers_are_reported
+        PASS [   0.018s] (44/73) gpui_platform::text_system layout_line_orders_words_by_the_paragraph_direction
+        PASS [   0.072s] (45/73) gpui_platform::text_system layout_line_keeps_indices_and_positions_ordered_across_paragraphs
+        PASS [   0.070s] (46/73) gpui_platform::text_system layout_line_with_font_run_straddling_a_separator
+        PASS [   0.098s] (47/73) gpui_platform::text_system layout_line_with_mixed_direction_paragraphs
+        PASS [   0.066s] (48/73) gpui_platform::text_system layout_line_with_separators_at_line_edges
+        PASS [   0.016s] (49/73) gpui_platform::text_system missing_weights_and_styles_select_the_face_the_family_has
+        PASS [   0.020s] (50/73) gpui_platform::text_system newly_added_fallback_takes_priority_over_a_cached_one
+        PASS [   0.031s] (51/73) gpui_platform::text_system opentype_features_apply_by_default_or_on_request
+        PASS [   0.018s] (52/73) gpui_platform::text_system plain_glyphs_rasterized_as_emoji_are_drawn_black
+        PASS [   0.016s] (53/73) gpui_platform::text_system proportional_wrapping_and_end_truncation_agree
+        PASS [   0.020s] (54/73) gpui_platform::text_system raster_bounds_place_ink_at_the_scaled_outline
+        PASS [   0.019s] (55/73) gpui_platform::text_system rtl_word_keeps_cluster_order_across_font_changes
+        PASS [   0.600s] (56/73) gpui_platform::text_system cached_mixed_script_layouts_match_uncached_ones
+        PASS [   0.077s] (57/73) gpui_platform::text_system shape_text_with_mixed_direction_paragraphs
+        PASS [   0.032s] (58/73) gpui_platform::text_system shaped_runs_report_direction_for_arabic_digits_hebrew_and_emoji
+        PASS [   0.034s] (59/73) gpui_platform::text_system subpixel_variants_move_ink_by_fractions_of_a_device_pixel
+        PASS [   0.020s] (60/73) gpui_platform::text_system svg_uses_fonts_registered_on_the_shared_text_system
+        PASS [   0.140s] (61/73) gpui_platform::text_system separators_take_no_space_in_shaped_lines
+        PASS [   0.018s] (62/73) gpui_platform::text_system typographic_bounds_follow_the_outline_not_the_advance
+        PASS [   0.019s] (63/73) gpui_platform::text_system variable_fallback_fonts_draw_a_weight_the_font_lacks
+        PASS [   0.017s] (64/73) gpui_platform::text_system variable_font_draws_bold_with_its_bold_instance
+        PASS [   0.083s] (65/73) gpui_platform::text_system tabs_advance_to_the_next_four_space_stop
+        PASS [   0.016s] (66/73) gpui_platform::text_system variable_font_draws_weights_between_its_named_instances
+        PASS [   0.015s] (67/73) gpui_platform::text_system variable_font_without_named_instances_draws_the_requested_weight
+        PASS [   0.027s] (68/73) gpui_platform::text_system variable_font_lays_out_text_at_the_requested_weight
+        PASS [   0.018s] (69/73) gpui_platform::text_system wrapped_arabic_stays_inside_its_rows
+        PASS [   0.022s] (70/73) gpui_platform::text_system wrapped_hebrew_keeps_the_logical_start_on_the_first_row
+        PASS [   0.018s] (71/73) gpui_platform::text_system wrapped_line_visual_movement_crosses_soft_wraps
+        PASS [   0.122s] (72/73) gpui_platform::text_system unicode_shaping_preserves_byte_offsets_and_graphemes
+        PASS [   1.451s] (73/73) gpui_platform::renderer tiny_tile_churn_does_not_overlap_a_live_tile
+────────────
+     Summary [   3.596s] 73 tests run: 72 passed, 1 failed, 23 skipped
+        FAIL [   0.382s] (19/73) gpui_platform::renderer removing_a_tile_frees_its_space_for_reuse
+error: test run failed
+info: component rustfmt is up to date
+info: component clippy is up to date
+crates/gpui_platform/tests/renderer.rs
+    Checking clap v4.6.10
+    Checking num-bigint-dig v0.9.1
+    Checking polling v3.12.0
+    Checking zruntime v0.2.4
+    Checking async-io v2.6.0
+    Checking async-signal v0.2.15
+    Checking async-fs v2.3.0
+    Checking perf-event-data v0.1.8
+    Checking zbus v6.6.0
+    Checking async-process v2.6.0
+    Checking calloop v0.14.5
+    Checking wgpu-naga-bridge v31.0.1
+    Checking wgpu-hal v31.0.1
+    Checking plotters v0.3.7
+    Checking ciborium v0.2.2
+    Checking criterion v0.8.2
+    Checking perf-event2 v0.7.4
+    Checking wgpu-core-deps-linux-android-bsd v31.0.1
+    Checking wgpu-core v31.0.1
+    Checking escape8259 v0.5.4
+    Checking libtest-mimic v0.8.2
+    Checking gpui_bench_metrics v0.3.0 (/home/runner/work/gpui/gpui/crates/bench_metrics)
+    Checking ashpd v0.14.3
+    Checking notify-rust v4.19.0
+    Checking oo7 v0.7.3
+    Checking wgpu v31.0.1
+    Checking gpui_platform_linux v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_platform_linux)
+    Checking gpui_renderer_wgpu v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_renderer_wgpu)
+    Checking gpui_platform v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_platform)
+    Finished `dev` profile [unoptimized] target(s) in 12.88s
