@@ -55,7 +55,18 @@ pub(crate) fn keystroke_modifiers(key: &str, mut modifiers: Modifiers) -> Modifi
 pub(crate) fn is_modifier_only_key(key: &str) -> bool {
     matches!(
         key,
-        "control" | "alt" | "altgraph" | "shift" | "platform" | "capslock" | "compose" | "process"
+        "control"
+            | "alt"
+            | "altgraph"
+            | "fn"
+            | "fnlock"
+            | "numlock"
+            | "scrolllock"
+            | "shift"
+            | "platform"
+            | "capslock"
+            | "compose"
+            | "process"
     )
 }
 
