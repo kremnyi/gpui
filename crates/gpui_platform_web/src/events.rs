@@ -674,6 +674,12 @@ impl WebWindowInner {
                 }));
             }
 
+            // The composition or `input` events deliver what this key does.
+            if crate::event_translation::input_method_handles_key(event.key_code()) {
+                this.schedule_ime_mirror_sync();
+                return;
+            }
+
             let key = dom_key_to_gpui_key(&event);
 
             if is_modifier_only_key(&key) {

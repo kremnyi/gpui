@@ -31,6 +31,14 @@ impl TouchIds {
 /// `keyCode` of a key press that an input method is handling.
 const INPUT_METHOD_KEY_CODE: u32 = 229;
 
+/// Whether an input method has taken a key press, so that GPUI must not act on it too.
+///
+/// `isComposing` cannot tell: it is still false for the key that starts a composition, and
+/// Safari clears it before the key that commits one.
+pub(crate) fn input_method_handles_key(key_code: u32) -> bool {
+    key_code == INPUT_METHOD_KEY_CODE
+}
+
 /// The text that a key with this DOM `key` value types. Named keys such as `Enter` are
 /// longer than one character. A non-ASCII character that an input method is composing
 /// with is left to the composition events.
@@ -204,6 +212,15 @@ mod tests {
         assert_eq!(key_char_from_dom_key(key, 68).as_deref(), Some(key));
         assert_eq!(key_char_from_dom_key(key, 229), None);
         assert_eq!(key_char_from_dom_key("Dead", 0), None);
+    }
+
+    #[test]
+    fn keys_of_an_input_method_are_left_to_it() {
+        // macOS browsers name the key, such as `n` or `Enter`, but report this code.
+        assert!(input_method_handles_key(229));
+        for key_code in [8, 13, 27, 78] {
+            assert!(!input_method_handles_key(key_code), "{key_code}");
+        }
     }
 
     #[test]
