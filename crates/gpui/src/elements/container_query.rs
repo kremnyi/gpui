@@ -55,7 +55,7 @@ pub struct ContainerQuery {
 }
 
 impl Element for ContainerQuery {
-    type RequestLayoutState = ();
+    type RequestLayoutState = Style;
     type PrepaintState = Option<AnyElement>;
 
     fn id(&self) -> Option<ElementId> {
@@ -75,8 +75,8 @@ impl Element for ContainerQuery {
     ) -> (LayoutId, Self::RequestLayoutState) {
         let mut style = Style::default();
         style.refine(&self.style);
-        let layout_id = window.request_layout(style, [], cx);
-        (layout_id, ())
+        let layout_id = window.request_layout(style.clone(), [], cx);
+        (layout_id, style)
     }
 
     fn prepaint(
@@ -84,35 +84,50 @@ impl Element for ContainerQuery {
         _id: Option<&GlobalElementId>,
         _inspector_id: Option<&InspectorElementId>,
         bounds: Bounds<Pixels>,
-        _request_layout: &mut Self::RequestLayoutState,
+        style: &mut Self::RequestLayoutState,
         window: &mut Window,
         cx: &mut App,
     ) -> Option<AnyElement> {
-        if self.style.display == Some(Display::None) {
+        if style.display == Display::None {
             return None;
         }
         let render = self.render.take()?;
-        let mut child = render(bounds.size, window, cx);
-        child.layout_as_root(bounds.size.map(AvailableSpace::Definite), window, cx);
-        child.prepaint_at(bounds.origin, window, cx);
-        Some(child)
+        let mask = style.overflow_mask(bounds, window.rem_size());
+        window.with_element_opacity(style.opacity, |window| {
+            window.with_text_style(style.text_style().cloned(), |window| {
+                window.with_content_mask(mask, |window| {
+                    let mut child = render(bounds.size, window, cx);
+                    child.layout_as_root(bounds.size.map(AvailableSpace::Definite), window, cx);
+                    child.prepaint_at(bounds.origin, window, cx);
+                    Some(child)
+                })
+            })
+        })
     }
 
     fn paint(
         &mut self,
         _id: Option<&GlobalElementId>,
         _inspector_id: Option<&InspectorElementId>,
-        _bounds: Bounds<Pixels>,
-        _request_layout: &mut Self::RequestLayoutState,
+        bounds: Bounds<Pixels>,
+        style: &mut Self::RequestLayoutState,
         prepaint: &mut Self::PrepaintState,
         window: &mut Window,
         cx: &mut App,
     ) {
-        if self.style.visibility == Some(Visibility::Hidden) {
+        let Some(child) = prepaint else {
             return;
-        }
-        if let Some(child) = prepaint {
-            child.paint(window, cx);
+        };
+        match style.visibility {
+            Visibility::Visible => window.with_element_opacity(style.opacity, |window| {
+                style.paint(bounds, window, cx, |window, cx| {
+                    let mask = style.overflow_mask(bounds, window.rem_size());
+                    window.with_text_style(style.text_style().cloned(), |window| {
+                        window.with_content_mask(mask, |window| child.paint(window, cx))
+                    })
+                });
+            }),
+            Visibility::Hidden => {}
         }
     }
 }
