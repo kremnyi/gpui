@@ -1014,7 +1014,8 @@ PreparedBlurredRoundedRect prepare_blurred_rounded_rect(float2 size, Corners cor
     PreparedBlurredRoundedRect output;
     output.shape = float4(0.5 * adjusted_size, s_inv, min_edge);
     output.r1 = r1;
-    output.exponent = 2. * r1 / r0;
+    // An empty rectangle has no radii to divide.
+    output.exponent = r_max > 0. ? 2. * r1 / r0 : 2.;
     output.scale = 0.5 * float4(erf7(peak.x), erf7(peak.y), erf7(peak.z), erf7(peak.w));
     return output;
 }

@@ -1159,7 +1159,8 @@ fn prepare_blurred_rounded_rect(size: vec2<f32>, corner_radii: Corners, corner_c
     var output: PreparedBlurredRoundedRect;
     output.shape = vec4<f32>(0.5 * adjusted_size, s_inv, min_edge);
     output.r1 = r1;
-    output.exponent = 2.0 * r1 / r0;
+    // An empty rectangle has no radii to divide.
+    output.exponent = select(vec4<f32>(2.0), 2.0 * r1 / r0, r_max > 0.0);
     output.scale = 0.5 * vec4<f32>(erf7(peak.x), erf7(peak.y), erf7(peak.z), erf7(peak.w));
     return output;
 }
