@@ -1115,6 +1115,9 @@ async fn write_keyring_item(
     username: &str,
     password: Vec<u8>,
 ) -> Result<()> {
+    let previous = keyring
+        .search_items(&[(CREDENTIAL_KEY_ATTRIBUTE, key)])
+        .await?;
     keyring
         .create_item(
             key,
@@ -1123,6 +1126,17 @@ async fn write_keyring_item(
             true,
         )
         .await?;
+    // `create_item` only replaces an item with the same username.
+    for item in previous {
+        if item
+            .attributes()
+            .await?
+            .get("username")
+            .is_none_or(|previous| previous != username)
+        {
+            item.delete().await?;
+        }
+    }
     Ok(())
 }
 
@@ -1130,7 +1144,7 @@ async fn delete_keyring_items(keyring: &oo7::Keyring, key: &str) -> Result<()> {
     let items = keyring
         .search_items(&[(CREDENTIAL_KEY_ATTRIBUTE, key)])
         .await?;
-    if let Some(item) = items.first() {
+    for item in items {
         item.delete().await?;
     }
     Ok(())
