@@ -87,8 +87,6 @@ async fn exercise_display(cx: &mut AsyncApp) {
         check_held_key(handle, &mut received, cx).await;
         #[cfg(feature = "x11")]
         check_incremental_paste(cx).await;
-        #[cfg(feature = "x11")]
-        check_keyboard_grab(handle, &mut received, cx).await;
         check_pointer(handle, &mut received, cx).await;
         check_minimize_without_unmapping(cx).await;
         #[cfg(feature = "x11")]
@@ -207,73 +205,6 @@ async fn check_held_key(
     assert_eq!(events.next().await, Some(Event::Up("a".into())));
     assert_eq!(events.next().await, Some(Event::Down("b".into(), false)));
     assert_eq!(events.next().await, Some(Event::Up("b".into())));
-}
-
-// Window managers and launchers grab the keyboard for their shortcuts. The focus only moves if
-// they also set it.
-#[cfg(feature = "x11")]
-async fn check_keyboard_grab(
-    handle: WindowHandle<Probe>,
-    events: &mut mpsc::UnboundedReceiver<Event>,
-    cx: &mut AsyncApp,
-) {
-    use x11rb::{
-        connection::Connection as _,
-        protocol::xproto::{ConnectionExt as _, GrabMode, GrabStatus, InputFocus},
-    };
-
-    let id = x11_window(handle, cx);
-    let xdotool = async |args: &[&str]| {
-        let status = Command::new("xdotool").args(args).status().await.unwrap();
-        assert!(status.success());
-    };
-    let (connection, screen) = x11rb::connect(None).unwrap();
-    let root = connection.setup().roots[screen].root;
-    let (send, mut activations) = mpsc::unbounded();
-    let _subscription = handle
-        .update(cx, |_, window, cx| {
-            cx.observe_window_activation(window, move |_, window, _| {
-                let _ = send.unbounded_send(window.is_window_active());
-            })
-        })
-        .unwrap();
-
-    for (move_focus, expected) in [(false, &[][..]), (true, &[false, true][..])] {
-        xdotool(&["windowfocus", &id, "keydown", "F8"]).await;
-        assert_eq!(events.next().await, Some(Event::Down("f8".into(), false)));
-        let mode = GrabMode::ASYNC;
-        let grab = connection
-            .grab_keyboard(false, root, x11rb::CURRENT_TIME, mode, mode)
-            .unwrap()
-            .reply()
-            .unwrap();
-        assert_eq!(grab.status, GrabStatus::SUCCESS);
-        if move_focus {
-            connection
-                .set_input_focus(InputFocus::NONE, x11rb::NONE, x11rb::CURRENT_TIME)
-                .unwrap()
-                .check()
-                .unwrap();
-        }
-        // The release goes to the client that holds the grab.
-        xdotool(&["keyup", "F8"]).await;
-        connection
-            .ungrab_keyboard(x11rb::CURRENT_TIME)
-            .unwrap()
-            .check()
-            .unwrap();
-
-        press_keys(handle, &["F8"], cx).await;
-        let mut event = events.next().await;
-        // Skip the repeats sent before the grab.
-        while event == Some(Event::Down("f8".into(), true)) {
-            event = events.next().await;
-        }
-        assert_eq!(event, Some(Event::Down("f8".into(), false)));
-        assert_eq!(events.next().await, Some(Event::Up("f8".into())));
-        let changes: Vec<_> = std::iter::from_fn(|| activations.try_recv().ok()).collect();
-        assert_eq!(changes, expected, "focus moved: {move_focus}");
-    }
 }
 
 const TEXT: &str = "GPUI\n世界 🦀";

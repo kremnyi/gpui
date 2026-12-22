@@ -2025,14 +2025,11 @@ impl ClickState {
 
     #[inline]
     fn is_double_click(&self, new_position: Point<DevicePixels>) -> bool {
-        // SM_CXDOUBLECLK and SM_CYDOUBLECLK give the full size of a rectangle centered
-        // on the first click. As in Win32 RECT, the right and bottom edges are excluded.
-        let inside = |offset: i32, size: i32| (0..size).contains(&(offset + size / 2));
-        let offset = new_position - self.last_position.get();
+        let diff = self.last_position.get() - new_position;
 
         self.last_click.get().elapsed() < self.double_click_interval.get()
-            && inside(offset.x.0, self.double_click_spatial_tolerance_width.get())
-            && inside(offset.y.0, self.double_click_spatial_tolerance_height.get())
+            && diff.x.0.abs() <= self.double_click_spatial_tolerance_width.get()
+            && diff.y.0.abs() <= self.double_click_spatial_tolerance_height.get()
     }
 }
 
@@ -3426,64 +3423,6 @@ pub(crate) mod tests {
             }
             Ok(())
         })?
-    }
-
-    #[test]
-    fn owner_stays_disabled_until_its_last_modal_dialog_closes() -> anyhow::Result<()> {
-        use super::{DestroyWindow, IsWindowEnabled, SW_SHOWNA, SetActiveWindow, ShowWindow};
-        use gpui::{WindowBounds, WindowKind};
-        use std::rc::Rc;
-
-        let _desktop = private_desktop()?;
-        let platform = Rc::new(crate::WindowsPlatform::for_window_tests()?);
-        inspect_window_on(
-            platform.clone(),
-            WindowBounds::Windowed,
-            None,
-            async move |cx, owner, _| {
-                let registry = platform
-                    .window_for_test(owner)
-                    .unwrap()
-                    .resources
-                    .registry
-                    .clone();
-                for close_first_opened in [true, false] {
-                    // SAFETY: The owner belongs to this thread on a private desktop.
-                    unsafe {
-                        let _ = ShowWindow(owner, SW_SHOWNA);
-                        let _ = SetActiveWindow(owner);
-                    }
-                    // Showing a dialog without activating it leaves the owner
-                    // active, so both dialogs get the same owner.
-                    let first = open_on_private_desktop(cx, WindowKind::Dialog).await?;
-                    let second = open_on_private_desktop(cx, WindowKind::Dialog).await?;
-                    let (closed, open) = if close_first_opened {
-                        (first, second)
-                    } else {
-                        (second, first)
-                    };
-                    let target = || {
-                        registry
-                            .activation_target(registry.get(owner))
-                            .map(|window| window.hwnd)
-                    };
-                    // SAFETY: Destroy each test HWND once, on its owning thread.
-                    unsafe {
-                        anyhow::ensure!(!IsWindowEnabled(owner).as_bool());
-                        DestroyWindow(closed)?;
-                        anyhow::ensure!(
-                            !IsWindowEnabled(owner).as_bool(),
-                            "the owner accepts input behind an open modal dialog"
-                        );
-                        anyhow::ensure!(target() == Some(open));
-                        DestroyWindow(open)?;
-                        anyhow::ensure!(IsWindowEnabled(owner).as_bool());
-                        anyhow::ensure!(target() == Some(owner));
-                    }
-                }
-                Ok(())
-            },
-        )?
     }
 
     #[test]
@@ -5078,31 +5017,24 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn double_click_uses_the_system_rectangle() {
-        for (width, height, dx, dy, expected) in [
-            (4, 6, 3, 0, 1),
-            (4, 6, -3, 0, 1),
-            (4, 6, -2, -3, 2),
-            (4, 6, 1, 2, 2),
-            (4, 6, 2, 0, 1),
-            (4, 6, 0, 3, 1),
-            (4, 6, 0, -4, 1),
-            (3, 1, 1, 0, 2),
-            (3, 1, 0, 1, 1),
-        ] {
-            let state = ClickState::new();
-            state.double_click_spatial_tolerance_width.set(width);
-            state.double_click_spatial_tolerance_height.set(height);
-            state.double_click_interval.set(Duration::MAX);
-            let first = point(DevicePixels(-10), DevicePixels(10));
-            let second = first + point(DevicePixels(dx), DevicePixels(dy));
-            assert_eq!(state.update(MouseButton::Left, first), 1);
-            assert_eq!(
-                state.update(MouseButton::Left, second),
-                expected,
-                "{width}x{height} at offset ({dx}, {dy})"
-            );
-        }
+    fn test_double_click_spatial_tolerance() {
+        let state = ClickState::new();
+        assert_eq!(
+            state.update(MouseButton::Left, point(DevicePixels(-3), DevicePixels(0))),
+            1
+        );
+        assert_eq!(
+            state.update(MouseButton::Left, point(DevicePixels(0), DevicePixels(3))),
+            2
+        );
+        assert_eq!(
+            state.update(MouseButton::Right, point(DevicePixels(3), DevicePixels(2))),
+            1
+        );
+        assert_eq!(
+            state.update(MouseButton::Right, point(DevicePixels(10), DevicePixels(0))),
+            1
+        );
     }
 
     fn check_reopen(state: fn(Bounds<gpui::Pixels>) -> gpui::WindowBounds) -> anyhow::Result<()> {

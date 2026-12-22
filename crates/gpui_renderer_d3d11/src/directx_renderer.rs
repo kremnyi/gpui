@@ -380,25 +380,6 @@ impl D3D11Renderer {
         self.resources.as_ref()?.render_target.clone()
     }
 
-    /// Draw each pass in isolation. For a scene of shaped quads the second pass
-    /// alone paints every pixel, giving us a reference without early depth rejection.
-    #[cfg(test)]
-    pub(crate) fn isolated_quad_passes(
-        &mut self,
-        scene: &Scene,
-    ) -> Result<(gpui::BgraImage, gpui::BgraImage)> {
-        let count = scene.quads.len();
-        let scale = quad_depth_scale(count);
-        let raw = WindowBackgroundAppearance::Opaque;
-        self.pre_draw(&[0.0; 4], scale, None)?;
-        self.upload_scene_buffers(scene)?;
-        self.draw_opaque_quads(count)?;
-        let opaque = self.read_render_target(raw)?;
-        self.pre_draw(&[0.0; 4], scale, None)?;
-        self.draw_quads(0, count)?;
-        Ok((opaque, self.read_render_target(raw)?))
-    }
-
     pub(crate) fn supports_sparse_damage(&self) -> bool {
         self.devices
             .as_ref()
@@ -416,10 +397,6 @@ impl D3D11Renderer {
         let device_context = &devices.device_context;
         // Clearing part of a target takes Direct3D 11.1.
         let partial = devices.device_context1.as_ref().zip(damage);
-        let clear_depth_rects = self.supports_sparse_damage();
-        let regions = damage
-            .filter(|_| clear_depth_rects)
-            .and_then(Damage::sparse_regions);
         let scissor = match partial {
             Some((_, damage)) => damage.bounds.into(),
             None => RECT {
@@ -445,8 +422,7 @@ impl D3D11Renderer {
                 subpixel_enhanced_contrast,
                 is_bgr: is_bgr as u32,
                 depth_scale,
-                sparse_damage: regions.is_some() as u32,
-                _pad: 0,
+                _pad: [0; 2],
             }],
         )?;
         let render_target_view = resources
@@ -462,6 +438,8 @@ impl D3D11Renderer {
         unsafe {
             if let Some((context, damage)) = partial {
                 let bounds = slice::from_ref(&scissor);
+                let clear_depth_rects = self.supports_sparse_damage();
+                let regions = damage.sparse_regions().filter(|_| clear_depth_rects);
                 // All pipelines test GREATER with depths in [0, 1]. A depth of 1 rejects
                 // every fragment in the gaps, so one submission covers all regions.
                 let depth = if regions.is_some() { 1.0 } else { 0.0 };
@@ -1402,8 +1380,7 @@ struct GlobalParams {
     subpixel_enhanced_contrast: f32,
     is_bgr: u32,
     depth_scale: f32,
-    sparse_damage: u32,
-    _pad: u32,
+    _pad: [u32; 2],
 }
 
 #[derive(Clone, Copy, Debug, Default)]
@@ -1604,8 +1581,8 @@ impl OpaqueQuadPipeline {
         })
     }
 
-    /// Draws every quad, last first. The vertex shader keeps only opaque
-    /// interiors, leaving borders and rounded corners to the quad pass.
+    /// Draws every quad, last first. The vertex shader drops all but opaque
+    /// rectangles.
     fn draw(
         &self,
         device_context: &ID3D11DeviceContext,

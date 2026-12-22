@@ -571,47 +571,6 @@ mod tests {
         scene
     }
 
-    #[test]
-    fn opaque_pass_covers_only_the_solid_interior_of_shaped_quads() -> Result<()> {
-        use gpui::{BorderStyle, CornerCurve, Edges, WindowBackgroundAppearance};
-
-        let mut renderer = D3D11HeadlessRenderer::new()?.renderer;
-        renderer.try_resize(device_size(128, 128))?;
-        for curve in [CornerCurve::Circular, CornerCurve::Continuous] {
-            for (width, height) in [(118.5, 50.0), (50.0, 118.5)] {
-                let mut card = solid_quad(3.25, 4.5, width, height, gpui::red());
-                card.corner_curve = curve;
-                card.corner_radii = Corners {
-                    top_left: 18.0.into(),
-                    top_right: 7.5.into(),
-                    bottom_right: 12.0.into(),
-                    bottom_left: 0.0.into(),
-                };
-                card.border_style = BorderStyle::Dashed;
-                card.border_color = gpui::green();
-                card.border_widths = Edges {
-                    top: 1.5.into(),
-                    right: 3.25.into(),
-                    bottom: 0.0.into(),
-                    left: 2.0.into(),
-                };
-                card.content_mask.bounds = scaled_bounds(6.75, 7.25, 103.0, 105.0);
-                let mut behind = solid_quad(0.0, 0.0, 128.0, 128.0, gpui::blue());
-                behind.background = gpui::checkerboard(gpui::blue(), 5.0);
-                let above = solid_quad(21.0, 28.0, 64.0, 46.0, gpui::green().opacity(0.5));
-                let scene = scene(&[behind.into(), card.into(), above.into()]);
-                let (opaque, expected) = renderer.isolated_quad_passes(&scene)?;
-                let center = (4 + height as usize / 2) * 128 + 3 + width as usize / 2;
-                assert_eq!(opaque.pixels()[center], [0, 0, 255, 255]);
-                assert_eq!(opaque.pixels()[0], [0; 4]);
-                renderer.render(&scene, [0.0; 4])?;
-                let actual = renderer.read_render_target(WindowBackgroundAppearance::Opaque)?;
-                assert!(actual == expected, "{curve:?} {width}x{height}");
-            }
-        }
-        Ok(())
-    }
-
     fn insert_image(renderer: &D3D11Renderer, key: &AtlasKey, bgra: [u8; 4]) -> Result<AtlasTile> {
         let bytes = bgra.repeat(16 * 16);
         renderer
