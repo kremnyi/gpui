@@ -1082,14 +1082,25 @@ impl VelocityTracker {
         if times_seconds.len() < 3 {
             return point(endpoint_estimate(&horizontal), endpoint_estimate(&vertical));
         }
-        point(
-            quadratic_velocity_at_newest(&times_seconds, &horizontal).map_or_else(
-                || endpoint_estimate(&horizontal),
-                |velocity| velocity as f32,
-            ),
-            quadratic_velocity_at_newest(&times_seconds, &vertical)
-                .map_or_else(|| endpoint_estimate(&vertical), |velocity| velocity as f32),
-        )
+        let fitted_estimate = |values: &[f64]| -> f32 {
+            let Some(velocity) = quadratic_velocity_at_newest(&times_seconds, values) else {
+                return endpoint_estimate(values);
+            };
+            // A parabola through a hard brake turns around before the newest
+            // sample. A finger that never moved that way has merely stopped.
+            let newest = values.first().copied().unwrap_or(0.);
+            let last_movement = values
+                .iter()
+                .find(|value| **value != newest)
+                .map_or(0., |value| newest - value);
+            let total_movement = newest - values.last().copied().unwrap_or(0.);
+            if velocity * last_movement < 0. && velocity * total_movement < 0. {
+                0.
+            } else {
+                velocity as f32
+            }
+        };
+        point(fitted_estimate(&horizontal), fitted_estimate(&vertical))
     }
 }
 
