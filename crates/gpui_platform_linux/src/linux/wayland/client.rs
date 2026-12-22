@@ -3468,10 +3468,13 @@ impl Dispatch<XdgDialogV1, ()> for WaylandClientStatePtr {
 }
 
 #[cfg(test)]
+mod test_client;
+
+#[cfg(test)]
 mod tests {
     use std::{cell::Cell, fs::OpenOptions, io::Write as _};
 
-    use super::*;
+    use super::{test_client::TestClient, *};
 
     #[test]
     fn stale_ime_events_precede_the_session() {
@@ -3645,6 +3648,38 @@ mod tests {
                 expected,
                 "{trailing_nul_bytes} NUL bytes"
             );
+        }
+    }
+
+    #[test]
+    fn a_keyboard_without_a_usable_keymap_is_ignored() {
+        let unusable = b"not a keymap";
+        for format in [
+            wl_keyboard::KeymapFormat::NoKeymap,
+            wl_keyboard::KeymapFormat::XkbV1,
+        ] {
+            let client = TestClient::connect();
+            let keyboard =
+                wl_keyboard::WlKeyboard::inert(client.connection().backend().downgrade());
+            client.send(
+                &keyboard,
+                wl_keyboard::Event::Keymap {
+                    format: WEnum::Value(format),
+                    fd: keymap_file(unusable),
+                    size: unusable.len() as u32,
+                },
+            );
+            client.send(
+                &keyboard,
+                wl_keyboard::Event::Modifiers {
+                    serial: 1,
+                    mods_depressed: 1,
+                    mods_latched: 0,
+                    mods_locked: 0,
+                    group: 0,
+                },
+            );
+            assert_eq!(client.state().modifiers, Modifiers::default(), "{format:?}");
         }
     }
 
