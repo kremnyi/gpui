@@ -5,6 +5,7 @@ use crate::{
 use anyhow::{Context as _, Result};
 use image::codecs::{gif::GifDecoder, webp::WebPDecoder};
 use image::error::UnsupportedErrorKind;
+use image::metadata::Orientation;
 use image::{DynamicImage, Frame, Rgba, RgbaImage};
 use smallvec::SmallVec;
 use std::io::Cursor;
@@ -200,9 +201,11 @@ fn decode_static_image(
     max_decoded_bytes: u64,
 ) -> Result<RenderImage> {
     check_decoded_size(&decoder, max_decoded_bytes)?;
-    let orientation = decoder
-        .orientation()
-        .context("reading decoder's orientation")?;
+    // Damaged metadata doesn't prevent the pixels from decoding.
+    let orientation = decoder.orientation().unwrap_or_else(|error| {
+        log::warn!("Ignoring unreadable image orientation: {error}");
+        Orientation::NoTransforms
+    });
     let mut image = DynamicImage::from_decoder(decoder).context("decoding image")?;
     image.apply_orientation(orientation);
 
