@@ -479,3 +479,32 @@ impl AppContext for VisualTestAppContext {
         callback(app.global::<G>(), &app)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::platform::TestPlatform;
+    use std::cell::Cell;
+
+    struct Setting;
+
+    impl Global for Setting {}
+
+    #[test]
+    fn update_and_set_global_flush_effects() {
+        let platform = TestPlatform::new(TestDispatcher::new(0).foreground_executor());
+        let mut cx = VisualTestAppContext::new(platform);
+        let notifications = Rc::new(Cell::new(0));
+
+        cx.update(|cx| {
+            let notifications = notifications.clone();
+            cx.observe_global::<Setting>(move |_| notifications.set(notifications.get() + 1))
+                .detach();
+        });
+        cx.update(|cx| cx.set_global(Setting));
+        assert_eq!(notifications.get(), 1);
+
+        cx.set_global(Setting);
+        assert_eq!(notifications.get(), 2);
+    }
+}
