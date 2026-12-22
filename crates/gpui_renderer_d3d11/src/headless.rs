@@ -466,6 +466,16 @@ mod tests {
         Ok(())
     }
 
+    #[test]
+    fn targets_larger_than_a_texture_are_clamped() -> Result<()> {
+        let mut renderer = D3D11HeadlessRenderer::new()?.renderer;
+        renderer.try_resize(device_size(20_000, 16))?;
+        renderer.render(&Scene::default(), CLEAR_COLOR)?;
+        let image = renderer.read_render_target(gpui::WindowBackgroundAppearance::Opaque)?;
+        assert_eq!(image.size(), device_size(16_384, 16));
+        Ok(())
+    }
+
     /// Pseudorandom numbers that are the same in every run.
     struct Random(u32);
 

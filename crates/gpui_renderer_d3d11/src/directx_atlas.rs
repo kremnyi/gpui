@@ -485,12 +485,16 @@ mod tests {
     use windows::Win32::{
         Foundation::HMODULE,
         Graphics::{
-            Direct3D::D3D_DRIVER_TYPE_WARP,
+            Direct3D::{D3D_DRIVER_TYPE_WARP, D3D_FEATURE_LEVEL, D3D_FEATURE_LEVEL_10_1},
             Direct3D11::{D3D11_CREATE_DEVICE_BGRA_SUPPORT, D3D11_SDK_VERSION, D3D11CreateDevice},
         },
     };
 
     fn create_atlas() -> DirectXAtlas {
+        create_atlas_at(None)
+    }
+
+    fn create_atlas_at(feature_levels: Option<&[D3D_FEATURE_LEVEL]>) -> DirectXAtlas {
         let mut device: Option<ID3D11Device> = None;
         let mut device_context: Option<ID3D11DeviceContext> = None;
         unsafe {
@@ -499,7 +503,7 @@ mod tests {
                 D3D_DRIVER_TYPE_WARP,
                 HMODULE::default(),
                 D3D11_CREATE_DEVICE_BGRA_SUPPORT,
-                None,
+                feature_levels,
                 D3D11_SDK_VERSION,
                 Some(&mut device),
                 None,
@@ -528,6 +532,19 @@ mod tests {
             })
             .expect("allocation should succeed")
             .expect("callback returns Some")
+    }
+
+    #[test]
+    fn texture_limit_follows_the_feature_level() {
+        let atlas = create_atlas_at(Some(&[D3D_FEATURE_LEVEL_10_1]));
+        let largest = atlas.max_texture_dimension();
+        assert_eq!(largest, DevicePixels(8192));
+        insert_tile(
+            &atlas,
+            make_image_key(1),
+            Size::new(largest, DevicePixels(1)),
+        );
+        assert_eq!(create_atlas().max_texture_dimension(), DevicePixels(16384));
     }
 
     #[test]
