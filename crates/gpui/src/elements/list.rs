@@ -82,6 +82,8 @@ struct ScrollAnchor {
     pending: Option<PendingScroll>,
     provisional: bool,
     pending_end: bool,
+    /// The offset may run past `position`'s item into items that layout has yet to measure.
+    past_unmeasured: bool,
 }
 
 #[derive(Clone, Copy)]
@@ -567,8 +569,15 @@ impl ListState {
 
         let start_pixel_offset = cursor.start().height + current_offset.offset_in_item;
         let new_pixel_offset = (start_pixel_offset + distance).max(px(0.));
-        if new_pixel_offset > start_pixel_offset {
-            cursor.seek_forward(&Height(new_pixel_offset), Bias::Right);
+        if new_pixel_offset >= cursor.start().height {
+            // An unmeasured item counts as zero height, so seeking by height would skip
+            // every one of them. Stop at the first, and let layout measure on from there.
+            while let Some(item) = cursor.item()
+                && let Some(size) = item.size_hint()
+                && cursor.start().height + size.height <= new_pixel_offset
+            {
+                cursor.next();
+            }
         } else {
             cursor.seek(&Height(new_pixel_offset), Bias::Right);
         }
@@ -577,8 +586,16 @@ impl ListState {
             item_ix: cursor.start().count,
             offset_in_item: new_pixel_offset - cursor.start().height,
         };
+        let past_unmeasured = cursor.item().is_some_and(|item| item.size_hint().is_none());
         drop(cursor);
         state.set_scroll_anchor(Some(scroll_top));
+        if let Some(anchor) = state.scroll_anchor.as_mut() {
+            anchor.past_unmeasured = past_unmeasured;
+            if past_unmeasured {
+                // A pending remeasure would clamp the offset to the item's height.
+                anchor.pending = None;
+            }
+        }
     }
 
     /// Scroll the list to the very end (past the last item).
@@ -1467,6 +1484,15 @@ impl StateInner {
 
             self.items = items;
             self.follow_state = follow_state;
+            if let Some(anchor) = self.scroll_anchor
+                && anchor.past_unmeasured
+                && !anchor.provisional
+            {
+                self.scroll_anchor = Some(ScrollAnchor {
+                    position: self.list_offset_at_y(self.scroll_top(&anchor.position)),
+                    ..Default::default()
+                });
+            }
             Ok(layout)
         })
     }
@@ -4751,6 +4777,26 @@ mod test {
         }
         .draw(100., cx);
         painted.take()
+    }
+
+    #[gpui::test]
+    fn test_scroll_by_past_measured_items(cx: &mut TestAppContext) {
+        let cx = cx.add_empty_window();
+        let state = ListState::new(100, crate::ListAlignment::Top, px(0.));
+        let draw = |cx: &mut VisualTestContext| {
+            draw_list(&state, 200., |_| div().h(px(50.)).into_any(), cx)
+        };
+        draw(cx);
+
+        state.scroll_by(px(200.));
+        assert_eq!(state.logical_scroll_top(), list_offset(4, 0.));
+        draw(cx);
+        assert_eq!(state.logical_scroll_top(), list_offset(4, 0.));
+
+        state.scroll_by(px(540.));
+        state.scroll_by(px(-20.));
+        draw(cx);
+        assert_eq!(state.logical_scroll_top(), list_offset(14, 20.));
     }
 
     fn draw_list(
