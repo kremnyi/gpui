@@ -1079,11 +1079,13 @@ float4 hsla_to_rgba(Hsla hsla) {
 }
 
 float3 srgb_to_linear(float3 color) {
-  return pow(color, float3(2.2));
+  float3 higher = pow((color + 0.055) / 1.055, float3(2.4));
+  return select(higher, color / 12.92, color < 0.04045);
 }
 
 float3 linear_to_srgb(float3 color) {
-  return pow(color, float3(1.0 / 2.2));
+  float3 higher = 1.055 * pow(color, float3(1.0 / 2.4)) - 0.055;
+  return select(higher, color * 12.92, color < 0.0031308);
 }
 
 // Converts a sRGB color to the Oklab color space.
