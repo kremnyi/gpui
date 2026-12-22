@@ -806,13 +806,13 @@ impl<V> Entity<V> {
             cx.observe(self, {
                 let mut tx = tx.clone();
                 move |_, _| {
-                    tx.blocking_send(()).ok();
+                    tx.try_send(()).ok();
                 }
             }),
             cx.subscribe(self, {
                 let mut tx = tx;
                 move |_, _: &Evt, _| {
-                    tx.blocking_send(()).ok();
+                    tx.try_send(()).ok();
                 }
             }),
         );
