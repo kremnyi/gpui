@@ -311,6 +311,12 @@ mod tests {
     }
 
     #[test]
+    fn unpremultiplying_rounds_to_the_nearest_channel_value() {
+        let image = BgraImage::from_premultiplied_bgra(2, 1, vec![1, 1, 1, 1, 2, 0, 7, 7]).unwrap();
+        assert_eq!(image.pixels(), &[[255, 255, 255, 1], [73, 0, 255, 7]]);
+    }
+
+    #[test]
     fn frames_require_exactly_four_bytes_per_pixel() {
         for (width, height, len) in [(0, 1, 0), (1, 1, 3), (1, 1, 5), (u32::MAX, u32::MAX, 4)] {
             assert!(ImageFrame::from_bgra(width, height, vec![0; len], Duration::ZERO).is_err());
