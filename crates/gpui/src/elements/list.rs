@@ -1110,6 +1110,7 @@ impl StateInner {
         let mut scroll_anchor = self.scroll_anchor;
         let mut follow_state = self.follow_state;
         let mut measured_items = VecDeque::new();
+        let mut measurements_changed = false;
         let mut item_layouts = VecDeque::new();
         let mut rendered_height = padding.top;
         let mut reveal_space = px(0.);
@@ -1195,6 +1196,7 @@ impl StateInner {
             rendered_height += size.height;
             max_item_width = max_item_width.max(size.width);
             provisional |= !ready;
+            measurements_changed |= !ready || item.size() != Some(size);
             measured_items.push_back(item.with_measurement(size, ready));
             if !ready && visible_height >= available_height {
                 break;
@@ -1227,6 +1229,7 @@ impl StateInner {
                     let ready = self.is_item_ready(item_index, cx);
                     provisional |= !ready;
                     backfill -= element_size.height;
+                    measurements_changed |= !ready || item.size() != Some(element_size);
                     measured_items.push_front(item.with_measurement(element_size, ready));
                     item_layouts.push_front(ItemLayout {
                         index: item_index,
@@ -1289,6 +1292,7 @@ impl StateInner {
 
                     leading_overdraw += size.height;
                     let ready = self.is_item_ready(cursor.start().0, cx);
+                    measurements_changed |= !ready || item.size() != Some(size);
                     measured_items.push_front(item.with_measurement(size, ready));
                     if !ready {
                         break;
@@ -1303,7 +1307,11 @@ impl StateInner {
         if !preserve_anchor || (!provisional && at_bottom) {
             follow_state.start_following();
         }
-        let items = replace_item_range(&self.items, measured_range, measured_items);
+        let items = if measurements_changed {
+            replace_item_range(&self.items, measured_range, measured_items)
+        } else {
+            self.items.clone()
+        };
 
         // If none of the visible items are focused, check if an off-screen item is focused
         // and include it to be rendered after the visible items so keyboard interaction continues
@@ -1839,6 +1847,27 @@ mod test {
         state.scroll_to(list_offset(16, 0.));
         draw_list(&state, 200., |_| div().h(px(50.)).into_any(), cx);
         assert!(state.is_following_tail());
+    }
+
+    #[gpui::test]
+    fn unchanged_rows_keep_the_measurement_tree(cx: &mut TestAppContext) {
+        let cx = cx.add_empty_window();
+        let state = ListState::new(100, crate::ListAlignment::Top, px(0.));
+        let draw = |height, cx: &mut VisualTestContext| {
+            draw_list(&state, 1000., move |_| div().h(px(height)).into_any(), cx);
+        };
+        draw(10., cx);
+        let before = state.0.borrow().items.clone();
+        draw(10., cx);
+        let reused = before
+            .iter()
+            .zip(state.0.borrow().items.iter())
+            .filter(|(old, new)| std::ptr::eq(*old, *new))
+            .count();
+        assert_eq!(reused, 100);
+
+        draw(20., cx);
+        assert_eq!(state.bounds_for_item(1).unwrap().top(), px(20.));
     }
 
     #[gpui::test]
