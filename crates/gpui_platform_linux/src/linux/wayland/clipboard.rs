@@ -5,12 +5,13 @@ use std::{
 };
 
 use calloop::{LoopHandle, PostAction};
-use filedescriptor::Pipe;
+use filedescriptor::{FileDescriptor, Pipe};
 use wayland_client::{Connection, protocol::wl_data_offer::WlDataOffer};
 use wayland_protocols::wp::primary_selection::zv1::client::zwp_primary_selection_offer_v1::ZwpPrimarySelectionOfferV1;
 
 use crate::linux::platform::{PIPE_READ_TIMEOUT, clipboard_image, read_fd_with_timeout};
 use gpui::{ClipboardImagePreferences, ClipboardItem, Image, ImageFormat};
+use gpui_util::ResultExt as _;
 
 /// Text mime types that we'll offer to other programs.
 pub(crate) const TEXT_MIME_TYPES: [&str; 3] =
@@ -281,6 +282,14 @@ impl Clipboard {
     }
 
     pub(super) fn send_bytes(&self, fd: OwnedFd, bytes: Vec<u8>) {
+        // The receiver made the pipe, usually in blocking mode. The duplicate shares its mode.
+        if FileDescriptor::dup(&fd)
+            .and_then(|mut fd| fd.set_non_blocking(true))
+            .log_err()
+            .is_none()
+        {
+            return;
+        }
         let mut written = 0;
         self.loop_handle
             .insert_source(
