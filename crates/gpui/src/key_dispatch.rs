@@ -113,7 +113,7 @@ pub(crate) struct DispatchResult {
     pub(crate) pending: SmallVec<[Keystroke; 1]>,
     pub(crate) pending_has_binding: bool,
     pub(crate) bindings: SmallVec<[KeyBinding; 1]>,
-    pub(crate) to_replay: SmallVec<[Replay; 1]>,
+    pub(crate) to_replay: Option<Replay>,
     pub(crate) context_stack: Vec<KeyContext>,
 }
 
@@ -634,15 +634,16 @@ impl DispatchTree {
     /// This returns three instructions to the input handler:
     /// - bindings: any bindings to execute before processing this keystroke
     /// - pending: the new set of pending keystrokes to store
-    /// - to_replay: any keystroke that had been pushed to pending, but are no-longer matched,
-    ///   these should be replayed first.
+    /// - to_replay: a keystroke that had been pushed to pending, but is no longer matched. Replay
+    ///   it first, then call dispatch_key again with the rest of the input, which is in `pending`,
+    ///   because the replay can move focus or change key contexts.
     pub(crate) fn dispatch_key(
         &mut self,
         mut input: SmallVec<[Keystroke; 1]>,
         keystroke: Keystroke,
         dispatch_path: &SmallVec<[DispatchNodeId; 32]>,
     ) -> DispatchResult {
-        input.push(keystroke.clone());
+        input.push(keystroke);
         let (bindings, pending, context_stack) = self.bindings_for_input(&input, dispatch_path);
 
         if pending {
@@ -666,54 +667,42 @@ impl DispatchTree {
         }
         input.pop();
 
-        let (suffix, mut to_replay) = self.replay_prefix(input, dispatch_path);
-
-        let mut result = self.dispatch_key(suffix, keystroke, dispatch_path);
-        to_replay.extend(result.to_replay);
-        result.to_replay = to_replay;
-        result
-    }
-
-    /// If the user types a matching prefix of a binding and then waits for a timeout
-    /// flush_dispatch() converts any previously pending input to replay events.
-    pub(crate) fn flush_dispatch(
-        &mut self,
-        input: SmallVec<[Keystroke; 1]>,
-        dispatch_path: &SmallVec<[DispatchNodeId; 32]>,
-    ) -> SmallVec<[Replay; 1]> {
-        let (suffix, mut to_replay) = self.replay_prefix(input, dispatch_path);
-
-        if !suffix.is_empty() {
-            to_replay.extend(self.flush_dispatch(suffix, dispatch_path))
+        let (pending, to_replay) = self.replay_prefix(input, dispatch_path);
+        DispatchResult {
+            pending,
+            to_replay: Some(to_replay),
+            context_stack,
+            ..Default::default()
         }
-
-        to_replay
     }
 
     /// Converts the longest prefix of input to a replay event and returns the rest.
-    fn replay_prefix(
+    pub(crate) fn replay_prefix(
         &self,
         mut input: SmallVec<[Keystroke; 1]>,
         dispatch_path: &SmallVec<[DispatchNodeId; 32]>,
-    ) -> (SmallVec<[Keystroke; 1]>, SmallVec<[Replay; 1]>) {
-        let mut to_replay: SmallVec<[Replay; 1]> = Default::default();
+    ) -> (SmallVec<[Keystroke; 1]>, Replay) {
         for last in (0..input.len()).rev() {
             let (bindings, _, _) = self.bindings_for_input(&input[0..=last], dispatch_path);
             if !bindings.is_empty() {
-                to_replay.push(Replay {
-                    keystroke: input.drain(0..=last).next_back().unwrap(),
-                    bindings,
-                });
-                break;
+                let keystroke = input.drain(0..=last).next_back().unwrap();
+                return (
+                    input,
+                    Replay {
+                        keystroke,
+                        bindings,
+                    },
+                );
             }
         }
-        if to_replay.is_empty() {
-            to_replay.push(Replay {
-                keystroke: input.remove(0),
+        let keystroke = input.remove(0);
+        (
+            input,
+            Replay {
+                keystroke,
                 ..Default::default()
-            });
-        }
-        (input, to_replay)
+            },
+        )
     }
 
     pub(crate) fn dispatch_path(

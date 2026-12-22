@@ -7124,13 +7124,22 @@ impl Window {
         }
     }
 
-    fn dispatch_key_event(&mut self, event: &dyn Any, cx: &mut App) {
+    /// Returns the focused node and its dispatch path, after drawing the window if it changed.
+    fn current_dispatch_path(
+        &mut self,
+        cx: &mut App,
+    ) -> (Option<DispatchNodeId>, SmallVec<[DispatchNodeId; 32]>) {
         if self.invalidator.is_dirty() {
             self.draw(cx).clear(cx);
         }
 
         let node_id = self.focus_node_id_in_rendered_frame(self.focus);
         let dispatch_path = self.rendered_frame.dispatch_tree.dispatch_path(node_id);
+        (node_id, dispatch_path)
+    }
+
+    fn dispatch_key_event(&mut self, event: &dyn Any, cx: &mut App) {
+        let (mut node_id, mut dispatch_path) = self.current_dispatch_path(cx);
 
         let mut keystroke: Option<Keystroke> = None;
 
@@ -7211,15 +7220,21 @@ impl Window {
             currently_pending = PendingInput::default();
         }
 
-        let match_result = self.rendered_frame.dispatch_tree.dispatch_key(
+        let mut match_result = self.rendered_frame.dispatch_tree.dispatch_key(
             currently_pending.keystrokes,
             keystroke.clone(),
             &dispatch_path,
         );
 
-        if !match_result.to_replay.is_empty() {
-            self.replay_pending_input(match_result.to_replay, cx);
+        while let Some(replay) = match_result.to_replay {
+            self.replay_pending_input(replay, node_id, &dispatch_path, cx);
             cx.propagate();
+            (node_id, dispatch_path) = self.current_dispatch_path(cx);
+            match_result = self.rendered_frame.dispatch_tree.dispatch_key(
+                match_result.pending,
+                keystroke.clone(),
+                &dispatch_path,
+            );
         }
 
         if !match_result.pending.is_empty() {
@@ -7331,16 +7346,18 @@ impl Window {
             return;
         };
 
-        let node_id = self.focus_node_id_in_rendered_frame(self.focus);
-        let dispatch_path = self.rendered_frame.dispatch_tree.dispatch_path(node_id);
-
-        let to_replay = self
-            .rendered_frame
-            .dispatch_tree
-            .flush_dispatch(currently_pending.keystrokes, &dispatch_path);
-
         self.pending_input_changed(cx);
-        self.replay_pending_input(to_replay, cx)
+
+        let mut keystrokes = currently_pending.keystrokes;
+        while !keystrokes.is_empty() {
+            let (node_id, dispatch_path) = self.current_dispatch_path(cx);
+            let (rest, replay) = self
+                .rendered_frame
+                .dispatch_tree
+                .replay_prefix(keystrokes, &dispatch_path);
+            self.replay_pending_input(replay, node_id, &dispatch_path, cx);
+            keystrokes = rest;
+        }
     }
 
     fn finish_dispatch_key_event(
@@ -7550,49 +7567,50 @@ impl Window {
             .map(|pending_input| pending_input.keystrokes())
     }
 
-    fn replay_pending_input(&mut self, replays: SmallVec<[Replay; 1]>, cx: &mut App) {
-        let node_id = self.focus_node_id_in_rendered_frame(self.focus);
-        let dispatch_path = self.rendered_frame.dispatch_tree.dispatch_path(node_id);
+    fn replay_pending_input(
+        &mut self,
+        replay: Replay,
+        node_id: Option<DispatchNodeId>,
+        dispatch_path: &SmallVec<[DispatchNodeId; 32]>,
+        cx: &mut App,
+    ) {
+        let event = KeyDownEvent {
+            keystroke: replay.keystroke.clone(),
+            is_held: false,
+            prefer_character_input: true,
+        };
 
-        'replay: for replay in replays {
-            let event = KeyDownEvent {
-                keystroke: replay.keystroke.clone(),
-                is_held: false,
-                prefer_character_input: true,
-            };
-
-            cx.propagate();
-            for binding in replay.bindings {
-                self.dispatch_action_on_node(node_id, binding.action.as_ref(), cx);
-                if !cx.is_propagating() {
-                    cx.dispatch_keystroke_observers(
-                        &replay.keystroke,
-                        InputPreference::KeyBindings,
-                        Some(binding.action.as_ref()),
-                        Vec::default(),
-                        self,
-                    );
-                    continue 'replay;
-                }
-            }
-
-            self.dispatch_key_down_up_event(&event, &dispatch_path, cx);
+        cx.propagate();
+        for binding in replay.bindings {
+            self.dispatch_action_on_node(node_id, binding.action.as_ref(), cx);
             if !cx.is_propagating() {
-                continue 'replay;
+                cx.dispatch_keystroke_observers(
+                    &replay.keystroke,
+                    InputPreference::KeyBindings,
+                    Some(binding.action.as_ref()),
+                    Vec::default(),
+                    self,
+                );
+                return;
             }
-            cx.dispatch_keystroke_observers(
-                &replay.keystroke,
-                InputPreference::KeyBindings,
-                None,
-                self.context_stack(),
-                self,
-            );
-            if let Some(input) = replay.keystroke.key_char.as_ref().cloned()
-                && let Some(mut input_handler) = self.platform_window.take_input_handler()
-            {
-                input_handler.dispatch_input(&input, self, cx);
-                self.platform_window.set_input_handler(input_handler)
-            }
+        }
+
+        self.dispatch_key_down_up_event(&event, dispatch_path, cx);
+        if !cx.is_propagating() {
+            return;
+        }
+        cx.dispatch_keystroke_observers(
+            &replay.keystroke,
+            InputPreference::KeyBindings,
+            None,
+            self.context_stack(),
+            self,
+        );
+        if let Some(input) = replay.keystroke.key_char.as_ref().cloned()
+            && let Some(mut input_handler) = self.platform_window.take_input_handler()
+        {
+            input_handler.dispatch_input(&input, self, cx);
+            self.platform_window.set_input_handler(input_handler)
         }
     }
 
