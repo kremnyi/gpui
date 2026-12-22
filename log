@@ -1,0 +1,94 @@
+    Updating crates.io index
+   Compiling yeslogic-fontconfig-sys v6.0.2
+   Compiling gpui_derive_refineable v0.3.0 (/home/runner/work/gpui/gpui/crates/refineable/derive_refineable)
+   Compiling gpui v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui)
+   Compiling gpui_scheduler v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_scheduler)
+   Compiling zed-font-kit v0.14.1-zed (https://github.com/zed-industries/font-kit?rev=94b0f28166665e8fd2f53ff6d268a14955c82269#94b0f281)
+   Compiling gpui_http_client v0.3.0 (/home/runner/work/gpui/gpui/crates/http_client)
+   Compiling gpui_sum_tree v0.3.0 (/home/runner/work/gpui/gpui/crates/sum_tree)
+   Compiling gpui_refineable v0.3.0 (/home/runner/work/gpui/gpui/crates/refineable)
+   Compiling gpui_shared_string v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_shared_string)
+   Compiling gpui_util v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_util)
+   Compiling gpui-macros v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_macros)
+   Compiling gpui_renderer_wgpu v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_renderer_wgpu)
+   Compiling gpui_platform_linux v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_platform_linux)
+   Compiling gpui_platform v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_platform)
+    Finished `test` profile [unoptimized] target(s) in 42.01s
+────────────
+ Nextest run ID e7d75c85-7d13-4e9e-b34d-ea25b064f11c with nextest profile: default
+    Starting 1 test across 3 binaries (1009 tests skipped)
+        FAIL [   0.026s] (1/1) gpui profiler::statistics_display_tests::task_statistics_name_the_spawn_line
+  stdout ───
+
+    running 1 test
+    test profiler::statistics_display_tests::task_statistics_name_the_spawn_line ... FAILED
+
+    failures:
+
+    failures:
+        profiler::statistics_display_tests::task_statistics_name_the_spawn_line
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1000 filtered out; finished in 0.02s
+
+  stderr ───
+
+    thread 'profiler::statistics_display_tests::task_statistics_name_the_spawn_line' (3281) panicked at crates/gpui/src/profiler.rs:468:9:
+    Tasks that blocked the longest before yielding
+    0ns                  - crates/gpui/src/profiler.rs:24
+    0ns                  - crates/gpui/src/profiler.rs:24
+    0ns                  - crates/gpui/src/profiler.rs:24
+    0ns                  - crates/gpui/src/profiler.rs:24
+    0ns                  - crates/gpui/src/profiler.rs:24
+    Tasks that ran the longest
+    0ns                  - crates/gpui/src/profiler.rs:24
+    0ns                  - crates/gpui/src/profiler.rs:24
+    0ns                  - crates/gpui/src/profiler.rs:24
+    0ns                  - crates/gpui/src/profiler.rs:24
+    0ns                  - crates/gpui/src/profiler.rs:24
+
+    stack backtrace:
+       0: __rustc::rust_begin_unwind
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std/src/panicking.rs:676:5
+       1: core::panicking::panic_fmt
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/panicking.rs:80:14
+       2: gpui::profiler::statistics_display_tests::task_statistics_name_the_spawn_line
+       3: gpui::profiler::statistics_display_tests::task_statistics_name_the_spawn_line::{closure#0}
+       4: <gpui::profiler::statistics_display_tests::task_statistics_name_the_spawn_line::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+       5: <fn() -> core::result::Result<(), alloc::string::String> as core::ops::function::FnOnce<()>>::call_once
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/ops/function.rs:250:5
+    note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+────────────
+     Summary [   0.028s] 1 test run: 0 passed, 1 failed, 1009 skipped
+        FAIL [   0.026s] (1/1) gpui profiler::statistics_display_tests::task_statistics_name_the_spawn_line
+error: test run failed
+RED exit 100
+   Compiling gpui v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui)
+   Compiling gpui_renderer_wgpu v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_renderer_wgpu)
+   Compiling gpui_platform_linux v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_platform_linux)
+   Compiling gpui_platform v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_platform)
+    Finished `test` profile [unoptimized] target(s) in 38.67s
+────────────
+ Nextest run ID c93ad9fc-9f81-44cf-b7f0-8cfbbfd2046d with nextest profile: default
+    Starting 1 test across 3 binaries (1009 tests skipped)
+        PASS [   0.007s] (1/1) gpui profiler::statistics_display_tests::task_statistics_name_the_spawn_line
+────────────
+     Summary [   0.008s] 1 test run: 1 passed, 1009 skipped
+info: component rustfmt is up to date
+info: component clippy is up to date
+crates/gpui/src/profiler.rs
+   Compiling gpui_derive_refineable v0.3.0 (/home/runner/work/gpui/gpui/crates/refineable/derive_refineable)
+   Compiling gpui v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui)
+    Checking gpui_scheduler v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_scheduler)
+    Checking gpui_http_client v0.3.0 (/home/runner/work/gpui/gpui/crates/http_client)
+    Checking gpui_sum_tree v0.3.0 (/home/runner/work/gpui/gpui/crates/sum_tree)
+    Checking gpui_shared_string v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_shared_string)
+    Checking gpui_util v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_util)
+    Checking yeslogic-fontconfig-sys v6.0.2
+   Compiling gpui-macros v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_macros)
+    Checking zed-font-kit v0.14.1-zed (https://github.com/zed-industries/font-kit?rev=94b0f28166665e8fd2f53ff6d268a14955c82269#94b0f281)
+    Checking gpui_refineable v0.3.0 (/home/runner/work/gpui/gpui/crates/refineable)
+    Checking gpui_renderer_wgpu v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_renderer_wgpu)
+    Checking gpui_platform_linux v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_platform_linux)
+    Checking gpui_platform v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_platform)
+    Finished `dev` profile [unoptimized] target(s) in 23.78s
