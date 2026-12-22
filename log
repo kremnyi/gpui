@@ -1,0 +1,49 @@
+    Updating crates.io index
+   Compiling gpui v0.3.0 (D:\a\gpui\gpui\crates\gpui)
+   Compiling gpui_derive_refineable v0.3.0 (D:\a\gpui\gpui\crates\refineable\derive_refineable)
+   Compiling gpui_util v0.3.0 (D:\a\gpui\gpui\crates\gpui_util)
+   Compiling gpui_scheduler v0.3.0 (D:\a\gpui\gpui\crates\gpui_scheduler)
+   Compiling gpui_shared_string v0.3.0 (D:\a\gpui\gpui\crates\gpui_shared_string)
+   Compiling gpui_http_client v0.3.0 (D:\a\gpui\gpui\crates\http_client)
+   Compiling gpui_sum_tree v0.3.0 (D:\a\gpui\gpui\crates\sum_tree)
+   Compiling gpui-macros v0.3.0 (D:\a\gpui\gpui\crates\gpui_macros)
+   Compiling gpui_renderer_d3d11 v0.3.0 (D:\a\gpui\gpui\crates\gpui_renderer_d3d11)
+   Compiling gpui_platform_windows v0.3.0 (D:\a\gpui\gpui\crates\gpui_platform_windows)
+   Compiling gpui_refineable v0.3.0 (D:\a\gpui\gpui\crates\refineable)
+    Finished `test` profile [unoptimized] target(s) in 33.78s
+────────────
+ Nextest run ID 21021cf7-1a88-4c81-b600-33906cc3894f with nextest profile: default
+    Starting 1 test across 2 binaries (166 tests skipped)
+        PASS [   0.065s] (1/1) gpui_platform_windows window::tests::minimizing_a_minimized_window_keeps_its_frame_callback
+────────────
+     Summary [   0.066s] 1 test run: 1 passed, 166 skipped
+RED exit 0
+RESULT the new tests did not fail as tests without the fix
+   Compiling gpui_platform_windows v0.3.0 (D:\a\gpui\gpui\crates\gpui_platform_windows)
+    Finished `test` profile [unoptimized] target(s) in 11.46s
+────────────
+ Nextest run ID 986297a6-6f3c-4e6c-9aa3-94f87f943ff8 with nextest profile: default
+    Starting 1 test across 2 binaries (166 tests skipped)
+        PASS [   0.058s] (1/1) gpui_platform_windows window::tests::minimizing_a_minimized_window_keeps_its_frame_callback
+────────────
+     Summary [   0.059s] 1 test run: 1 passed, 166 skipped
+info: component rustfmt is up to date
+info: component clippy is up to date
+crates/gpui_platform_windows/src/window.rs
+crates/gpui_platform_windows/src/window/events.rs
+warning: in the working copy of 'crates/gpui_platform_ios/src/ios/bidi.rs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'crates/gpui_platform_windows/src/gpui_platform_windows.rs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'crates/gpui_platform_windows/src/vsync_cadence.rs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'crates/gpui_renderer_metal/src/metal_renderer.rs', LF will be replaced by CRLF the next time Git touches it
+   Compiling gpui v0.3.0 (D:\a\gpui\gpui\crates\gpui)
+   Compiling gpui_derive_refineable v0.3.0 (D:\a\gpui\gpui\crates\refineable\derive_refineable)
+    Checking gpui_util v0.3.0 (D:\a\gpui\gpui\crates\gpui_util)
+    Checking gpui_scheduler v0.3.0 (D:\a\gpui\gpui\crates\gpui_scheduler)
+    Checking gpui_shared_string v0.3.0 (D:\a\gpui\gpui\crates\gpui_shared_string)
+    Checking gpui_http_client v0.3.0 (D:\a\gpui\gpui\crates\http_client)
+    Checking gpui_sum_tree v0.3.0 (D:\a\gpui\gpui\crates\sum_tree)
+   Compiling gpui-macros v0.3.0 (D:\a\gpui\gpui\crates\gpui_macros)
+   Compiling gpui_renderer_d3d11 v0.3.0 (D:\a\gpui\gpui\crates\gpui_renderer_d3d11)
+   Compiling gpui_platform_windows v0.3.0 (D:\a\gpui\gpui\crates\gpui_platform_windows)
+    Checking gpui_refineable v0.3.0 (D:\a\gpui\gpui\crates\refineable)
+    Finished `dev` profile [unoptimized] target(s) in 18.25s
