@@ -1898,7 +1898,8 @@ mod tests {
     }
 
     /// Gives the "Override" family its own font, records the runs sent to shaping and
-    /// moves each glyph closer to the one before it by `kerning`.
+    /// moves each glyph closer to the one before it by `kerning`. Characters in the
+    /// "Override" family are twice as wide.
     #[derive(Default)]
     struct TestTextSystem {
         shaped_runs: parking_lot::Mutex<Vec<(usize, FontId)>>,
@@ -1958,6 +1959,27 @@ mod tests {
                 .lock()
                 .extend(runs.iter().map(|run| (run.len, run.font_id)));
             let mut layout = NoopTextSystem.layout_line(text, font_size, runs);
+            let mut run_start = 0;
+            for run in runs {
+                let run_range = run_start..run_start + run.len;
+                run_start = run_range.end;
+                if run.font_id != FontId(2) {
+                    continue;
+                }
+                for (ix, _) in text[run_range.clone()].char_indices() {
+                    let extra = font_size * 0.6;
+                    layout.width += extra;
+                    for glyph_run in &mut layout.runs {
+                        let mut glyphs = mem::take(&mut glyph_run.glyphs).into_vec();
+                        for glyph in &mut glyphs {
+                            if glyph.index > run_range.start + ix {
+                                glyph.position.x += extra;
+                            }
+                        }
+                        glyph_run.glyphs = glyphs.into_iter().collect();
+                    }
+                }
+            }
             for run in &mut layout.runs {
                 layout.width -= self.kerning * run.glyphs.len().saturating_sub(1);
                 run.glyphs = mem::take(&mut run.glyphs)
@@ -2055,6 +2077,43 @@ mod tests {
                     .child(text)
             });
             assert_eq!(layout.text(), expected, "{source:?} in {width}px");
+        }
+        cx.quit();
+    }
+
+    #[crate::test]
+    fn text_layout_truncates_in_the_fonts_of_the_runs(cx: &mut TestAppContext) {
+        // At 20px a character is 12px wide in the element's font and 24px in the runs'.
+        let mut cx = TestAppContext::build_with_text_system(
+            cx.dispatcher.clone(),
+            None,
+            Arc::new(TestTextSystem::default()),
+        );
+        let window = cx.add_empty_window();
+        let end = TextOverflow::Truncate("…".into());
+        let start = TextOverflow::TruncateStart("…".into());
+        let middle = TextOverflow::TruncateMiddle("…".into());
+        for (overflow, rows, source, expected) in [
+            (end.clone(), None, "abcdefghijkl", "ab…"),
+            (start.clone(), None, "abcdefghijkl", "…kl"),
+            (middle.clone(), None, "abcdefghijkl", "ab…l"),
+            (end.clone(), None, "abcdef\nghijkl", "ab…\ngh…"),
+            (end, Some(2), "abcdefghijkl", "abcdefg…"),
+            (start, Some(2), "abcdefghijkl", "…ijkl"),
+            (middle, Some(2), "abcdefghijkl", "ab…l"),
+        ] {
+            let text = StyledText::new(source)
+                .with_font_family_overrides([(0..source.len(), "Override".into())]);
+            let layout = text.layout().clone();
+            window.draw(point(px(0.), px(0.)), size(px(96.), px(100.)), |_, _| {
+                let container = div().w_full().text_size(px(20.)).text_overflow(overflow);
+                match rows {
+                    Some(rows) => container.line_clamp(rows),
+                    None => container.whitespace_nowrap(),
+                }
+                .child(text)
+            });
+            assert_eq!(layout.text(), expected, "{source:?} in {rows:?} rows");
         }
         cx.quit();
     }
