@@ -152,12 +152,16 @@ ClippedVertex clip_to_mask(float2 unit_vertex, Bounds bounds, Bounds mask) {
 
 // Convert linear RGB to sRGB
 float3 linear_to_srgb(float3 color) {
-    return pow(color, float3(1.0 / 2.2, 1.0 / 2.2, 1.0 / 2.2));
+    float3 higher = 1.055 * pow(max(color, 0.0), 1.0 / 2.4) - 0.055;
+    float3 use_lower = step(color, 0.0031308);
+    return lerp(higher, color * 12.92, use_lower);
 }
 
 // Convert sRGB to linear RGB
 float3 srgb_to_linear(float3 color) {
-    return pow(color, float3(2.2, 2.2, 2.2));
+    float3 higher = pow((color + 0.055) / 1.055, 2.4);
+    float3 use_lower = step(color, 0.04045);
+    return lerp(higher, color / 12.92, use_lower);
 }
 
 /// Hsla to sRGB conversion.

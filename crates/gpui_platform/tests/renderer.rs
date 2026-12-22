@@ -97,6 +97,20 @@ fn gradients_interpolate_in_their_color_space() -> Result<()> {
 }
 
 #[test]
+fn dark_oklab_gradients_use_the_srgb_transfer_function() -> Result<()> {
+    let mut renderer = headless_renderer()?;
+    // CSS `color-mix(in oklab, #000, #333)`. A plain 2.2 gamma gives 20.
+    let midpoint = gradient_midpoint(
+        renderer.as_mut(),
+        gpui::black(),
+        gpui::rgb(0x333333).into(),
+        ColorSpace::Oklab,
+    )?;
+    assert_color(midpoint, [13, 13, 13, 255]);
+    Ok(())
+}
+
+#[test]
 fn gradient_angle_is_independent_of_aspect_ratio() -> Result<()> {
     let mut renderer = headless_renderer()?;
     let background = linear_gradient(

@@ -1745,10 +1745,10 @@ impl MetalRenderer {
             );
 
             let pixel_format = CVPixelBufferGetPixelFormatType(image_buffer);
-            anyhow::ensure!(
-                pixel_format == kCVPixelFormatType_420YpCbCr8BiPlanarFullRange,
-                "unsupported surface pixel format: {pixel_format:#x}"
-            );
+            if pixel_format != kCVPixelFormatType_420YpCbCr8BiPlanarFullRange {
+                log::error!("unsupported surface pixel format: {pixel_format:#x}");
+                continue;
+            }
 
             let plane_texture = |plane, format| -> Result<CFRetained<CVMetalTexture>> {
                 let width = CVPixelBufferGetWidthOfPlane(image_buffer, plane);
@@ -2717,6 +2717,41 @@ mod tests {
             read_texture_to_image(&target_texture, opaque).unwrap(),
             image
         );
+    }
+
+    #[test]
+    fn an_unsupported_surface_leaves_the_rest_of_the_frame() -> Result<()> {
+        let mut image_buffer = ptr::null_mut();
+        // SAFETY: The output pointer is writable and there are no attributes.
+        let status = unsafe {
+            CVPixelBufferCreate(
+                None,
+                16,
+                16,
+                objc2_core_video::kCVPixelFormatType_32BGRA,
+                None,
+                ptr::NonNull::from(&mut image_buffer),
+            )
+        };
+        assert_eq!(status, kCVReturnSuccess);
+        let image_buffer = ptr::NonNull::new(image_buffer).context("creating pixel buffer")?;
+        let quad = solid(0., 0., 16., 16., gpui::white());
+        let mut scene = Scene::default();
+        scene.insert_primitive(quad);
+        scene.insert_primitive(PaintSurface {
+            order: 0,
+            bounds: quad.bounds,
+            content_mask: quad.content_mask,
+            // SAFETY: The successful create call transfers ownership of the buffer.
+            image_buffer: unsafe { CFRetained::from_raw(image_buffer) },
+        });
+        scene.finish();
+
+        let mut renderer = MetalRenderer::new_headless(Default::default())?;
+        let image =
+            renderer.render_scene_to_image(&scene, size(DevicePixels(16), DevicePixels(16)))?;
+        assert!(image.pixels().iter().all(|pixel| *pixel == [255; 4]));
+        Ok(())
     }
 
     const BACKDROP_SHADER: &str = r#"
