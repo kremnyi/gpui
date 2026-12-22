@@ -2252,6 +2252,8 @@ impl Dispatch<wl_keyboard::WlKeyboard, ()> for WaylandClientStatePtr {
                 state.enter_token.take();
                 // Prevent keyboard events from repeating after opening e.g. a file chooser and closing it quickly
                 state.repeat.current_id += 1;
+                // Leaving lifts every key, and the client is not told about later releases.
+                state.modifiers = Modifiers::default();
                 state.restore_cursor_after_hide();
 
                 if let Some(window) = keyboard_focused_window {
@@ -3642,6 +3644,44 @@ mod tests {
         for focused in ["window", "menu", "submenu"] {
             assert_eq!(outside_popups(focused, popup_parent), "window", "{focused}");
         }
+    }
+
+    #[test]
+    fn modifiers_are_released_when_the_keyboard_leaves() {
+        const CONTROL: u32 = 1 << 2;
+
+        let client = TestClient::connect();
+        let backend = client.connection().backend().downgrade();
+        let keyboard = wl_keyboard::WlKeyboard::inert(backend.clone());
+        let keymap = TEST_KEYMAP.as_bytes();
+        client.send(
+            &keyboard,
+            wl_keyboard::Event::Keymap {
+                format: WEnum::Value(wl_keyboard::KeymapFormat::XkbV1),
+                fd: keymap_file(keymap),
+                size: keymap.len() as u32,
+            },
+        );
+        client.send(
+            &keyboard,
+            wl_keyboard::Event::Modifiers {
+                serial: 1,
+                mods_depressed: CONTROL,
+                mods_latched: 0,
+                mods_locked: 0,
+                group: 0,
+            },
+        );
+        assert_eq!(client.state().modifiers, Modifiers::control());
+
+        client.send(
+            &keyboard,
+            wl_keyboard::Event::Leave {
+                serial: 2,
+                surface: wl_surface::WlSurface::inert(backend),
+            },
+        );
+        assert_eq!(client.state().modifiers, Modifiers::default());
     }
 
     #[test]
