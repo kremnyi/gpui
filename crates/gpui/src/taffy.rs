@@ -3,7 +3,10 @@ use crate::{
     Style, Window,
     element::PathHash,
     size,
-    util::{round_half_toward_zero, round_stroke_to_device_pixel, round_to_device_pixel},
+    util::{
+        round_half_toward_zero, round_stroke_to_device_pixel, round_to_device_pixel,
+        scale_to_device_pixels,
+    },
 };
 use gpui_util::collections::{FxHashMap, FxHashSet};
 use slotmap::{DefaultKey, KeyData, SecondaryMap};
@@ -546,7 +549,7 @@ impl TaffyLayoutEngine {
 
         let transform = |v: AvailableSpace| match v {
             AvailableSpace::Definite(pixels) => {
-                AvailableSpace::Definite(Pixels(pixels.0 * scale_factor))
+                AvailableSpace::Definite(Pixels(scale_to_device_pixels(pixels.0, scale_factor)))
             }
             AvailableSpace::MinContent => AvailableSpace::MinContent,
             AvailableSpace::MaxContent => AvailableSpace::MaxContent,

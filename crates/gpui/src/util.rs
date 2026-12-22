@@ -155,6 +155,19 @@ pub(crate) fn round_stroke_to_device_pixel(logical: f32, scale_factor: f32) -> f
 /// would otherwise cover one more pixel.
 const DEVICE_PIXEL_TOLERANCE: f32 = 1. / 256.;
 
+/// Scales a length without rounding it, except to correct the float error of a length that
+/// was a whole number of device pixels.
+#[inline]
+pub(crate) fn scale_to_device_pixels(logical: f32, scale_factor: f32) -> f32 {
+    let device = logical * scale_factor;
+    let whole = device.round();
+    if (device - whole).abs() <= DEVICE_PIXEL_TOLERANCE {
+        whole
+    } else {
+        device
+    }
+}
+
 #[inline]
 pub(crate) fn floor_to_device_pixel(logical: f32, scale_factor: f32) -> f32 {
     (logical * scale_factor + DEVICE_PIXEL_TOLERANCE).floor()
