@@ -638,6 +638,28 @@ mod tests {
     }
 
     #[test]
+    fn shift_with_a_key_that_has_no_shifted_character() {
+        // On the French layout, shift does nothing on the `²` key.
+        activate_layout(w!("0000040c"));
+        let mapper = WindowsKeyboardMapper::new();
+        // SAFETY: Mapping a virtual key only reads the active keyboard layout.
+        let scan_code = unsafe { MapVirtualKeyW(VK_OEM_7.0 as u32, MAPVK_VK_TO_VSC) };
+        let press = |modifiers| {
+            parse_normal_key(VK_OEM_7, LPARAM((scan_code as isize) << 16), modifiers)
+                .map(|(keystroke, _)| keystroke)
+        };
+        let plain = press(Modifiers::control()).unwrap();
+        assert_eq!(plain.key, "²");
+
+        let binding = Keystroke::parse("ctrl-shift-²").unwrap();
+        let mapped = mapper.map_key_equivalent(binding, false);
+        assert!(!plain.should_match(&mapped));
+        let shifted = press(Modifiers::control_shift()).expect("the key press is lost");
+        assert!(shifted.should_match(&mapped));
+        assert_eq!(*mapped.modifiers(), Modifiers::control_shift());
+    }
+
+    #[test]
     fn test_us_layout_keys() {
         for (key, vkey, shifted) in [
             (",", VK_OEM_COMMA, false),
