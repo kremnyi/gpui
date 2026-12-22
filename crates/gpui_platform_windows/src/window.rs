@@ -3958,6 +3958,46 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn returning_from_the_title_bar_dispatches_a_client_move() -> anyhow::Result<()> {
+        use gpui::{DispatchEventResult, PlatformInput};
+        use std::rc::Rc;
+        use windows::Win32::{
+            Foundation::{LPARAM, WPARAM},
+            UI::WindowsAndMessaging::{SendMessageW, WM_MOUSEMOVE, WM_NCMOUSEMOVE},
+        };
+
+        let moves = with_custom_title_bar(|_, hwnd, _, platform| {
+            let inner = platform.window_for_test(hwnd).unwrap();
+            let moves = Rc::new(Cell::new(0));
+            let count = moves.clone();
+            inner.state.callbacks.input.set(Some(Box::new(move |event| {
+                if matches!(event, PlatformInput::MouseMove(_)) {
+                    count.set(count.get() + 1);
+                }
+                DispatchEventResult {
+                    propagate: false,
+                    default_prevented: false,
+                }
+            })));
+            let client = LPARAM(0x0040_0010);
+            // SAFETY: The messages target the live test window and carry only coordinates and a hit code.
+            unsafe {
+                SendMessageW(hwnd, WM_MOUSEMOVE, None, Some(client));
+                SendMessageW(
+                    hwnd,
+                    WM_NCMOUSEMOVE,
+                    Some(WPARAM(HTCAPTION as usize)),
+                    Some(LPARAM(0x0010_0010)),
+                );
+                SendMessageW(hwnd, WM_MOUSEMOVE, None, Some(client));
+            }
+            moves.get()
+        })?;
+        assert_eq!(moves, 3);
+        Ok(())
+    }
+
+    #[test]
     fn synthetic_mouse_move_keeps_the_cursor_hidden() -> anyhow::Result<()> {
         use gpui::Platform;
         use windows::Win32::UI::WindowsAndMessaging::{SendMessageW, WM_MOUSEMOVE};
