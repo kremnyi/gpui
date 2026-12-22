@@ -1075,6 +1075,23 @@ mod tests {
     }
 
     #[test]
+    fn test_unbind_accepts_a_deprecated_action_name() {
+        #[derive(Clone, Debug, Default, PartialEq, Action)]
+        #[action(namespace = test_only, deprecated_aliases = ["test_only::OldName"])]
+        struct NewName;
+
+        let unbind = crate::action::ActionRegistry::default()
+            .build_action("gpui::Unbind", Some("test_only::OldName".into()))
+            .unwrap();
+        let mut unbind_tab = KeyBinding::new("tab", NoAction, None);
+        unbind_tab.action = unbind;
+        let keymap = Keymap::new(vec![KeyBinding::new("tab", NewName, None), unbind_tab]);
+
+        let (bindings, _) = keymap.bindings_for_input(&[Keystroke::parse("tab").unwrap()], &[]);
+        assert!(bindings.is_empty());
+    }
+
+    #[test]
     fn test_source_precedence_sorting() {
         // KeybindSource precedence: User (0) > Vim (1) > Base (2) > Default (3)
         // Test that user keymaps take precedence over default keymaps at the same context depth
