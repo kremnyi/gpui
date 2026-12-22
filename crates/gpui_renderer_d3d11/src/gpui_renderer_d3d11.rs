@@ -97,14 +97,41 @@ impl D3D11Session {
 
             // Recreating the device too soon after loss can leave windows blank.
             std::thread::sleep(Duration::from_millis(350));
-            graphics.devices = try_to_recover_from_device_lost(|| {
-                DirectXDevices::new()
-                    .context("Failed to recreate new DirectX devices after device lost")
+            graphics.replace_devices(|| {
+                try_to_recover_from_device_lost(|| {
+                    DirectXDevices::new()
+                        .context("Failed to recreate new DirectX devices after device lost")
+                })
             })?;
             log::info!("DirectX devices successfully recreated.");
 
             on_recovered(&graphics);
             Ok(())
         }
+    }
+
+    fn replace_devices(&mut self, create: impl FnOnce() -> Result<DirectXDevices>) -> Result<()> {
+        self.devices = create()?;
+        // Until the windows get the new devices, only resizes on the old ones can fail.
+        self.invalidate_devices.store(false, Ordering::Release);
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn replacing_devices_answers_the_requests_made_about_the_old_ones() -> Result<()> {
+        let mut session = D3D11Session::new(true)?;
+        let requested = session.invalidate_devices.clone();
+        session.replace_devices(|| {
+            // A window failed to resize its swap chain on the lost device.
+            requested.store(true, Ordering::Release);
+            DirectXDevices::new()
+        })?;
+        assert!(!requested.load(Ordering::Acquire));
+        Ok(())
     }
 }

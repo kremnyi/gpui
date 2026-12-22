@@ -16,14 +16,11 @@ use gpui::{
     AtlasTextureList, AtlasTile, Bounds, DevicePixels, PlatformAtlas, Point, Size,
 };
 
+use crate::directx_devices::max_texture_dimension;
+
 const DEFAULT_ATLAS_SIZE: Size<DevicePixels> = Size {
     width: DevicePixels(1024),
     height: DevicePixels(1024),
-};
-
-const MAX_ATLAS_SIZE: Size<DevicePixels> = Size {
-    width: DevicePixels(16384),
-    height: DevicePixels(16384),
 };
 
 const DEDICATED_TEXTURE_THRESHOLD: i32 = 512;
@@ -79,7 +76,7 @@ impl AtlasChanges {
             texture,
             Bounds {
                 origin: Point::default(),
-                size: MAX_ATLAS_SIZE,
+                size: Size::new(DevicePixels(i32::MAX), DevicePixels(i32::MAX)),
             },
         );
     }
@@ -96,6 +93,7 @@ struct DirectXAtlasTextures {
     monochrome_textures: AtlasTextureList<DirectXAtlasTexture>,
     polychrome_textures: AtlasTextureList<DirectXAtlasTexture>,
     subpixel_textures: AtlasTextureList<DirectXAtlasTexture>,
+    max_size: Size<DevicePixels>,
     changes: AtlasChanges,
 }
 
@@ -119,6 +117,7 @@ impl DirectXAtlas {
             monochrome_textures: Default::default(),
             polychrome_textures: Default::default(),
             subpixel_textures: Default::default(),
+            max_size: max_texture_size(device),
             changes: AtlasChanges::default(),
         });
         let glyphs_invalidated = state.glyphs_invalidated_flag();
@@ -157,6 +156,7 @@ impl DirectXAtlas {
             textures.monochrome_textures = AtlasTextureList::default();
             textures.polychrome_textures = AtlasTextureList::default();
             textures.subpixel_textures = AtlasTextureList::default();
+            textures.max_size = max_texture_size(device);
             textures.changes = AtlasChanges::Everything;
         });
     }
@@ -172,7 +172,7 @@ impl PlatformAtlas for DirectXAtlas {
     }
 
     fn max_texture_dimension(&self) -> DevicePixels {
-        MAX_ATLAS_SIZE.width
+        self.state.borrow().backend.max_size.width
     }
 
     fn get_or_insert_with<'a>(
@@ -210,6 +210,20 @@ impl AtlasBackend for DirectXAtlasTextures {
         size: Size<DevicePixels>,
         bytes: &[u8],
     ) -> anyhow::Result<AtlasTile> {
+        // `UpdateSubresource` trusts the size of the tile, so the driver would read past the end
+        // of a shorter slice.
+        let bytes_per_pixel = match kind {
+            AtlasTextureKind::Monochrome => 1,
+            AtlasTextureKind::Polychrome | AtlasTextureKind::Subpixel => 4,
+        };
+        let required = (size.width.0.max(0) as usize)
+            .saturating_mul(size.height.0.max(0) as usize)
+            .saturating_mul(bytes_per_pixel);
+        anyhow::ensure!(
+            bytes.len() >= required,
+            "atlas tile needs {required} bytes, got {}",
+            bytes.len()
+        );
         let tile = self
             .allocate(size, kind, is_image)
             .ok_or_else(|| anyhow::anyhow!("failed to allocate"))?;
@@ -261,8 +275,8 @@ impl DirectXAtlasTextures {
     ) -> Option<AtlasTile> {
         if size.width.0 <= 0
             || size.height.0 <= 0
-            || size.width > MAX_ATLAS_SIZE.width
-            || size.height > MAX_ATLAS_SIZE.height
+            || size.width > self.max_size.width
+            || size.height > self.max_size.height
         {
             return None;
         }
@@ -296,7 +310,7 @@ impl DirectXAtlasTextures {
         is_image: bool,
     ) -> Option<&mut DirectXAtlasTexture> {
         let size = if dedicated {
-            min_size.min(&MAX_ATLAS_SIZE)
+            min_size.min(&self.max_size)
         } else {
             DEFAULT_ATLAS_SIZE
         };
@@ -420,24 +434,8 @@ impl DirectXAtlasTexture {
         bounds: Bounds<DevicePixels>,
         bytes: &[u8],
     ) {
-        // `UpdateSubresource` reads `row_pitch * height` bytes from `bytes` based on the
-        // `D3D11_BOX` below. If the caller hands us a slice shorter than that, the driver would
-        // over-read past the end of the source buffer (potentially by multiple megabytes), so bail
-        // out instead. This is a first-insert path rather than a per-frame one, so the check is
-        // effectively free.
-        let row_bytes = bounds.size.width.to_bytes(self.bytes_per_pixel as u8) as usize;
-        let expected = row_bytes * bounds.size.height.0.max(0) as usize;
-        if bytes.len() < expected {
-            log::error!(
-                "DirectXAtlasTexture::upload: source slice is {} bytes but the {}x{} region \
-                 requires {} bytes; skipping upload to avoid a driver over-read",
-                bytes.len(),
-                bounds.size.width.0,
-                bounds.size.height.0,
-                expected,
-            );
-            return;
-        }
+        // SAFETY: `insert` checked that `bytes` covers every row of the box, which `allocate`
+        // placed inside this texture.
         unsafe {
             device_context.UpdateSubresource(
                 &self.texture,
@@ -466,6 +464,11 @@ impl DirectXAtlasTexture {
     }
 }
 
+fn max_texture_size(device: &ID3D11Device) -> Size<DevicePixels> {
+    let dimension = DevicePixels(max_texture_dimension(device) as i32);
+    Size::new(dimension, dimension)
+}
+
 fn device_size_to_etagere(size: Size<DevicePixels>) -> etagere::Size {
     etagere::Size::new(size.width.into(), size.height.into())
 }
@@ -485,12 +488,16 @@ mod tests {
     use windows::Win32::{
         Foundation::HMODULE,
         Graphics::{
-            Direct3D::D3D_DRIVER_TYPE_WARP,
+            Direct3D::{D3D_DRIVER_TYPE_WARP, D3D_FEATURE_LEVEL, D3D_FEATURE_LEVEL_10_1},
             Direct3D11::{D3D11_CREATE_DEVICE_BGRA_SUPPORT, D3D11_SDK_VERSION, D3D11CreateDevice},
         },
     };
 
     fn create_atlas() -> DirectXAtlas {
+        create_atlas_at(None)
+    }
+
+    fn create_atlas_at(feature_levels: Option<&[D3D_FEATURE_LEVEL]>) -> DirectXAtlas {
         let mut device: Option<ID3D11Device> = None;
         let mut device_context: Option<ID3D11DeviceContext> = None;
         unsafe {
@@ -499,7 +506,7 @@ mod tests {
                 D3D_DRIVER_TYPE_WARP,
                 HMODULE::default(),
                 D3D11_CREATE_DEVICE_BGRA_SUPPORT,
-                None,
+                feature_levels,
                 D3D11_SDK_VERSION,
                 Some(&mut device),
                 None,
@@ -528,6 +535,38 @@ mod tests {
             })
             .expect("allocation should succeed")
             .expect("callback returns Some")
+    }
+
+    #[test]
+    fn short_image_upload_leaves_the_key_free_for_a_retry() -> anyhow::Result<()> {
+        let atlas = create_atlas();
+        let key = make_image_key(1);
+        let size = Size::new(DevicePixels(2), DevicePixels(2));
+        let result = atlas.get_or_insert_with(key.clone(), &mut || {
+            Ok(Some((size, Cow::Borrowed(&[0; 15]))))
+        });
+        assert!(result.is_err());
+
+        let mut built_again = false;
+        let tile = atlas.get_or_insert_with(key, &mut || {
+            built_again = true;
+            Ok(Some((size, Cow::Borrowed(&[0; 16]))))
+        })?;
+        assert!(built_again && tile.is_some());
+        Ok(())
+    }
+
+    #[test]
+    fn texture_limit_follows_the_feature_level() {
+        let atlas = create_atlas_at(Some(&[D3D_FEATURE_LEVEL_10_1]));
+        let largest = atlas.max_texture_dimension();
+        assert_eq!(largest, DevicePixels(8192));
+        insert_tile(
+            &atlas,
+            make_image_key(1),
+            Size::new(largest, DevicePixels(1)),
+        );
+        assert_eq!(create_atlas().max_texture_dimension(), DevicePixels(16384));
     }
 
     #[test]
