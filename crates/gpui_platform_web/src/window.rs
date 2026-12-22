@@ -772,7 +772,11 @@ impl PlatformWindow for WebWindow {
     }
 
     fn set_input_handler(&mut self, input_handler: PlatformInputHandler) {
+        let field = input_handler.focus_id();
         self.inner.state.borrow_mut().input_handler = Some(input_handler);
+        if self.inner.ime_mirror.set_input_field(field) {
+            self.inner.schedule_ime_mirror_sync();
+        }
     }
 
     fn take_input_handler(&mut self) -> Option<PlatformInputHandler> {
@@ -839,6 +843,14 @@ impl PlatformWindow for WebWindow {
     }
 
     fn text_input_state_changed(&self, change: TextInputStateChange) {
+        // The IME edits the mirror, so it must not keep the text of the previous
+        // input, or the text from before an edit by the app.
+        match change {
+            TextInputStateChange::FocusGained
+            | TextInputStateChange::SelectionChanged
+            | TextInputStateChange::ContentChanged => self.inner.schedule_ime_mirror_sync(),
+            TextInputStateChange::FocusLost => {}
+        }
         // React to editability transitions, not each frame: manually dismissing
         // the keyboard must remain effective until another editing gesture.
         // On desktop, the DOM input remains the keyboard event receiver even
