@@ -1819,6 +1819,11 @@ impl PlatformWindow for WaylandWindow {
             return;
         }
 
+        // The compositor chose the size, and xdg-shell requires a maximized window to keep it.
+        if state.maximized || state.fullscreen {
+            return;
+        }
+
         let state_ptr = self.0.clone();
 
         // A popup's placement is the compositor's, so a resize re-runs the positioner and the
@@ -1837,6 +1842,9 @@ impl PlatformWindow for WaylandWindow {
             }
             return;
         }
+
+        // The size to restore after the window was maximized or fullscreen.
+        state.window_bounds.size = size;
 
         // Keep window geometry consistent with configure handling. On Wayland, window geometry is
         // surface-local: resizing should not attempt to translate the window; the compositor
