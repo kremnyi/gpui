@@ -5900,6 +5900,46 @@ mod tests {
         });
     }
 
+    #[gpui::test]
+    fn test_a11y_active_descendant_in_a_deferred_child(cx: &mut TestAppContext) {
+        struct View {
+            focus_handle: FocusHandle,
+        }
+
+        impl Render for View {
+            fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+                div()
+                    .id("combobox")
+                    .role(accesskit::Role::ComboBox)
+                    .track_focus(&self.focus_handle)
+                    .child(crate::deferred(
+                        div()
+                            .id("option")
+                            .role(accesskit::Role::ListBoxOption)
+                            .aria_label("option")
+                            .aria_active_descendant(),
+                    ))
+            }
+        }
+
+        let (view, cx) = cx.add_window_view(|_, cx| View {
+            focus_handle: cx.focus_handle(),
+        });
+        cx.simulate_accessibility_activation();
+        cx.update(|window, cx| {
+            let focus_handle = view.read(cx).focus_handle.clone();
+            window.focus(&focus_handle, cx);
+            window.draw(cx).clear(cx);
+            let update = window.last_a11y_tree_update().unwrap();
+            let (option, _) = update
+                .nodes
+                .iter()
+                .find(|(_, node)| node.label() == Some("option"))
+                .unwrap();
+            assert_eq!(update.focus, *option);
+        });
+    }
+
     /// Two focusable, clickable elements ("a" and "b") used to exercise the
     /// Enter/Space -> synthesized click press/release pairing.
     struct KeyboardActivationTest {
