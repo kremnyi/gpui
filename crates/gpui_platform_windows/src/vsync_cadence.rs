@@ -270,11 +270,8 @@ mod tests {
             WaitDecision::NativeCallback
         );
         cadence.set_interval(interval);
-        let fallback = cadence.on_wait_finished(
-            Duration::from_micros(100),
-            true,
-            Duration::from_micros(100),
-        );
+        let fallback =
+            cadence.on_wait_finished(Duration::from_micros(100), true, Duration::from_micros(100));
         assert_eq!(
             fallback,
             WaitDecision::FallbackSleep(Duration::from_nanos(16_566_667))

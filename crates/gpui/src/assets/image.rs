@@ -262,6 +262,12 @@ mod image_tests {
     }
 
     #[test]
+    fn test_gif_frame_without_a_delay_lasts_100ms() {
+        let image = decode(&gif_with_canvas(1, 1), 0, 4).expect("GIF should decode");
+        assert_eq!(image.frame_duration(0), Duration::from_millis(100));
+    }
+
+    #[test]
     fn test_gif_with_unreadable_block_keeps_earlier_frames() {
         let mut bytes = gif_with_canvas(1, 1);
         // A stray byte where the trailer belongs. The decoder rejects it on every call.
