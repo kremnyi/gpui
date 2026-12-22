@@ -211,7 +211,12 @@ impl Keystroke {
                 // are accepted case insensitively and stored how we expect so they are matched properly
                 key_str.make_ascii_lowercase()
             }
-            key = Some(key_str);
+            key = Some(match key_str.as_str() {
+                " " => "space".into(),
+                "\t" => "tab".into(),
+                "\n" => "enter".into(),
+                _ => key_str,
+            });
         }
 
         // Allow for the user to specify a keystroke modifier as the key itself
