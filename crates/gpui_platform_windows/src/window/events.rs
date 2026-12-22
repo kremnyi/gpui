@@ -289,23 +289,10 @@ impl WindowsWindowInner {
         unsafe { RevokeDragDrop(self.hwnd) }.log_err();
         let callback = { self.state.callbacks.close.take() };
         if let Some(owner) = self.modal_owner {
-            let registry = &self.resources.registry;
-            let target = if registry.has_modal_dialog(owner) {
-                registry
-                    .activation_target(registry.get(owner))
-                    .map(|window| window.hwnd)
-            } else {
-                // SAFETY: The dialog is being destroyed before its native owner.
-                unsafe {
-                    let _ = EnableWindow(owner, true);
-                }
-                Some(owner)
-            };
-            if let Some(target) = target {
-                // SAFETY: The target is a live window of this UI thread.
-                unsafe {
-                    let _ = SetForegroundWindow(target);
-                }
+            // SAFETY: The dialog is being destroyed before its native owner.
+            unsafe {
+                let _ = EnableWindow(owner, true);
+                let _ = SetForegroundWindow(owner);
             }
         }
 

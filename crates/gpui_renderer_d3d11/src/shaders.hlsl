@@ -5,8 +5,7 @@ cbuffer GlobalParams: register(b0) {
     float subpixel_enhanced_contrast;
     uint is_bgr;
     float depth_scale;
-    uint sparse_damage;
-    uint global_pad;
+    uint2 global_pad;
 };
 
 cbuffer BatchParams: register(b1) {
@@ -567,14 +566,10 @@ struct QuadFragmentInput {
     PreparedBackground background;
 };
 
-bool has_opaque_fill(Quad quad) {
-    return quad.background.tag == 0u && quad.background.solid.a >= 1.0;
-}
-
-// Only plain rectangles can skip the quad pass entirely. Shaped quads still
-// need it for their borders and rounded corners.
+// Opaque rectangles are drawn by the opaque pass instead of the quad pass.
 bool is_opaque_rectangle(Quad quad) {
-    return has_opaque_fill(quad)
+    return quad.background.tag == 0u
+        && quad.background.solid.a >= 1.0
         && !has_rounded_corners(quad.corner_radii)
         && !has_border(quad.border_widths);
 }
@@ -932,10 +927,7 @@ OpaqueQuadFragmentInput opaque_quad_vertex(uint vertex_id: SV_VertexID, uint ins
     Quad quad = quads[quad_id];
 
     OpaqueQuadFragmentInput output;
-    // On sparse WARP updates the depth mask already rejects most pixels.
-    // Rasterizing extra interiors across the gaps costs more than it saves.
-    bool shaped = is_shaped(quad);
-    if (!has_opaque_fill(quad) || (shaped && sparse_damage != 0u)) {
+    if (!is_opaque_rectangle(quad)) {
         output.position = CULLED_POSITION;
         output.color = float4(0.0, 0.0, 0.0, 0.0);
         return output;
@@ -943,27 +935,6 @@ OpaqueQuadFragmentInput opaque_quad_vertex(uint vertex_id: SV_VertexID, uint ins
 
     float2 unit_vertex = float2(float(vertex_id & 1u), 0.5 * float(vertex_id & 2u));
     ClippedVertex vertex = clip_to_mask(unit_vertex, quad.bounds, quad.content_mask);
-
-    if (shaped) {
-        // quad_fragment returns the fill away from borders and curves. A curve
-        // needs both coordinates near a corner, so inset only the longer axis
-        // by its reach. Leave one extra pixel for antialiasing and snapping.
-        Corners r = quad.corner_radii;
-        float reach = max(max(r.top_left, r.top_right), max(r.bottom_left, r.bottom_right));
-        if (corner_curve(quad) == CORNER_CURVE_CONTINUOUS) {
-            reach *= CONTINUOUS_CORNER_REACH;
-        }
-        Edges b = quad.border_widths;
-        float2 border = float2(max(b.left, b.right), max(b.top, b.bottom));
-        float2 curve = quad.bounds.size.x >= quad.bounds.size.y
-            ? float2(reach, 0.) : float2(0., reach);
-        float2 inset = max(border, curve) + 1.;
-        // Clamp the already clipped vertices so the mask edges keep the same
-        // rounding. An empty interior collapses to a degenerate strip.
-        float2 start = quad.bounds.origin + inset;
-        float2 end = quad.bounds.origin + quad.bounds.size - inset;
-        vertex.position = min(max(vertex.position, start), end);
-    }
 
     output.position = to_device_position_impl(vertex.position);
     output.position.z = quad_depth(quad_id);

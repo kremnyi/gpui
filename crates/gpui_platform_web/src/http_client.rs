@@ -1,3 +1,4 @@
+use crate::byte_string;
 use anyhow::{Context as _, anyhow};
 use futures::{AsyncRead, AsyncReadExt as _, FutureExt as _, TryStreamExt as _, channel::oneshot};
 use gpui::SendForegroundExecutor;
@@ -166,11 +167,8 @@ async fn fetch(
 
     let request_headers = request.headers();
     for (name, value) in &parts.headers {
-        let value_str = value
-            .to_str()
-            .map_err(|_| anyhow!("non-ASCII header value for {name}"))?;
         request_headers
-            .set(name.as_str(), value_str)
+            .set(name.as_str(), &byte_string::from_bytes(value.as_bytes()))
             .map_err(|error| anyhow!("failed to set header {name}: {error:?}"))?;
     }
 
@@ -192,7 +190,12 @@ async fn fetch(
     let header_pairs = js_sys::Array::from(&web_response.headers());
     for index in 0..header_pairs.length() {
         match header_pairs.get(index).dyn_into::<js_sys::Array>() {
-            Ok(pair) => match (pair.get(0).as_string(), pair.get(1).as_string()) {
+            Ok(pair) => match (
+                pair.get(0).as_string(),
+                pair.get(1)
+                    .as_string()
+                    .and_then(|value| byte_string::to_bytes(&value)),
+            ) {
                 (Some(name), Some(value)) => {
                     builder = builder.header(name, value);
                 }

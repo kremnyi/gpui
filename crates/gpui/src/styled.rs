@@ -653,9 +653,7 @@ pub trait Styled: Sized {
     ///
     /// This value cascades to its child elements.
     fn text_decoration_none(mut self) -> Self {
-        let style = self.text_style();
-        style.underline = Some(UnderlineStyle::default());
-        style.strikethrough = Some(StrikethroughStyle::default());
+        self.text_style().underline = Some(UnderlineStyle::default());
         self
     }
 
@@ -964,20 +962,6 @@ mod tests {
         cx.simulate_mouse_move(point(px(10.), px(10.)), None, Modifiers::default());
 
         assert_eq!(underline_count(cx), 0);
-    }
-
-    #[gpui::test]
-    fn text_decoration_none_removes_an_inherited_strikethrough(cx: &mut TestAppContext) {
-        let cx = cx.add_empty_window();
-
-        cx.draw(point(px(0.), px(0.)), size(px(100.), px(100.)), |_, _| {
-            div()
-                .line_through()
-                .child(div().child("struck"))
-                .child(div().text_decoration_none().child("plain"))
-        });
-
-        assert_eq!(underline_count(cx), 1);
     }
 
     #[gpui::test]

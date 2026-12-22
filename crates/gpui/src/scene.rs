@@ -304,7 +304,7 @@ impl Scene {
     }
 
     pub fn insert_primitive(&mut self, primitive: impl Into<Primitive>) {
-        self.try_insert_primitive(Cow::Owned(primitive.into()), None);
+        self.try_insert_primitive(Cow::Owned(primitive.into()));
     }
 
     pub(crate) fn record_culled_primitive(&mut self) {
@@ -312,22 +312,12 @@ impl Scene {
     }
 
     /// Returns whether the primitive was kept, rather than clipped away.
-    ///
-    /// `animated_bounds` is the area an animated primitive moves through, which
-    /// decides its visibility and draw order in place of its current bounds.
-    fn try_insert_primitive(
-        &mut self,
-        primitive: Cow<'_, Primitive>,
-        animated_bounds: Option<Bounds<ScaledPixels>>,
-    ) -> bool {
+    fn try_insert_primitive(&mut self, primitive: Cow<'_, Primitive>) -> bool {
         if self.composite.recording {
             return self.try_insert_recorded_primitive(primitive);
         }
 
-        let clipped_bounds = match animated_bounds {
-            Some(bounds) => bounds.intersect(&primitive.content_mask().bounds),
-            None => primitive.clipped_bounds(),
-        };
+        let clipped_bounds = primitive.clipped_bounds();
         if clipped_bounds.is_empty() {
             self.record_culled_primitive();
             return false;
@@ -460,7 +450,7 @@ impl Scene {
         while let [operation, rest @ ..] = operations {
             match operation {
                 PaintOperation::Primitive(primitive) => {
-                    self.try_insert_primitive(Cow::Borrowed(primitive), None);
+                    self.try_insert_primitive(Cow::Borrowed(primitive));
                     operations = rest;
                 }
                 PaintOperation::AnimatedSprite(sprite, animation) => {
@@ -514,12 +504,7 @@ impl Scene {
     ) {
         sprite.animation = SpriteAnimationId(self.animations.len() as u32);
         animation.base_color = sprite.color;
-        let animated_bounds = animation.transformation.swept_bounds(
-            sprite.bounds,
-            animation.center,
-            animation.scale_factor,
-        );
-        if self.try_insert_primitive(Cow::Owned(sprite.into()), Some(animated_bounds)) {
+        if self.try_insert_primitive(Cow::Owned(sprite.into())) {
             self.animations.push(animation);
         }
     }
@@ -2826,42 +2811,6 @@ mod tests {
         assert_eq!(scene.culled_primitives(), 0);
         scene.advance_animations(std::time::Duration::from_secs(1));
         assert!(scene.monochrome_sprites[0].transformation.translation[0] > 100.0);
-    }
-
-    #[test]
-    fn animated_sprite_stays_below_a_later_quad_it_moves_under() {
-        use crate::{AtlasTextureKind, Transformation, px};
-        let bounds = square(0.);
-        let timed = TimedTransformation::new(Duration::from_secs(1))
-            .to(Transformation::translate(point(px(50.), px(0.))));
-        let mut scene = Scene::default();
-        scene.insert_animated_sprite(
-            MonochromeSprite {
-                order: 0,
-                animation: SpriteAnimationId::NONE,
-                tile: AtlasTile {
-                    texture_id: AtlasTextureId {
-                        index: 0,
-                        kind: AtlasTextureKind::Monochrome,
-                    },
-                    tile_id: crate::TileId(0),
-                    padding: 0,
-                    bounds: Bounds::default(),
-                },
-                bounds,
-                content_mask: ContentMask {
-                    bounds: Bounds::new(bounds.origin, size(ScaledPixels(100.), ScaledPixels(10.))),
-                },
-                color: Hsla::default(),
-                transformation: TransformationMatrix::unit(),
-            },
-            SpriteAnimation::new(timed, point(px(5.), px(5.)), 1.),
-        );
-        scene.insert_primitive(quad(50.));
-        assert_eq!(
-            batch_labels(&mut scene),
-            ["monochrome sprites (1) on atlas 0", "quads (1)"]
-        );
     }
 
     #[test]
