@@ -965,6 +965,20 @@ mod tests {
     }
 
     #[gpui::test]
+    fn text_decoration_none_removes_an_inherited_strikethrough(cx: &mut TestAppContext) {
+        let cx = cx.add_empty_window();
+
+        cx.draw(point(px(0.), px(0.)), size(px(100.), px(100.)), |_, _| {
+            div()
+                .line_through()
+                .child(div().child("struck"))
+                .child(div().text_decoration_none().child("plain"))
+        });
+
+        assert_eq!(underline_count(cx), 1);
+    }
+
+    #[gpui::test]
     fn text_decoration_none_removes_an_inherited_underline(cx: &mut TestAppContext) {
         let cx = cx.add_empty_window();
 
