@@ -4874,6 +4874,55 @@ mod tests {
         }
     }
 
+    struct DebuggedTooltip;
+
+    impl Render for DebuggedTooltip {
+        fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+            div()
+                .w(px(20.))
+                .h(px(20.))
+                .debug_selector(|| "tooltip".into())
+        }
+    }
+
+    struct TooltipUnderPointer;
+
+    impl Render for TooltipUnderPointer {
+        fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+            div().size_full().child(
+                div()
+                    .id("target")
+                    .w(px(50.))
+                    .h(px(50.))
+                    .tooltip(|_, cx| cx.new(|_| DebuggedTooltip).into()),
+            )
+        }
+    }
+
+    #[gpui::test]
+    fn tooltip_goes_away_when_the_pointer_leaves_the_window(cx: &mut TestAppContext) {
+        let (_, cx) = cx.add_window_view(|_, _| TooltipUnderPointer);
+        let position = point(px(10.), px(10.));
+        let exit = MouseExitEvent {
+            position,
+            ..Default::default()
+        };
+
+        for leave_before_shown in [true, false] {
+            cx.simulate_mouse_move(position, None, Modifiers::default());
+            if leave_before_shown {
+                cx.simulate_event(exit.clone());
+            }
+            cx.executor().advance_clock(DEFAULT_TOOLTIP_SHOW_DELAY);
+            cx.run_until_parked();
+            if !leave_before_shown {
+                assert!(cx.debug_bounds("tooltip").is_some());
+                cx.simulate_event(exit.clone());
+            }
+            assert_eq!(cx.debug_bounds("tooltip"), None);
+        }
+    }
+
     struct ScrollView(Option<AnyElement>);
 
     impl ScrollView {
@@ -6384,6 +6433,41 @@ mod tests {
                 assert_eq!(window.focused(cx).as_ref(), Some(start));
             });
         }
+    }
+
+    #[gpui::test]
+    fn tab_group_container_comes_before_its_tab_stops(cx: &mut TestAppContext) {
+        struct IndexedGroup([FocusHandle; 3]);
+
+        impl Render for IndexedGroup {
+            fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+                let [container, item, after] = &self.0;
+                div()
+                    .child(
+                        div()
+                            .track_focus(container)
+                            .tab_group()
+                            .child(div().track_focus(item)),
+                    )
+                    .child(div().track_focus(after))
+            }
+        }
+
+        let (view, cx) = cx.add_window_view(|_, cx| {
+            IndexedGroup([
+                cx.focus_handle().tab_index(1),
+                cx.focus_handle().tab_stop(true),
+                cx.focus_handle().tab_index(2).tab_stop(true),
+            ])
+        });
+
+        cx.update(|window, cx| {
+            let [container, item, _] = view.read(cx).0.clone();
+            window.draw(cx).clear(cx);
+            window.focus(&container, cx);
+            window.focus_next(cx);
+            assert_eq!(window.focused(cx).as_ref(), Some(&item));
+        });
     }
 
     #[gpui::test]
