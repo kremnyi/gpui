@@ -811,6 +811,26 @@ mod tests {
     }
 
     #[test]
+    fn clipboard_true_color_dib_skips_the_optional_palette() {
+        let mut dib = vec![0u8; 40];
+        dib[0..4].copy_from_slice(&40u32.to_le_bytes());
+        dib[4..8].copy_from_slice(&1u32.to_le_bytes());
+        dib[8..12].copy_from_slice(&1u32.to_le_bytes());
+        dib[12..14].copy_from_slice(&1u16.to_le_bytes());
+        dib[14..16].copy_from_slice(&24u16.to_le_bytes());
+        dib[32..36].copy_from_slice(&1u32.to_le_bytes());
+        dib.extend_from_slice(&[0, 0, 0, 0]); // palette
+        dib.extend_from_slice(&[30, 20, 10, 0]); // padded row
+
+        let bmp = convert_dib_to_bmp(&dib).unwrap();
+        let image = image::load_from_memory_with_format(&bmp, image::ImageFormat::Bmp).unwrap();
+        assert_eq!(image.into_rgb8().into_raw(), [10, 20, 30]);
+
+        dib[32..36].copy_from_slice(&u32::MAX.to_le_bytes());
+        assert!(convert_dib_to_bmp(&dib).is_none());
+    }
+
+    #[test]
     fn clipboard_dib_pixels_start_after_the_masks_that_are_there() {
         // A 2x1, 32-bit `BI_BITFIELDS` DIB. A 40-byte header is followed by the masks,
         // larger headers hold them, and some producers repeat them after those too.
