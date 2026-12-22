@@ -30,11 +30,17 @@ name = "text_input"
 path = "tests/text_input.rs"
 harness = false
 
+[[test]]
+name = "unknown_text_length"
+path = "tests/unknown_text_length.rs"
+harness = false
+
 [features]
 runtime_shaders = ["gpui_renderer_metal/runtime_shaders"]
 
 
 [target.'cfg(target_os = "ios")'.dev-dependencies]
+gpui = { workspace = true, features = ["test-support"] }
 gpui_platform.workspace = true
 objc2-ui-kit = { workspace = true, features = ["UIConversationContext"] }
 slotmap.workspace = true
