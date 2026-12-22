@@ -4280,6 +4280,35 @@ mod test {
     }
 
     #[gpui::test]
+    fn async_app_read_default_global_notifies_only_on_creation(cx: &mut TestAppContext) {
+        #[derive(Default)]
+        struct Counter(usize);
+        impl crate::Global for Counter {}
+
+        let notifications = Rc::new(Cell::new(0));
+        let _subscription = cx.update(|cx| {
+            let notifications = notifications.clone();
+            cx.observe_global::<Counter>(move |_| notifications.set(notifications.get() + 1))
+        });
+        let async_app = cx.to_async();
+
+        assert_eq!(
+            async_app.read_default_global(|counter: &Counter, _| counter.0),
+            0
+        );
+        assert_eq!(notifications.get(), 1);
+
+        async_app.update_global(|counter: &mut Counter, _| counter.0 = 7);
+        assert_eq!(notifications.get(), 2);
+
+        assert_eq!(
+            async_app.read_default_global(|counter: &Counter, _| counter.0),
+            7
+        );
+        assert_eq!(notifications.get(), 2);
+    }
+
+    #[gpui::test]
     fn display_observers_flush_refresh_effect(cx: &mut TestAppContext) {
         let render_count = Rc::new(Cell::new(0));
         let _window = cx.add_window({
