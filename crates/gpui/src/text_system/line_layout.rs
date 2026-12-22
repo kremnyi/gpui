@@ -501,6 +501,9 @@ impl LineLayout {
         if count == 0 {
             return Some(current);
         }
+        if clusters.order == GlyphIndexOrder::Descending {
+            return visual_index_in_rtl_line(&indices, current, direction, count, self.len);
+        }
         let stops = visual_caret_stops(&clusters, &clusters, &indices, self.len, self.width);
         let current = if stops.contains(&current) {
             current
@@ -1095,6 +1098,26 @@ fn visual_index_from_stops(
         VisualCaretDirection::Right => position.checked_add(count)?,
     };
     stops.get(target).copied()
+}
+
+/// Moving left follows the source order, even between clusters at the same position.
+fn visual_index_in_rtl_line(
+    indices: &[usize],
+    index: usize,
+    direction: VisualCaretDirection,
+    count: usize,
+    len: usize,
+) -> Option<usize> {
+    let start = indices.partition_point(|&offset| offset < index);
+    let target = match direction {
+        VisualCaretDirection::Left => start.checked_add(count)?,
+        VisualCaretDirection::Right => start.checked_sub(count)?,
+    };
+    if target == indices.len() {
+        Some(len)
+    } else {
+        indices.get(target).copied()
+    }
 }
 
 /// A visual row borrowing its glyphs from the original shaped line.
@@ -1717,16 +1740,7 @@ impl WrappedLineLayout {
             return Some(current);
         }
         if clusters.order == GlyphIndexOrder::Descending {
-            let start = indices.partition_point(|&offset| offset < current);
-            let target = match direction {
-                VisualCaretDirection::Left => start.checked_add(count)?,
-                VisualCaretDirection::Right => start.checked_sub(count)?,
-            };
-            return if target == indices.len() {
-                Some(self.len())
-            } else {
-                indices.get(target).copied()
-            };
+            return visual_index_in_rtl_line(&indices, current, direction, count, self.len());
         }
         let row_count = self.row_count();
         let (mut row_ix, mut stops) =
