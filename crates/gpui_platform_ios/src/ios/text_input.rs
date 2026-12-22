@@ -951,6 +951,12 @@ fn document_range(handler: &mut PlatformInputHandler) -> Option<Range<usize>> {
     handler
         .text_input_editable_range()
         .or_else(|| handler.text_length_utf16().map(|length| 0..length))
+        .or_else(|| {
+            // The length is optional. The text reaches at least to the selection's end.
+            let selection = handler.selected_text_range(false)?;
+            let marked_end = handler.marked_text_range().map_or(0, |marked| marked.end);
+            Some(0..selection.range.end.max(marked_end))
+        })
         .filter(|range| range.start <= range.end)
 }
 
