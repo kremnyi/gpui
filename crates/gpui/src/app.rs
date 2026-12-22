@@ -4392,6 +4392,34 @@ mod test {
     }
 
     #[gpui::test]
+    fn missing_glyph_callback_can_own_its_subscription(cx: &mut TestAppContext) {
+        let calls = Rc::new(Cell::new(0));
+        let register_once = |cx: &mut TestAppContext| {
+            let slot = Rc::new(RefCell::new(None));
+            let subscription = cx.update(|cx| {
+                let slot = slot.clone();
+                let calls = calls.clone();
+                cx.on_missing_glyphs(move |_, _| {
+                    calls.set(calls.get() + 1);
+                    slot.borrow_mut().take();
+                })
+            });
+            slot.replace(Some(subscription));
+        };
+        register_once(cx);
+        register_once(cx);
+
+        for _ in 0..2 {
+            cx.update(|cx| {
+                cx.text_system()
+                    .report_missing_glyphs_in_test(vec![missing_glyph("once")]);
+            });
+            cx.run_until_parked();
+        }
+        assert_eq!(calls.get(), 1);
+    }
+
+    #[gpui::test]
     async fn callbacks_and_tasks_do_not_retain_their_owner(cx: &mut TestAppContext) {
         struct Source;
         impl crate::EventEmitter<u32> for Source {}
