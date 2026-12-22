@@ -1270,6 +1270,30 @@ mod tests {
     }
 
     #[test]
+    fn a_pan_ends_the_tap_sequence() {
+        let mut recognizer = TouchGestureRecognizer::new(GestureTuning::default());
+        let now = Instant::now();
+        let mut send = |id, phase, y, millis| {
+            recognizer.handle_event_at(
+                &touch_event(TouchId(id), phase, 10., y),
+                now + Duration::from_millis(millis),
+            )
+        };
+
+        send(1, TouchPhase::Started, 10., 0);
+        send(1, TouchPhase::Ended, 10., 40);
+        send(2, TouchPhase::Started, 10., 80);
+        send(2, TouchPhase::Moved, 60., 100);
+        send(2, TouchPhase::Ended, 60., 200);
+        send(3, TouchPhase::Started, 10., 240);
+        let recognized = send(3, TouchPhase::Ended, 10., 280);
+        let [RecognizedTouchGesture::Tap { down, .. }] = recognized.as_slice() else {
+            panic!("expected tap, got {recognized:?}");
+        };
+        assert_eq!(down.click_count, 1);
+    }
+
+    #[test]
     fn consecutive_taps_accumulate_tap_count() {
         let mut recognizer = TouchGestureRecognizer::new(GestureTuning::default());
         let now = Instant::now();
