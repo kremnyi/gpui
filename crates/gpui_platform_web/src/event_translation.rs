@@ -115,7 +115,17 @@ mod tests {
     #[test]
     fn modifier_keys_are_not_keystrokes() {
         // DOM key names, lowercased as `dom_key_to_gpui_key` does.
-        for key in ["Control", "Alt", "Shift", "CapsLock", "AltGraph"] {
+        for key in [
+            "Control",
+            "Alt",
+            "Shift",
+            "CapsLock",
+            "AltGraph",
+            "Fn",
+            "FnLock",
+            "NumLock",
+            "ScrollLock",
+        ] {
             assert!(is_modifier_only_key(&key.to_lowercase()), "{key}");
         }
         for key in ["a", "enter", "@"] {
