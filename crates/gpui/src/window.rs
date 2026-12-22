@@ -11824,6 +11824,78 @@ mod tests {
     }
 
     #[gpui::test]
+    fn tap_after_a_fling_reached_the_end_is_a_click(cx: &mut TestAppContext) {
+        use crate::{ListAlignment, ListState, VisualTestContext, list};
+
+        struct Scroller {
+            list: Option<ListState>,
+            content_height: Pixels,
+            clicks: Rc<Cell<usize>>,
+        }
+
+        impl Render for Scroller {
+            fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+                let height = self.content_height;
+                let clicks = self.clicks.clone();
+                let content = match &self.list {
+                    Some(state) => list(state.clone(), move |_, _, _| {
+                        div().h(height).into_any_element()
+                    })
+                    .size_full()
+                    .into_any_element(),
+                    None => div().h(height).into_any_element(),
+                };
+                div()
+                    .id("scroller")
+                    .size(px(100.))
+                    .overflow_y_scroll()
+                    .on_click(move |_, _, _| clicks.set(clicks.get() + 1))
+                    .child(content)
+            }
+        }
+
+        for (is_list, content_height, expected_clicks) in [
+            (false, px(120.), 1),
+            (false, px(9000.), 0),
+            (true, px(120.), 1),
+            (true, px(9000.), 0),
+        ] {
+            let clicks = Rc::new(Cell::new(0));
+            let (_, cx) = cx.add_window_view(|_, _| Scroller {
+                list: is_list.then(|| ListState::new(1, ListAlignment::Top, px(0.))),
+                content_height,
+                clicks: clicks.clone(),
+            });
+            let start = gpui_scheduler::Instant::now() - Duration::from_millis(40);
+            let touch = |cx: &mut VisualTestContext, id, phase, y, millis| {
+                cx.simulate_event(TouchEvent {
+                    id: TouchId(id),
+                    phase,
+                    position: point(px(50.), px(y)),
+                    predicted_position: None,
+                    force: None,
+                    timestamp: Some(start + Duration::from_millis(millis)),
+                });
+            };
+            touch(cx, 1, TouchPhase::Started, 90., 0);
+            touch(cx, 1, TouchPhase::Moved, 60., 10);
+            touch(cx, 1, TouchPhase::Moved, 30., 20);
+            touch(cx, 1, TouchPhase::Ended, 30., 30);
+            cx.update(|window, cx| {
+                window.simulate_next_frame(cx);
+                assert!(window.touch_gestures.has_momentum());
+            });
+            touch(cx, 2, TouchPhase::Started, 50., 40);
+            touch(cx, 2, TouchPhase::Ended, 50., 40);
+            assert_eq!(
+                clicks.get(),
+                expected_clicks,
+                "list: {is_list}, content height: {content_height:?}"
+            );
+        }
+    }
+
+    #[gpui::test]
     fn back_gesture_is_claimed_by_the_innermost_listener(cx: &mut TestAppContext) {
         let claims = Rc::new(RefCell::new(Vec::new()));
         let window = cx.add_window({
