@@ -776,6 +776,19 @@ mod tests {
     }
 
     #[gpui::test]
+    fn switching_anchor_keeps_menus_out_of_the_client_inset(cx: &mut TestAppContext) {
+        // The menu would end 5px from the viewport edge, inside the 10px shadow.
+        let window = cx.open_window(size(px(800.), px(600.)), |window, _| {
+            window.set_client_inset(px(10.));
+            OffsetTestView {
+                position: point(px(575.), px(100.)),
+                anchor: Anchor::TopLeft,
+            }
+        });
+        assert_eq!(menu_bounds(window, cx).origin, point(px(355.), px(104.)));
+    }
+
+    #[gpui::test]
     fn snapping_adds_client_inset_to_each_margin_and_preserves_oversized_content(
         cx: &mut TestAppContext,
     ) {
