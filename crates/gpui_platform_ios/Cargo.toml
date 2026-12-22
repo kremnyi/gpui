@@ -30,6 +30,11 @@ name = "text_input"
 path = "tests/text_input.rs"
 harness = false
 
+[[test]]
+name = "active_window"
+path = "tests/active_window.rs"
+harness = false
+
 [features]
 runtime_shaders = ["gpui_renderer_metal/runtime_shaders"]
 
