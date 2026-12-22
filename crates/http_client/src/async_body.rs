@@ -6,7 +6,7 @@ use std::{
 
 use bytes::Bytes;
 use futures::AsyncRead;
-use http_body::{Body, Frame};
+use http_body::{Body, Frame, SizeHint};
 use serde::Serialize;
 
 /// Based on the implementation of AsyncBody in
@@ -133,6 +133,20 @@ impl futures::AsyncRead for AsyncBody {
 impl Body for AsyncBody {
     type Data = Bytes;
     type Error = std::io::Error;
+
+    fn is_end_stream(&self) -> bool {
+        self.size_hint().exact() == Some(0)
+    }
+
+    fn size_hint(&self) -> SizeHint {
+        match &self.0 {
+            Inner::Empty => SizeHint::with_exact(0),
+            Inner::Bytes(cursor) => SizeHint::with_exact(
+                (cursor.get_ref().len() as u64).saturating_sub(cursor.position()),
+            ),
+            Inner::AsyncReader(_) => SizeHint::default(),
+        }
+    }
 
     fn poll_frame(
         mut self: Pin<&mut Self>,
