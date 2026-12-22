@@ -1335,6 +1335,12 @@ impl CosmicTextSystemState {
             }
         }
 
+        // GPUI takes the edge of a cluster from its first glyph. A mark can come before its
+        // letter, and is placed away from that edge.
+        for cluster in layout.glyphs.chunk_by_mut(|a, b| a.start == b.start) {
+            cluster.sort_by_key(|glyph| glyph.w == 0.);
+        }
+
         let mut runs: Vec<ShapedRun> = Vec::new();
         for glyph in &layout.glyphs {
             let mut font_id = span_font_id(glyph.metadata);
