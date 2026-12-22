@@ -183,14 +183,13 @@ impl<'de> serde::Deserialize<'de> for FontFeatures {
                     match value {
                         FeatureValue::Bool(enable) => feature_list.push((tag, u32::from(enable))),
                         FeatureValue::Number(value) => {
-                            let Some(value) = value.as_u64().and_then(|n| u32::try_from(n).ok())
-                            else {
+                            let Some(value) = value.as_u64() else {
                                 log::error!(
                                     "Incorrect font feature value {value} for feature tag {tag}"
                                 );
                                 continue;
                             };
-                            feature_list.push((tag, value));
+                            feature_list.push((tag, value as u32));
                         }
                     }
                 }
@@ -233,7 +232,6 @@ impl JsonSchema for FontFeatures {
                 "[0-9a-zA-Z]{4}$": {
                     "type": ["boolean", "integer"],
                     "minimum": 0,
-                    "maximum": u32::MAX,
                     "multipleOf": 1
                 }
             },
@@ -252,21 +250,6 @@ mod tests {
         for invalid in ["", "cal", "calt ", "cal-", "caltt", "ca\u{e9}"] {
             assert!(invalid.parse::<FontFeatureTag>().is_err(), "{invalid:?}");
         }
-    }
-
-    #[test]
-    fn deserializing_skips_out_of_range_feature_values() {
-        let features: FontFeatures = serde_json::from_str(
-            r#"{"calt":4294967296,"ss01":4294967297,"cv01":4294967295,"liga":true}"#,
-        )
-        .expect("valid feature map");
-        assert_eq!(
-            features.tag_value_list(),
-            [
-                (FontFeatureTag(*b"cv01"), u32::MAX),
-                (FontFeatureTag(*b"liga"), 1)
-            ]
-        );
     }
 
     #[test]

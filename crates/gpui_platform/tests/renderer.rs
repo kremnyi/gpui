@@ -632,22 +632,18 @@ fn alpha_mode_is_per_sprite_and_precedes_opacity() -> Result<()> {
 fn removing_a_tile_frees_its_space_for_reuse() -> Result<()> {
     let renderer = headless_renderer()?;
     let atlas = renderer.sprite_atlas();
-    let size = device_size(300, 300);
+    let small = device_size(64, 64);
+    let medium = device_size(500, 500);
 
-    // The first texture has a different size in each backend. It is full once a tile lands in
-    // another one, which goes away with that tile.
-    let mut tiles = vec![insert_blank_image(&*atlas, 1, size)?];
-    while tiles[tiles.len() - 1].texture_id == tiles[0].texture_id {
-        tiles.push(insert_blank_image(&*atlas, tiles.len() + 1, size)?);
-    }
-    atlas.remove(&image_key(tiles.len()));
+    let keeper = insert_blank_image(&*atlas, 1, small)?;
+    let removed = insert_blank_image(&*atlas, 2, medium)?;
+    let kept = insert_blank_image(&*atlas, 3, medium)?;
+    assert_eq!(removed.texture_id, keeper.texture_id);
+    assert_eq!(kept.texture_id, keeper.texture_id);
 
-    atlas.remove(&image_key(1));
-    let replacement = insert_blank_image(&*atlas, tiles.len() + 1, size)?;
-    assert_eq!(
-        (replacement.texture_id, replacement.bounds),
-        (tiles[0].texture_id, tiles[0].bounds)
-    );
+    atlas.remove(&image_key(2));
+    let replacement = insert_blank_image(&*atlas, 4, medium)?;
+    assert_eq!(replacement.texture_id, keeper.texture_id);
     Ok(())
 }
 

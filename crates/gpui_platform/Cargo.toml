@@ -48,11 +48,6 @@ path = "tests/lifecycle/main.rs"
 harness = false
 
 [[bench]]
-name = "atlas_cleanup"
-harness = false
-required-features = ["bench-support"]
-
-[[bench]]
 name = "atlas_upload"
 harness = false
 required-features = ["bench-support"]
