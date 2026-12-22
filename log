@@ -1,0 +1,156 @@
+    Updating crates.io index
+   Compiling yeslogic-fontconfig-sys v6.0.2
+   Compiling gpui_derive_refineable v0.3.0 (/home/runner/work/gpui/gpui/crates/refineable/derive_refineable)
+   Compiling gpui v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui)
+   Compiling gpui_scheduler v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_scheduler)
+   Compiling gpui_http_client v0.3.0 (/home/runner/work/gpui/gpui/crates/http_client)
+   Compiling gpui_sum_tree v0.3.0 (/home/runner/work/gpui/gpui/crates/sum_tree)
+   Compiling zed-font-kit v0.14.1-zed (https://github.com/zed-industries/font-kit?rev=94b0f28166665e8fd2f53ff6d268a14955c82269#94b0f281)
+   Compiling gpui_refineable v0.3.0 (/home/runner/work/gpui/gpui/crates/refineable)
+   Compiling gpui_shared_string v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_shared_string)
+   Compiling gpui_util v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_util)
+   Compiling gpui-macros v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_macros)
+   Compiling unicode-properties v0.1.3
+   Compiling gpui_renderer_wgpu v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_renderer_wgpu)
+   Compiling gpui_platform_linux v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_platform_linux)
+    Finished `test` profile [unoptimized] target(s) in 20.95s
+────────────
+ Nextest run ID 4318e1c0-089f-43b3-ad6e-147dda190a33 with nextest profile: default
+    Starting 117 tests across 1 binary (1 test skipped)
+        PASS [   0.011s] (  1/117) gpui_platform_linux linux::dispatcher::tests::calloop_works
+        PASS [   0.142s] (  2/117) gpui_platform_linux linux::platform::tests::compose_table_follows_the_character_type_locale
+        PASS [   0.007s] (  3/117) gpui_platform_linux linux::platform::tests::dead_keys_show_their_combining_mark_once
+        PASS [   0.007s] (  4/117) gpui_platform_linux linux::platform::tests::deleted_suffix_is_stripped_only_when_nothing_has_that_path
+        PASS [   0.007s] (  5/117) gpui_platform_linux linux::platform::tests::idle_sleep_prevention::abandoned_acquisition_is_an_error
+        PASS [   0.006s] (  6/117) gpui_platform_linux linux::platform::tests::idle_sleep_prevention::acquisition_error_passes_through
+        PASS [   0.006s] (  7/117) gpui_platform_linux linux::platform::tests::idle_sleep_prevention::guard_passes_through_and_releases_on_drop
+        PASS [   0.006s] (  8/117) gpui_platform_linux linux::platform::tests::idle_sleep_prevention::late_guard_after_timeout_is_released
+        PASS [   0.230s] (  9/117) gpui_platform_linux linux::platform::display_mode_tests::headless_windows_block_switching_to_a_display_server
+        PASS [   0.231s] ( 10/117) gpui_platform_linux linux::platform::display_mode_tests::failed_wayland_attach_preserves_headless_app_and_allows_retry
+        PASS [   0.233s] ( 11/117) gpui_platform_linux linux::platform::display_mode_tests::display_modes_limit_switching
+        PASS [   0.020s] ( 12/117) gpui_platform_linux linux::platform::tests::power_mode_callbacks_can_reenter_and_replace_themselves
+        PASS [   0.018s] ( 13/117) gpui_platform_linux linux::platform::tests::quit_during_launch_stops_the_run_loop
+        PASS [   0.007s] ( 14/117) gpui_platform_linux linux::platform::tests::read_fd_with_timeout::reads_data_written_before_close
+        PASS [   0.010s] ( 15/117) gpui_platform_linux linux::platform::tests::read_fd_with_timeout::reads_payload_larger_than_pipe_capacity
+        PASS [   0.006s] ( 16/117) gpui_platform_linux linux::platform::tests::read_fd_with_timeout::returns_empty_when_writer_closes_without_writing
+        PASS [   0.057s] ( 17/117) gpui_platform_linux linux::platform::tests::read_fd_with_timeout::times_out_when_writer_never_writes
+        PASS [   0.056s] ( 18/117) gpui_platform_linux linux::platform::tests::read_fd_with_timeout::times_out_when_writer_stalls_after_partial_write
+        PASS [   0.007s] ( 19/117) gpui_platform_linux linux::platform::tests::rejects_null_xkb_context
+        PASS [   0.028s] ( 20/117) gpui_platform_linux linux::platform::tests::shifted_comma_and_period_keep_their_shortcut_names_on_a_russian_layout
+        PASS [   0.220s] ( 21/117) gpui_platform_linux linux::platform::tests::keypad_operator_keys_are_named_after_their_symbol
+        PASS [   0.007s] ( 22/117) gpui_platform_linux linux::platform::tests::test_is_within_click_distance
+        PASS [   0.009s] ( 23/117) gpui_platform_linux linux::power::tests::maps_profiles_without_guessing_unknown_values
+        PASS [   0.006s] ( 24/117) gpui_platform_linux linux::system_notifications::tests::body_is_escaped_only_for_servers_that_read_markup
+        PASS [   0.006s] ( 25/117) gpui_platform_linux linux::system_notifications::tests::caller_action_ids_do_not_collide_with_transport_action_ids
+        PASS [   0.030s] ( 26/117) gpui_platform_linux linux::power::tests::monitors_profiles_and_service_restarts
+        PASS [   0.007s] ( 27/117) gpui_platform_linux linux::wayland::client::tests::another_button_does_not_interrupt_a_left_drag
+        PASS [   0.006s] ( 28/117) gpui_platform_linux linux::wayland::client::tests::ascii_ranges_map_one_to_one
+        PASS [   0.031s] ( 29/117) gpui_platform_linux linux::wayland::client::tests::a_keyboard_without_a_usable_keymap_is_ignored
+        PASS [   0.006s] ( 30/117) gpui_platform_linux linux::wayland::client::tests::bmp_multibyte_chars_count_as_one_utf16_unit
+        PASS [   0.006s] ( 31/117) gpui_platform_linux linux::wayland::client::tests::builds_empty_uri_list_without_paths
+        PASS [   0.006s] ( 32/117) gpui_platform_linux linux::wayland::client::tests::builds_terminated_uri_list_for_each_dragged_path
+        PASS [   0.246s] ( 33/117) gpui_platform_linux linux::platform::tests::number_row_shortcuts_use_ascii_digits_on_every_layout
+        PASS [   0.006s] ( 34/117) gpui_platform_linux linux::wayland::client::tests::caches_cursor_rectangle_committed_after_done
+        PASS [   0.006s] ( 35/117) gpui_platform_linux linux::wayland::client::tests::drop_then_leave_discards_pending_drag_uri_read
+        PASS [   0.007s] ( 36/117) gpui_platform_linux linux::wayland::client::tests::empty_range_is_a_plain_cursor
+        PASS [   0.007s] ( 37/117) gpui_platform_linux linux::wayland::client::tests::ime_cursor_rectangle_covers_fractional_bounds
+        PASS [   0.007s] ( 38/117) gpui_platform_linux linux::wayland::client::tests::leave_discards_pending_drag_uri_read
+        PASS [   0.008s] ( 39/117) gpui_platform_linux linux::wayland::client::tests::inverted_range_is_rejected
+        PASS [   0.007s] ( 40/117) gpui_platform_linux linux::wayland::client::tests::mixed_ascii_and_multibyte_offsets_are_converted
+        PASS [   0.020s] ( 41/117) gpui_platform_linux linux::wayland::client::tests::input_devices_follow_the_seat_capabilities
+        PASS [   0.006s] ( 42/117) gpui_platform_linux linux::wayland::client::tests::negative_offsets_are_rejected
+        PASS [   0.007s] ( 43/117) gpui_platform_linux linux::wayland::client::tests::offset_inside_a_char_is_rejected
+        PASS [   0.007s] ( 44/117) gpui_platform_linux linux::wayland::client::tests::out_of_bounds_offsets_are_rejected
+        PASS [   0.023s] ( 45/117) gpui_platform_linux linux::wayland::client::tests::modifiers_are_released_when_the_keyboard_leaves
+        PASS [   0.007s] ( 46/117) gpui_platform_linux linux::wayland::client::tests::reads_keymap_up_to_its_nul_terminator
+        PASS [   0.006s] ( 47/117) gpui_platform_linux linux::wayland::client::tests::rejects_required_globals_below_supported_versions
+        PASS [   0.006s] ( 48/117) gpui_platform_linux linux::wayland::client::tests::releasing_one_button_keeps_the_others_held
+        PASS [   0.007s] ( 49/117) gpui_platform_linux linux::wayland::client::tests::rotated_outputs_report_the_mode_on_its_side
+        PASS [   0.006s] ( 50/117) gpui_platform_linux linux::wayland::client::tests::skips_cursor_rectangles_with_unchanged_protocol_coordinates
+        PASS [   0.007s] ( 51/117) gpui_platform_linux linux::wayland::client::tests::skips_unchanged_cursor_rectangle_after_done
+        PASS [   0.008s] ( 52/117) gpui_platform_linux linux::wayland::client::tests::stale_completion_preserves_newer_drag_destination
+        PASS [   0.007s] ( 53/117) gpui_platform_linux linux::wayland::client::tests::stale_ime_events_precede_the_session
+        PASS [   0.020s] ( 54/117) gpui_platform_linux linux::wayland::client::tests::scrolling_without_an_axis_source_is_not_taken_for_a_wheel
+        PASS [   0.007s] ( 55/117) gpui_platform_linux linux::wayland::client::tests::surrogate_pairs_count_as_two_utf16_units
+        PASS [   0.006s] ( 56/117) gpui_platform_linux linux::wayland::client::tests::windows_opened_from_a_popup_belong_to_the_window_below_it
+        PASS [   0.008s] ( 57/117) gpui_platform_linux linux::wayland::clipboard::tests::a_slow_paste_does_not_block_the_event_loop
+        PASS [   0.008s] ( 58/117) gpui_platform_linux linux::wayland::clipboard::tests::an_image_is_offered_in_its_own_format_and_text_as_text
+        PASS [   0.007s] ( 59/117) gpui_platform_linux linux::wayland::clipboard::tests::clipboards_with_the_same_process_id_do_not_claim_each_others_offers
+        PASS [   0.006s] ( 60/117) gpui_platform_linux linux::wayland::clipboard::tests::drags_do_not_push_out_the_clipboard_offer
+        PASS [   0.007s] ( 61/117) gpui_platform_linux linux::wayland::clipboard::tests::empty_image_transfer_falls_back_to_next_offer
+        PASS [   0.010s] ( 62/117) gpui_platform_linux linux::wayland::clipboard::tests::written_items_can_be_read_before_the_compositor_answers
+        PASS [   0.007s] ( 63/117) gpui_platform_linux linux::wayland::display::tests::test_refresh_interval_from_millihertz
+        PASS [   0.005s] ( 64/117) gpui_platform_linux linux::wayland::serial::tests::test_selection_serial_ignores_unrelated_serial_kinds
+        PASS [   0.016s] ( 65/117) gpui_platform_linux linux::wayland::cursor::tests::buffer_scale_divides_the_cursor_image
+        PASS [   0.006s] ( 66/117) gpui_platform_linux linux::wayland::serial::tests::test_selection_serial_is_unavailable_without_eligible_input
+        PASS [   0.007s] ( 67/117) gpui_platform_linux linux::wayland::serial::tests::test_selection_serial_uses_event_arrival_order_across_rollover
+        PASS [   0.006s] ( 68/117) gpui_platform_linux linux::wayland::serial::tests::test_zero_is_a_valid_selection_serial
+        PASS [   0.008s] ( 69/117) gpui_platform_linux linux::wayland::serial::tests::test_selection_serial_uses_mouse_press_without_key_press
+        PASS [   0.008s] ( 70/117) gpui_platform_linux linux::wayland::window::layer_shell_exclusive_edge_tests::exclusive_edge_needs_layer_shell_version_5
+        PASS [   0.006s] ( 71/117) gpui_platform_linux linux::wayland::window::layer_shell_size_tests::full_output_configures_do_not_override_panel_height
+        PASS [   0.007s] ( 72/117) gpui_platform_linux linux::wayland::window::layer_shell_size_tests::resize_changes_which_dimensions_the_compositor_controls
+        PASS [   0.006s] ( 73/117) gpui_platform_linux linux::wayland::window::presentation_state_tests::failure_tracks_whether_the_surface_has_presented
+        PASS [   0.007s] ( 74/117) gpui_platform_linux linux::wayland::window::layer_shell_size_tests::zero_suggestions_keep_only_the_unspecified_dimension
+        PASS [   0.007s] ( 75/117) gpui_platform_linux linux::wayland::window::presentation_state_tests::only_retry_states_require_presentation
+        PASS [   0.006s] ( 76/117) gpui_platform_linux linux::wayland::window::rounded_rect_tests::clamps_radii
+        PASS [   0.007s] ( 77/117) gpui_platform_linux linux::wayland::window::rounded_rect_tests::empty_area
+        PASS [   0.007s] ( 78/117) gpui_platform_linux linux::wayland::window::rounded_rect_tests::independent_corners
+        PASS [   0.006s] ( 79/117) gpui_platform_linux linux::wayland::window::rounded_rect_tests::square_corners
+        PASS [   0.007s] ( 80/117) gpui_platform_linux linux::wayland::window::surface_scale_tests::selects_scale_source_for_surface_version
+        PASS [   0.006s] ( 81/117) gpui_platform_linux linux::wayland::window::toplevel_size_tests::first_unmaximize_configure_prefers_compositor_geometry
+        PASS [   0.007s] ( 82/117) gpui_platform_linux linux::wayland::window::toplevel_size_tests::leaving_fullscreen_without_a_size_restores_the_windowed_one
+        PASS [   0.008s] ( 83/117) gpui_platform_linux linux::x11::client::tests::cancelled_dead_keys_are_all_inserted
+        PASS [   0.008s] ( 84/117) gpui_platform_linux linux::x11::client::tests::capslock_toggle_produces_uppercase
+        PASS [   0.010s] ( 85/117) gpui_platform_linux linux::x11::client::tests::composed_keystrokes_are_named_after_their_character
+        PASS [   0.010s] ( 86/117) gpui_platform_linux linux::x11::client::tests::german_layout_correct_key_resolution
+        PASS [   0.011s] ( 87/117) gpui_platform_linux linux::x11::client::tests::key_event_state_ignores_pointer_button_bits
+        PASS [   0.008s] ( 88/117) gpui_platform_linux linux::x11::client::tests::key_event_state_uses_event_modifiers_without_mutating_server_state
+        PASS [   0.011s] ( 89/117) gpui_platform_linux linux::x11::client::tests::key_event_state_preserves_non_locked_layout_components
+        PASS [   0.009s] ( 90/117) gpui_platform_linux linux::x11::client::tests::macro_shift_bracket_produces_brace
+        PASS [   0.007s] ( 91/117) gpui_platform_linux linux::x11::client::tests::mode_refresh_rate_accepts_a_slow_dot_clock
+        PASS [   0.007s] ( 92/117) gpui_platform_linux linux::x11::client::tests::mode_refresh_rate_counts_interlaced_and_doubled_lines
+        PASS [   0.009s] ( 93/117) gpui_platform_linux linux::x11::client::tests::sequential_key_events_do_not_corrupt_state
+        PASS [   0.016s] ( 94/117) gpui_platform_linux linux::x11::client::tests::neo2_latched_mod5_preserved
+        PASS [   0.015s] ( 95/117) gpui_platform_linux linux::x11::client::tests::neo2_level3_via_capslock_produces_ellipsis
+        PASS [   0.011s] ( 96/117) gpui_platform_linux linux::x11::client::tests::space_works_with_cyrillic_layout_active
+        PASS [   0.006s] ( 97/117) gpui_platform_linux linux::x11::client::tests::xdnd_enter_falls_back_to_first_supported_text_or_none
+        PASS [   0.006s] ( 98/117) gpui_platform_linux linux::x11::client::tests::xdnd_enter_prefers_uri_list_for_inline_and_property_offers
+        PASS [   0.011s] ( 99/117) gpui_platform_linux linux::x11::client::tests::space_works_with_czech_layout_active
+        PASS [   0.006s] (100/117) gpui_platform_linux linux::x11::client::tests::xinput_event_position_decodes_scaled_signed_fractions
+        PASS [   0.005s] (101/117) gpui_platform_linux linux::x11::clipboard::tests::declined_and_empty_images_retry_before_text
+        PASS [   0.008s] (102/117) gpui_platform_linux linux::x11::clipboard::tests::advertised_images_find_known_and_preferred_atoms_past_the_lookup_limit
+        PASS [   0.008s] (103/117) gpui_platform_linux linux::x11::client::tests::xinput_event_position_keeps_double_click_at_distance_limit
+        PASS [   0.006s] (104/117) gpui_platform_linux linux::x11::clipboard::tests::exhausted_conversion_budget_does_not_probe_targets
+        PASS [   0.008s] (105/117) gpui_platform_linux linux::x11::clipboard::tests::empty_images_fall_back_to_text_with_or_without_targets
+        PASS [   0.008s] (106/117) gpui_platform_linux linux::x11::event::tests::test_get_valuator_axis_index
+        PASS [   0.006s] (107/117) gpui_platform_linux linux::x11::event::tests::test_pressed_button_from_mask_ignores_scroll_and_unknown_bits
+        PASS [   0.007s] (108/117) gpui_platform_linux linux::x11::event::tests::test_pressed_button_from_mask_keeps_primary_button_priority
+        PASS [   0.007s] (109/117) gpui_platform_linux linux::x11::event::tests::test_pressed_button_from_mask_navigation_back
+        PASS [   0.006s] (110/117) gpui_platform_linux linux::x11::event::tests::test_pressed_button_from_mask_navigation_forward
+        PASS [   0.007s] (111/117) gpui_platform_linux linux::x11::window::tests::min_size_hint_is_in_device_pixels
+        PASS [   0.007s] (112/117) gpui_platform_linux linux::x11::window::tests::minimizing_preserves_maximization
+        PASS [   0.005s] (113/117) gpui_platform_linux linux::x11::xim_handler::tests::a_new_input_context_releases_the_previous_one
+        PASS [   0.007s] (114/117) gpui_platform_linux linux::xdg_desktop_portal::tests::only_rgb_subpixel_antialiasing_renders_subpixel
+        PASS [   0.007s] (115/117) gpui_platform_linux linux::xdg_desktop_portal::tests::gnome_font_settings_parse
+        PASS [   0.006s] (116/117) gpui_platform_linux linux::xdg_desktop_portal::tests::text_scale_factor_is_clamped_to_a_usable_range
+        PASS [   0.488s] (117/117) gpui_platform_linux linux::platform::tests::read_fd_with_timeout::slow_writer_resets_deadline_between_chunks
+────────────
+     Summary [   0.749s] 117 tests run: 117 passed, 1 skipped
+info: component rustfmt is up to date
+info: component clippy is up to date
+crates/gpui_platform_linux/src/linux/wayland/clipboard.rs
+   Compiling gpui_derive_refineable v0.3.0 (/home/runner/work/gpui/gpui/crates/refineable/derive_refineable)
+   Compiling gpui v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui)
+    Checking gpui_scheduler v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_scheduler)
+    Checking gpui_http_client v0.3.0 (/home/runner/work/gpui/gpui/crates/http_client)
+    Checking gpui_sum_tree v0.3.0 (/home/runner/work/gpui/gpui/crates/sum_tree)
+    Checking gpui_shared_string v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_shared_string)
+    Checking gpui_util v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_util)
+    Checking yeslogic-fontconfig-sys v6.0.2
+   Compiling gpui-macros v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_macros)
+    Checking zed-font-kit v0.14.1-zed (https://github.com/zed-industries/font-kit?rev=94b0f28166665e8fd2f53ff6d268a14955c82269#94b0f281)
+    Checking unicode-properties v0.1.3
+    Checking gpui_refineable v0.3.0 (/home/runner/work/gpui/gpui/crates/refineable)
+    Checking gpui_renderer_wgpu v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_renderer_wgpu)
+    Checking gpui_platform_linux v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_platform_linux)
+    Finished `dev` profile [unoptimized] target(s) in 11.54s
