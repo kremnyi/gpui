@@ -6624,6 +6624,27 @@ mod tests {
     }
 
     #[gpui::test]
+    fn touch_pan_does_not_scroll_the_other_axis(cx: &mut TestAppContext) {
+        let builds: [fn() -> Stateful<Div>; 2] = [
+            || div().id("x").overflow_x_scroll(),
+            || div().id("y").overflow_y_scroll(),
+        ];
+        for (build, along) in builds.into_iter().zip([point(-10., 0.), point(0., -10.)]) {
+            let (_, cx) = cx.add_window_view(|_, _| ScrollViewport { build });
+            for (delta, expected) in [(point(along.y, along.x), point(0., 0.)), (along, along)] {
+                cx.simulate_event(ScrollEvent {
+                    position: point(px(25.), px(25.)),
+                    delta: ScrollDelta::Pixels(delta.map(px)),
+                    source: crate::ScrollSource::Touch,
+                    ..Default::default()
+                });
+                let content = cx.debug_bounds("content").unwrap();
+                assert_eq!(content.origin, expected.map(px), "input: {delta:?}");
+            }
+        }
+    }
+
+    #[gpui::test]
     fn scroll_axis_lock_survives_redraws_until_direction_changes_or_gesture_ends(
         cx: &mut TestAppContext,
     ) {
