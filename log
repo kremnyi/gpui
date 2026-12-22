@@ -1,0 +1,103 @@
+info: component rustfmt is up to date
+info: component clippy is up to date
+crates/gpui/src/app.rs
+crates/gpui/src/arena.rs
+crates/gpui/src/color.rs
+crates/gpui/src/elements/animation.rs
+crates/gpui/src/elements/img.rs
+crates/gpui/src/elements/interactivity.rs
+crates/gpui/src/elements/list.rs
+crates/gpui/src/elements/svg.rs
+crates/gpui/src/elements/text.rs
+crates/gpui/src/elements/uniform_list.rs
+crates/gpui/src/keymap/context.rs
+crates/gpui/src/queue.rs
+crates/gpui/src/scene.rs
+crates/gpui/src/styled.rs
+crates/gpui/src/subscription.rs
+crates/gpui/src/svg_renderer.rs
+crates/gpui/src/text_system/font_features.rs
+crates/gpui/src/text_system/line_layout.rs
+crates/gpui/src/text_system/line_wrapper.rs
+crates/gpui/src/transformation.rs
+crates/gpui/src/window.rs
+crates/gpui/src/window/a11y.rs
+crates/gpui/src/window/frame_records.rs
+crates/gpui/src/window/image_atlas.rs
+crates/gpui/src/window/tab_stop.rs
+crates/gpui_platform/benches/atlas_cleanup.rs
+crates/gpui_platform/benches/atlas_upload.rs
+crates/gpui_platform/tests/renderer.rs
+crates/gpui_platform_linux/src/linux/platform.rs
+crates/gpui_platform_linux/src/linux/platform/display_tests.rs
+crates/gpui_platform_linux/src/linux/system_notifications.rs
+crates/gpui_platform_linux/src/linux/x11/client.rs
+crates/gpui_platform_linux/src/linux/x11/window.rs
+crates/gpui_platform_linux/src/linux/x11/xim_handler.rs
+crates/gpui_platform_web/src/event_translation.rs
+crates/gpui_platform_web/src/events.rs
+crates/gpui_platform_web/src/run_replacements.rs
+crates/gpui_platform_windows/src/destination_list.rs
+crates/gpui_platform_windows/src/vsync_cadence.rs
+crates/gpui_platform_windows/src/window.rs
+crates/gpui_platform_windows/src/window/events.rs
+crates/gpui_platform_windows/src/window/registry.rs
+crates/gpui_renderer_d3d11/src/directx_renderer.rs
+crates/gpui_renderer_d3d11/src/headless.rs
+crates/gpui_renderer_wgpu/src/cosmic_text_system.rs
+crates/gpui_renderer_wgpu/src/wgpu_atlas.rs
+crates/gpui_scheduler/src/executor.rs
+crates/gpui_scheduler/src/test_scheduler.rs
+crates/gpui_scheduler/src/tests.rs
+crates/http_client/src/http_client.rs
+crates/sum_tree/src/cursor.rs
+crates/sum_tree/src/sum_tree.rs
+RESULT not formatted:
+diff --git a/crates/gpui_platform_windows/src/vsync_cadence.rs b/crates/gpui_platform_windows/src/vsync_cadence.rs
+index 9939864..b54415e 100644
+--- a/crates/gpui_platform_windows/src/vsync_cadence.rs
++++ b/crates/gpui_platform_windows/src/vsync_cadence.rs
+@@ -270,11 +270,8 @@ mod tests {
+             WaitDecision::NativeCallback
+         );
+         cadence.set_interval(interval);
+-        let fallback = cadence.on_wait_finished(
+-            Duration::from_micros(100),
+-            true,
+-            Duration::from_micros(100),
+-        );
++        let fallback =
++            cadence.on_wait_finished(Duration::from_micros(100), true, Duration::from_micros(100));
+         assert_eq!(
+             fallback,
+             WaitDecision::FallbackSleep(Duration::from_nanos(16_566_667))
+    Checking rgb v0.8.53
+   Compiling strum_macros v0.28.0
+   Compiling enumn v0.1.14
+   Compiling derive_more-impl v2.1.1
+   Compiling gpui_derive_refineable v0.3.0 (/home/runner/work/gpui/gpui/crates/refineable/derive_refineable)
+   Compiling pin-project-internal v1.2.0
+    Checking strum v0.28.0
+    Checking gpui_refineable v0.3.0 (/home/runner/work/gpui/gpui/crates/refineable)
+    Checking derive_more v2.1.1
+    Checking accesskit v0.25.2
+    Checking resvg v0.51.0
+    Checking swash v0.2.10
+    Checking pin-project v1.2.0
+    Checking icu_segmenter v2.4.0
+    Checking gpui_scheduler v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_scheduler)
+    Checking gpui_shared_string v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_shared_string)
+    Checking gpui_http_client v0.3.0 (/home/runner/work/gpui/gpui/crates/http_client)
+    Checking harfrust v0.5.2
+    Checking wasm-bindgen-futures v0.4.80
+    Checking jiff v1.1.1
+   Compiling gpui-macros v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_macros)
+    Checking cosmic-text v0.19.0
+    Checking wgpu-types v31.0.1
+    Checking glow v0.18.0
+    Checking console_error_panic_hook v0.1.7
+    Checking wgpu-naga-bridge v31.0.1
+    Checking wgpu-core-deps-wasm v31.0.1
+    Checking gpui_renderer_wgpu v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_renderer_wgpu)
+    Checking gpui_platform_web v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_platform_web)
+    Finished `dev` profile [unoptimized] target(s) in 1m 18s
