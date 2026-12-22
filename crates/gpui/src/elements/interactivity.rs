@@ -4275,6 +4275,64 @@ mod tests {
         assert_eq!(clicks.get(), 1);
     }
 
+    #[gpui::test]
+    fn clicks_use_the_release_of_their_own_button(cx: &mut TestAppContext) {
+        struct Button(Rc<RefCell<Vec<&'static str>>>);
+
+        impl Render for Button {
+            fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+                let record = |name| {
+                    let clicks = self.0.clone();
+                    move |_: &ClickEvent, _: &mut Window, _: &mut App| {
+                        clicks.borrow_mut().push(name)
+                    }
+                };
+                div()
+                    .child(
+                        div()
+                            .id("button")
+                            .size(px(50.))
+                            .on_click(record("left"))
+                            .on_aux_click(record("aux")),
+                    )
+                    .child(
+                        div()
+                            .id("aux-only")
+                            .size(px(50.))
+                            .on_aux_click(record("aux-only")),
+                    )
+            }
+        }
+
+        let clicks = Rc::new(RefCell::new(Vec::new()));
+        let (_, cx) = cx.add_window_view(|_, _| Button(clicks.clone()));
+        let inside = point(px(10.), px(10.));
+        let outside = point(px(200.), px(200.));
+
+        // Pressing the right button doesn't replace the left press.
+        cx.simulate_mouse_down(inside, MouseButton::Left, Modifiers::none());
+        cx.simulate_mouse_down(inside, MouseButton::Right, Modifiers::none());
+        cx.simulate_mouse_up(inside, MouseButton::Left, Modifiers::none());
+        assert_eq!(clicks.take(), ["left"]);
+        cx.simulate_mouse_up(inside, MouseButton::Right, Modifiers::none());
+        assert!(clicks.take().is_empty());
+
+        // Releasing the left button doesn't complete the right click.
+        cx.simulate_mouse_down(outside, MouseButton::Left, Modifiers::none());
+        cx.simulate_mouse_down(inside, MouseButton::Right, Modifiers::none());
+        cx.simulate_mouse_up(inside, MouseButton::Left, Modifiers::none());
+        assert!(clicks.take().is_empty());
+        cx.simulate_mouse_up(inside, MouseButton::Right, Modifiers::none());
+        assert_eq!(clicks.take(), ["aux"]);
+
+        // A left press that can't become a click doesn't block the right click.
+        let aux_only = point(px(10.), px(60.));
+        cx.simulate_mouse_down(aux_only, MouseButton::Left, Modifiers::none());
+        cx.simulate_mouse_down(aux_only, MouseButton::Right, Modifiers::none());
+        cx.simulate_mouse_up(aux_only, MouseButton::Right, Modifiers::none());
+        assert_eq!(clicks.take(), ["aux-only"]);
+    }
+
     // macOS reports a release as the right button when Control is down, whatever was pressed.
     #[gpui::test]
     fn release_reported_as_an_unpressed_button_completes_the_click(cx: &mut TestAppContext) {
