@@ -1,6 +1,7 @@
 use std::{ffi::OsString, path::PathBuf, sync::Arc};
 
 use itertools::Itertools;
+use parking_lot::Mutex;
 use smallvec::SmallVec;
 use windows::{
     Win32::{
@@ -27,6 +28,14 @@ use crate::platform::encode_arguments;
 #[derive(Default)]
 pub(crate) struct JumpList {
     actions: Vec<Box<dyn Action>>,
+    contents: Arc<Mutex<JumpListContents>>,
+    /// Held while an update builds and commits the native list.
+    committing: Arc<Mutex<()>>,
+}
+
+#[derive(Clone, Default)]
+struct JumpListContents {
+    dock_menus: Vec<SharedString>,
     recent_workspaces: Arc<[SmallVec<[PathBuf; 2]>]>,
 }
 
@@ -41,9 +50,6 @@ impl JumpList {
         menus: Vec<MenuItem>,
         entries: Option<Vec<SmallVec<[PathBuf; 2]>>>,
     ) -> Task<Vec<SmallVec<[PathBuf; 2]>>> {
-        if let Some(entries) = entries {
-            self.recent_workspaces = entries.into();
-        }
         let (names, actions): (Vec<_>, _) = menus
             .into_iter()
             .filter_map(|item| match item {
@@ -55,9 +61,20 @@ impl JumpList {
             })
             .unzip();
         self.actions = actions;
-        let recent_workspaces = self.recent_workspaces.clone();
+        {
+            let mut contents = self.contents.lock();
+            contents.dock_menus = names;
+            if let Some(entries) = entries {
+                contents.recent_workspaces = entries.into();
+            }
+        }
+        let contents = self.contents.clone();
+        let committing = self.committing.clone();
         executor.spawn(async move {
-            update_jump_list(&recent_workspaces, &names)
+            // Updates can run in any order, so each one commits the latest contents.
+            let _committing = committing.lock();
+            let contents = contents.lock().clone();
+            update_jump_list(&contents.recent_workspaces, &contents.dock_menus)
                 .log_err()
                 .unwrap_or_default()
         })
@@ -232,21 +249,31 @@ fn create_shell_link(
 
 #[cfg(test)]
 mod tests {
-    use std::path::PathBuf;
+    use std::{path::PathBuf, sync::Arc, time::Duration};
 
-    use gpui::SharedString;
-    use smallvec::smallvec;
-    use windows::Win32::System::{
-        Com::COINIT_APARTMENTTHREADED,
-        Registry::{HKEY, HKEY_CURRENT_USER, KEY_ALL_ACCESS, RegLoadAppKeyW, RegOverridePredefKey},
+    use gpui::{
+        ForegroundExecutor, MenuItem, NoAction, PlatformDispatcher, Priority, RunnableVariant,
+        SharedString, ThreadPriority,
     };
-    use windows::core::HSTRING;
+    use parking_lot::Mutex;
+    use smallvec::smallvec;
+    use windows::Win32::{
+        System::{
+            Com::COINIT_APARTMENTTHREADED,
+            Registry::{
+                HKEY, HKEY_CURRENT_USER, KEY_ALL_ACCESS, RegLoadAppKeyW, RegOverridePredefKey,
+            },
+        },
+        UI::Shell::SetCurrentProcessExplicitAppUserModelID,
+    };
+    use windows::core::{HSTRING, w};
 
-    use super::{recent_folder_arguments, update_jump_list};
+    use super::{JumpList, recent_folder_arguments, update_jump_list};
     use crate::util::ComApartment;
 
     #[test]
     fn jump_list_without_dock_menu_is_committed() -> anyhow::Result<()> {
+        let _serialized = crate::WindowsPlatform::lock_desktop_for_test();
         let _com = ComApartment::new(COINIT_APARTMENTTHREADED)?;
         update_jump_list(&[], &[])?;
         Ok(())
@@ -299,6 +326,73 @@ mod tests {
             output.status,
             String::from_utf8_lossy(&output.stderr),
         );
+        Ok(())
+    }
+
+    /// Runs background work in the reverse order, as a busy thread pool can.
+    #[derive(Default)]
+    struct LastFirst(Mutex<Vec<RunnableVariant>>);
+
+    impl PlatformDispatcher for LastFirst {
+        fn is_main_thread(&self) -> bool {
+            true
+        }
+        fn dispatch(&self, runnable: RunnableVariant, _: Priority) {
+            self.0.lock().push(runnable);
+        }
+        fn dispatch_on_main_thread(&self, _: RunnableVariant, _: Priority) {
+            unreachable!()
+        }
+        fn dispatch_after(&self, _: Duration, _: RunnableVariant) {
+            unreachable!()
+        }
+        fn spawn_dedicated_thread(
+            &self,
+            _: String,
+            _: ThreadPriority,
+            _: Box<dyn FnOnce() + Send>,
+        ) -> anyhow::Result<()> {
+            unreachable!()
+        }
+    }
+
+    #[test]
+    fn last_jump_list_update_wins() -> anyhow::Result<()> {
+        let _serialized = crate::WindowsPlatform::lock_desktop_for_test();
+        // Tests in other processes commit the list of the test executable.
+        // SAFETY: The shell copies the static, null-terminated string.
+        unsafe { SetCurrentProcessExplicitAppUserModelID(w!("gpui.tests.jump-list"))? };
+        let _com = ComApartment::new(COINIT_APARTMENTTHREADED)?;
+        let dispatcher = Arc::new(LastFirst::default());
+        let executor = ForegroundExecutor::new(dispatcher.clone());
+        let mut jump_list = JumpList::default();
+        let [older, newer] =
+            ["older", "newer"].map(|name| format!("gpui-{name}-{}", std::process::id()));
+        for name in [&older, &newer] {
+            let menu = vec![MenuItem::action(name.clone(), NoAction {})];
+            jump_list
+                .update(executor.background_executor(), menu, None)
+                .detach();
+        }
+        while let Some(runnable) = { dispatcher.0.lock().pop() } {
+            runnable.run();
+        }
+
+        let folder = PathBuf::from(std::env::var("APPDATA")?)
+            .join(r"Microsoft\Windows\Recent\CustomDestinations");
+        let mut lists = Vec::new();
+        for entry in std::fs::read_dir(folder)? {
+            // The shell can replace the lists of other apps at any time.
+            lists.extend(std::fs::read(entry?.path()));
+        }
+        let is_listed = |name: &str| {
+            let name: Vec<u8> = name.encode_utf16().flat_map(u16::to_le_bytes).collect();
+            lists
+                .iter()
+                .any(|list| list.windows(name.len()).any(|bytes| bytes == name))
+        };
+        assert!(is_listed(&newer));
+        assert!(!is_listed(&older));
         Ok(())
     }
 
