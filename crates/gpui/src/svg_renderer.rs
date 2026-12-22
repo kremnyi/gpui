@@ -461,7 +461,8 @@ fn rasterize_tree(
             let width = i32::from(size.width);
             let height =
                 f64::from(width) * f64::from(svg_size.height()) / f64::from(svg_size.width());
-            (width as f32, height as f32)
+            // Rounded up, so a partial last row is kept and a thin SVG has one.
+            (width as f32, height.ceil() as f32)
         }
         SvgSize::ExactSize(size) => (i32::from(size.width) as f32, i32::from(size.height) as f32),
         SvgSize::ScaleFactor(scale) => (svg_size.width() * scale, svg_size.height() * scale),
