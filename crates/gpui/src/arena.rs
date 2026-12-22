@@ -396,6 +396,23 @@ mod tests {
     }
 
     #[test]
+    fn releases_chunks_after_sustained_low_usage() {
+        let mut arena = Arena::new(16);
+        for _ in 0..8 {
+            arena.alloc(|| [0u8; 16]);
+        }
+        arena.clear();
+        assert_eq!(arena.capacity(), 8 * 16);
+
+        for _ in 0..1000 {
+            arena.alloc(|| [0u8; 16]);
+            arena.alloc(|| [0u8; 16]);
+            arena.clear();
+        }
+        assert_eq!(arena.capacity(), 2 * 16);
+    }
+
+    #[test]
     #[should_panic(expected = "Arena::end_scope called without a matching begin_scope")]
     fn test_unbalanced_end_scope_panics() {
         let mut arena = Arena::new(1024);
