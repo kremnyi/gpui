@@ -9,7 +9,9 @@ use gpui::{
 };
 use wasm_bindgen::prelude::*;
 
-use crate::event_translation::{is_modifier_only_key, keystroke_modifiers, wheel_delta};
+use crate::event_translation::{
+    input_method_handles_key, is_modifier_only_key, keystroke_modifiers, wheel_delta,
+};
 use crate::ime_mirror::ImeMirror;
 use crate::window::WebWindowInner;
 
@@ -177,6 +179,22 @@ impl WebWindowInner {
         changed
     }
 
+    fn report_modifiers(&self, modifiers: Modifiers, capslock: Capslock) {
+        if self.update_modifiers(modifiers, capslock) {
+            self.dispatch_input(PlatformInput::ModifiersChanged(ModifiersChangedEvent {
+                modifiers,
+                capslock,
+            }));
+        }
+    }
+
+    /// Reports modifiers that were pressed or released while the page did not
+    /// receive key events, before the pointer event that carries them.
+    fn report_pointer_modifiers(&self, modifiers: Modifiers) {
+        let capslock = self.state.borrow().capslock;
+        self.report_modifiers(modifiers, capslock);
+    }
+
     fn register_pointer_down(self: &Rc<Self>) -> EventListenerHandle {
         let this = Rc::clone(self);
         self.listen("pointerdown", move |event: JsValue| {
@@ -237,11 +255,8 @@ impl WebWindowInner {
                 .borrow_mut()
                 .register_click(button, position, time);
 
-            {
-                let mut current_state = this.state.borrow_mut();
-                current_state.mouse_position = position;
-                current_state.modifiers = modifiers;
-            }
+            this.state.borrow_mut().mouse_position = position;
+            this.report_pointer_modifiers(modifiers);
 
             this.dispatch_input(PlatformInput::MouseDown(MouseDownEvent {
                 button,
@@ -323,11 +338,8 @@ impl WebWindowInner {
             this.pressed_button.set(None);
             let click_count = this.click_state.borrow().current_count;
 
-            {
-                let mut current_state = this.state.borrow_mut();
-                current_state.mouse_position = position;
-                current_state.modifiers = modifiers;
-            }
+            this.state.borrow_mut().mouse_position = position;
+            this.report_pointer_modifiers(modifiers);
 
             this.dispatch_input(PlatformInput::MouseUp(MouseUpEvent {
                 button,
@@ -432,7 +444,7 @@ impl WebWindowInner {
     }
 
     /// See [`ImeMirror::schedule_sync`].
-    fn schedule_ime_mirror_sync(self: &Rc<Self>) {
+    pub(crate) fn schedule_ime_mirror_sync(self: &Rc<Self>) {
         ImeMirror::schedule_sync(self);
     }
 
@@ -554,11 +566,8 @@ impl WebWindowInner {
             let modifiers = modifiers_from_mouse_event(&event, this.is_mac);
             let current_pressed = this.pressed_button.get();
 
-            {
-                let mut current_state = this.state.borrow_mut();
-                current_state.mouse_position = position;
-                current_state.modifiers = modifiers;
-            }
+            this.state.borrow_mut().mouse_position = position;
+            this.report_pointer_modifiers(modifiers);
 
             this.dispatch_input(PlatformInput::MouseMove(MouseMoveEvent {
                 position,
@@ -580,9 +589,9 @@ impl WebWindowInner {
             {
                 let mut current_state = this.state.borrow_mut();
                 current_state.mouse_position = position;
-                current_state.modifiers = modifiers;
                 current_state.is_hovered = false;
             }
+            this.report_pointer_modifiers(modifiers);
 
             this.dispatch_input(PlatformInput::MouseExited(MouseExitEvent {
                 position,
@@ -616,11 +625,6 @@ impl WebWindowInner {
                 modifiers.shift && !this.is_mac,
                 this.state.borrow().bounds.size,
             );
-
-            {
-                let mut current_state = this.state.borrow_mut();
-                current_state.modifiers = modifiers;
-            }
 
             this.dispatch_input(PlatformInput::Scroll(ScrollEvent {
                 position,
@@ -667,11 +671,12 @@ impl WebWindowInner {
             let modifiers = modifiers_from_keyboard_event(&event, this.is_mac);
             let capslock = capslock_from_keyboard_event(&event);
 
-            if this.update_modifiers(modifiers, capslock) {
-                this.dispatch_input(PlatformInput::ModifiersChanged(ModifiersChangedEvent {
-                    modifiers,
-                    capslock,
-                }));
+            this.report_modifiers(modifiers, capslock);
+
+            // The composition or `input` events deliver what this key does.
+            if input_method_handles_key(event.key_code()) {
+                this.schedule_ime_mirror_sync();
+                return;
             }
 
             let key = dom_key_to_gpui_key(&event);
@@ -746,12 +751,7 @@ impl WebWindowInner {
             let modifiers = modifiers_from_keyboard_event(&event, this.is_mac);
             let capslock = capslock_from_keyboard_event(&event);
 
-            if this.update_modifiers(modifiers, capslock) {
-                this.dispatch_input(PlatformInput::ModifiersChanged(ModifiersChangedEvent {
-                    modifiers,
-                    capslock,
-                }));
-            }
+            this.report_modifiers(modifiers, capslock);
 
             let key = dom_key_to_gpui_key(&event);
 
@@ -871,11 +871,11 @@ impl WebWindowInner {
                 handler.replace_text_in_range(Some(range), inserted_text);
                 true
             });
-            if applied != Some(true) {
-                return;
+            if applied == Some(true) {
+                this.ime_mirror.adopt_element_state();
             }
-
-            this.ime_mirror.adopt_element_state();
+            // The app may have refused or changed the edit.
+            this.schedule_ime_mirror_sync();
         })
     }
 
@@ -1149,6 +1149,8 @@ impl WebWindowInner {
                     return;
                 }
                 this.refresh_active_status();
+                // Releases of held keys go to whatever has the focus now.
+                this.report_pointer_modifiers(Modifiers::default());
             },
         )
     }
@@ -1199,7 +1201,11 @@ fn dom_key_to_gpui_key(event: &web_sys::KeyboardEvent) -> String {
                     }
                 }
             }
-            other.to_lowercase()
+            crate::event_translation::latin_key(
+                other.to_lowercase(),
+                &event.code(),
+                event.shift_key(),
+            )
         }
     }
 }

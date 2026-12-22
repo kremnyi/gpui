@@ -563,18 +563,13 @@ impl Platform for WebPlatform {
 
     fn read_from_clipboard_async(&self) -> Task<Result<Option<ClipboardItem>, ClipboardReadError>> {
         let navigator = self.browser_window.navigator();
-        // `navigator.clipboard` is undefined outside secure contexts; probing
-        // first avoids a wasm-bindgen abort from invoking a method on
-        // `undefined`.
-        let clipboard_available = js_sys::Reflect::get(navigator.as_ref(), &"clipboard".into())
-            .is_ok_and(|clipboard| !clipboard.is_undefined() && !clipboard.is_null());
-        if !clipboard_available {
+        let Some(clipboard) = browser_clipboard(&navigator) else {
             return Task::ready(Err(ClipboardReadError::Unavailable));
-        }
+        };
         // `read()` must be called synchronously so it is still covered by the
         // user activation (e.g. the click on a context-menu item) that
         // triggered this read.
-        let read = navigator.clipboard().read();
+        let read = clipboard.read();
         let preferences = self.clipboard_image_preferences.borrow().clone();
         self.foreground_executor.spawn(async move {
             let items = wasm_bindgen_futures::JsFuture::from(read)
@@ -639,9 +634,13 @@ impl Platform for WebPlatform {
         if let Some(text) = item.text()
             && let Some(window) = web_sys::window()
         {
+            let Some(clipboard) = browser_clipboard(&window.navigator()) else {
+                log::warn!("cannot write to the clipboard outside a secure context");
+                return;
+            };
             // Fire-and-forget; called synchronously inside the user's input
             // event, which satisfies the browser's user-activation requirement.
-            drop(window.navigator().clipboard().write_text(&text));
+            drop(clipboard.write_text(&text));
         }
     }
 
@@ -668,6 +667,16 @@ impl Platform for WebPlatform {
     fn on_keyboard_layout_change(&self, callback: Box<dyn FnMut()>) {
         self.callbacks.borrow_mut().keyboard_layout_change = Some(callback);
     }
+}
+
+/// The browser's clipboard, or `None` outside secure contexts, where
+/// `navigator.clipboard` is undefined. Invoking a method on `undefined` would
+/// abort the Wasm module.
+fn browser_clipboard(navigator: &web_sys::Navigator) -> Option<web_sys::Clipboard> {
+    js_sys::Reflect::get(navigator.as_ref(), &"clipboard".into())
+        .ok()
+        .filter(|clipboard| !clipboard.is_undefined() && !clipboard.is_null())
+        .map(|clipboard| clipboard.unchecked_into())
 }
 
 /// Maps a `navigator.clipboard.read()` rejection to a [`ClipboardReadError`].
