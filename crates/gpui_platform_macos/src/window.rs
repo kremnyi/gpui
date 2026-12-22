@@ -4108,13 +4108,17 @@ extern "C" fn attributed_substring_for_proposed_range(
         let selected_text = input_handler.text_for_range(range.clone(), &mut adjusted)?;
         if let Some(adjusted) = adjusted
             && adjusted != range
+            && !actual_range.is_null()
         {
+            // SAFETY: AppKit passes either null or a range to fill in.
             unsafe { actual_range.write(NSRange::from(adjusted)) };
         }
         unsafe {
             let string: *mut AnyObject = msg_send![class!(NSAttributedString), alloc];
             let string: *mut AnyObject =
                 msg_send![string, initWithString: ns_string(&selected_text)];
+            // The caller doesn't own the returned string.
+            let string: *mut AnyObject = msg_send![string, autorelease];
             Some(string)
         }
     })
