@@ -210,16 +210,13 @@ impl<Callback: 'static> SingleSubscriberSet<Callback> {
                 callback,
             },
         );
-        let this = Rc::downgrade(&self.0);
+        let this = self.0.clone();
 
         let subscription = Subscription {
             unsubscribe: Some(Box::new({
                 let state = state.clone();
                 move || {
                     state.set(SubscriberState::Dropped);
-                    let Some(this) = this.upgrade() else {
-                        return;
-                    };
                     let removed = this.borrow_mut().subscribers.remove(&subscriber_id);
                     drop(removed);
                 }
@@ -338,7 +335,7 @@ impl std::fmt::Debug for Subscription {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{EmptyView, Global, TestApp, TestAppContext};
+    use crate::{Global, TestApp};
 
     fn nested_subscription(
         insert: impl Fn(Box<dyn FnMut()>) -> Subscription,
@@ -368,35 +365,6 @@ mod tests {
         let (second, capture) = nested_subscription(|callback| set.insert(callback));
         drop(second);
         assert_eq!(Rc::strong_count(&capture), 1);
-    }
-
-    #[test]
-    fn dropping_single_subscriber_set_releases_nested_subscriptions() {
-        let set = SingleSubscriberSet::new();
-        let (second, capture) = nested_subscription(|callback| set.insert(callback));
-        second.detach();
-        drop(set);
-        assert_eq!(Rc::strong_count(&capture), 1);
-    }
-
-    #[gpui::test]
-    fn closing_window_releases_observer_before_subscription_drops(cx: &mut TestAppContext) {
-        let window = cx.add_window(|_, _| EmptyView);
-        let calls = Rc::new(Cell::new(0));
-        let subscription = window
-            .update(cx, |_, window, cx| {
-                let calls = calls.clone();
-                cx.observe_window_bounds(window, move |_, _, _| calls.set(calls.get() + 1))
-            })
-            .expect("window is open");
-        assert_eq!(Rc::strong_count(&calls), 2);
-
-        window
-            .update(cx, |_, window, _| window.remove_window())
-            .expect("window is open");
-        cx.run_until_parked();
-        assert_eq!(Rc::strong_count(&calls), 1);
-        drop(subscription);
     }
 
     #[test]

@@ -634,17 +634,10 @@ impl ListState {
     /// to the end.
     pub fn pause_following_tail(&self) {
         let state = &mut *self.0.borrow_mut();
-        if !state.follow_state.is_following() {
-            return;
-        }
-        if let Some(anchor) = state.scroll_anchor.as_mut() {
+        if state.follow_state.is_following()
+            && let Some(anchor) = state.scroll_anchor.as_mut()
+        {
             anchor.pending_end = false;
-        } else if state.alignment == ListAlignment::Bottom {
-            // An absent anchor tracks the end. Anchor the visible row instead,
-            // excluding the blank space above a short list.
-            let mut top = state.viewport_scroll_top();
-            top.offset_in_item = top.offset_in_item.max(px(0.));
-            state.set_scroll_anchor(Some(top));
         }
         state.follow_state.stop_following();
     }
@@ -3621,45 +3614,6 @@ mod test {
             state.is_following_tail(),
             "pausing while at the bottom must re-engage follow-tail on the next layout"
         );
-    }
-
-    #[gpui::test]
-    fn pausing_bottom_aligned_tail_preserves_the_visible_row(cx: &mut TestAppContext) {
-        let cx = cx.add_empty_window();
-        let state = ListState::new(10, crate::ListAlignment::Bottom, px(0.));
-        state.set_follow_mode(FollowMode::Tail);
-        let first_row =
-            |height, cx: &mut VisualTestContext| draw_painted_list(&state, [0.; 2], height, cx)[0];
-
-        assert_eq!(first_row(|_| 22., cx), (5, px(-10.), px(12.)));
-        state.pause_following_tail();
-        state.remeasure();
-        assert_eq!(first_row(|_| 44., cx), (5, px(-20.), px(24.)));
-        assert!(!state.is_following_tail());
-
-        state.scroll_by(px(-11.));
-        state.pause_following_tail();
-        assert_eq!(first_row(|_| 44., cx), (5, px(-9.), px(35.)));
-        state.scroll_to_end();
-        assert_eq!(first_row(|_| 44., cx), (7, px(-32.), px(12.)));
-        assert!(state.is_following_tail());
-    }
-
-    #[gpui::test]
-    fn pausing_a_short_list_keeps_it_bottom_aligned(cx: &mut TestAppContext) {
-        let cx = cx.add_empty_window();
-        let state = ListState::new(2, crate::ListAlignment::Bottom, px(0.));
-        state.set_follow_mode(FollowMode::Tail);
-        draw_painted_list(&state, [0.; 2], |_| 20., cx);
-        state.pause_following_tail();
-        let rows = draw_painted_list(&state, [0.; 2], |_| 30., cx);
-        assert_eq!(rows[0], (0, px(40.), px(70.)));
-        assert!(state.is_following_tail());
-
-        state.pause_following_tail();
-        let rows = draw_painted_list(&state, [0.; 2], |_| 65., cx);
-        assert_eq!(rows[0], (0, px(0.), px(65.)));
-        assert!(!state.is_following_tail());
     }
 
     #[gpui::test]

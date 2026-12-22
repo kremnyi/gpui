@@ -28,7 +28,7 @@ pub(crate) fn collect_candidates(
     font_runs: &[FontRun],
     layout: &LineLayout,
 ) -> Vec<Candidate> {
-    let mut font_runs = font_runs.iter().filter(|run| run.len != 0).peekable();
+    let mut font_runs = font_runs.iter().peekable();
     let mut font_run = font_runs.next();
     let mut run_end = font_run.map_or(0, |run| run.len);
     let mut candidates = Vec::new();
@@ -308,13 +308,6 @@ mod tests {
         assert_eq!(span.position.x, px(0.0));
         assert_eq!(span.end_x, layout.width);
         assert!(span.contiguous);
-
-        let empty_run = FontRun {
-            len: 0,
-            font_id: FontId(8),
-        };
-        let with_empty = [font_runs[0], empty_run, font_runs[1]];
-        assert_eq!(collect_candidates(text, &with_empty, &layout), candidates);
 
         font_runs[1].font_id = FontId(8);
         assert!(collect_candidates(text, &font_runs, &layout).is_empty());

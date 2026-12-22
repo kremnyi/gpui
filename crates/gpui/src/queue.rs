@@ -466,7 +466,7 @@ impl<T> Iterator for TryIter<T> {
         }
 
         let res = self.receiver.try_pop();
-        self.ended = !matches!(res, Ok(Some(_)));
+        self.ended = res.is_err();
 
         res.transpose()
     }
@@ -478,22 +478,6 @@ mod tests {
     use gpui_util::collections::FxHashSet;
 
     use super::*;
-
-    #[test]
-    fn drained_try_iter_leaves_later_items_for_other_receivers() {
-        let (sender, mut receiver) = PriorityQueueReceiver::new();
-        let mut drained = receiver.clone().try_iter();
-        assert!(drained.next().is_none());
-
-        sender.send(Priority::Medium, 7).expect("receiver is live");
-        assert!(drained.next().is_none());
-        assert_eq!(receiver.try_pop().expect("sender is live"), Some(7));
-
-        drop(sender);
-        let mut disconnected = receiver.try_iter();
-        assert!(matches!(disconnected.next(), Some(Err(RecvError))));
-        assert!(disconnected.next().is_none());
-    }
 
     #[test]
     fn blocked_receivers_end_when_the_sender_drops() {

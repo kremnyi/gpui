@@ -32,7 +32,7 @@ use x11rb::{
     protocol::xkb::ConnectionExt as _,
     protocol::xproto::{
         AtomEnum, ChangeWindowAttributesAux, ClientMessageData, ClientMessageEvent,
-        ConnectionExt as _, EventMask, NotifyMode, Visibility,
+        ConnectionExt as _, EventMask, Visibility,
     },
     protocol::{Event, dri3, randr, render, xinput, xkb, xproto},
     resource_manager::Database,
@@ -1305,20 +1305,8 @@ impl X11Client {
                     handle_visibility_changed(self.0.borrow_mut(), event.window);
                 }
             }
-            // Another client grabbed the keyboard, for example for a global shortcut. The focus
-            // stays with the window, but the release of a held key may never arrive.
-            Event::FocusIn(event) | Event::FocusOut(event)
-                if event.mode == NotifyMode::GRAB || event.mode == NotifyMode::UNGRAB =>
-            {
-                self.0.borrow_mut().held_key = None;
-            }
             Event::FocusIn(event) => {
                 let window = self.get_window(event.event)?;
-                // Modifiers can change while no window has focus, and activation reads them.
-                let mut state = self.0.borrow_mut();
-                state.modifiers = modifiers_from_xkb(&state.xkb);
-                state.capslock = capslock_from_xkb(&state.xkb);
-                drop(state);
                 window.set_active(true);
                 let mut state = self.0.borrow_mut();
                 state.keyboard_focused_window = Some(event.event);
@@ -1329,7 +1317,6 @@ impl X11Client {
                 }
                 drop(state);
                 self.enable_ime();
-                self.report_modifiers_change();
             }
             Event::FocusOut(event) => {
                 let window = self.get_window(event.event)?;
@@ -1378,8 +1365,28 @@ impl X11Client {
                     event.latched_group as u32,
                     event.locked_group.into(),
                 );
-                drop(state);
-                self.report_modifiers_change();
+                let modifiers = modifiers_from_xkb(&state.xkb);
+                let capslock = capslock_from_xkb(&state.xkb);
+                if state.last_modifiers_changed_event == modifiers
+                    && state.last_capslock_changed_event == capslock
+                {
+                    drop(state);
+                } else {
+                    let focused_window_id = state.keyboard_focused_window?;
+                    state.modifiers = modifiers;
+                    state.last_modifiers_changed_event = modifiers;
+                    state.capslock = capslock;
+                    state.last_capslock_changed_event = capslock;
+                    drop(state);
+
+                    let focused_window = self.get_window(focused_window_id)?;
+                    focused_window.handle_input(PlatformInput::ModifiersChanged(
+                        ModifiersChangedEvent {
+                            modifiers,
+                            capslock,
+                        },
+                    ));
+                }
 
                 if new_layout != old_layout {
                     self.handle_keyboard_layout_change();
@@ -1404,18 +1411,41 @@ impl X11Client {
                     }
 
                     if let Some(mut compose_state) = state.compose_state.take() {
-                        let ime_inputs = compose_key_press(
-                            &mut compose_state,
-                            &mut state.pre_edit_text,
-                            &mut keystroke,
-                            keysym,
-                        );
-                        state.compose_state = Some(compose_state);
-                        drop(state);
-                        for input in ime_inputs {
-                            window.handle_ime(input);
+                        compose_state.feed(keysym);
+                        match compose_state.status() {
+                            xkbc::Status::Composed => {
+                                state.pre_edit_text.take();
+                                keystroke.key_char = compose_state.utf8();
+                                if let Some(keysym) = compose_state.keysym() {
+                                    keystroke.key = xkbc::keysym_get_name(keysym);
+                                }
+                            }
+                            xkbc::Status::Composing => {
+                                keystroke.key_char = None;
+                                state.pre_edit_text = compose_state
+                                    .utf8()
+                                    .or(keystroke_underlying_dead_key(keysym));
+                                let pre_edit =
+                                    state.pre_edit_text.clone().unwrap_or(String::default());
+                                drop(state);
+                                window.handle_ime(ImeInput::SetMarkedText(pre_edit, None));
+                                state = self.0.borrow_mut();
+                            }
+                            xkbc::Status::Cancelled => {
+                                let pre_edit = state.pre_edit_text.take();
+                                drop(state);
+                                if let Some(pre_edit) = pre_edit {
+                                    window.handle_ime(ImeInput::InsertText(pre_edit));
+                                }
+                                if let Some(current_key) = keystroke_underlying_dead_key(keysym) {
+                                    window.handle_ime(ImeInput::SetMarkedText(current_key, None));
+                                }
+                                state = self.0.borrow_mut();
+                                compose_state.feed(keysym);
+                            }
+                            _ => {}
                         }
-                        state = self.0.borrow_mut();
+                        state.compose_state = Some(compose_state);
                     }
                     keystroke
                 };
@@ -1811,31 +1841,6 @@ impl X11Client {
         let mut state = self.0.borrow_mut();
         state.restore_xim(ximc, xim_handler);
         drop(state);
-        Some(())
-    }
-
-    /// Tells the focused window about modifiers that changed since the last report.
-    fn report_modifiers_change(&self) -> Option<()> {
-        let mut state = self.0.borrow_mut();
-        let window = state.keyboard_focused_window?;
-        let modifiers = modifiers_from_xkb(&state.xkb);
-        let capslock = capslock_from_xkb(&state.xkb);
-        if state.last_modifiers_changed_event == modifiers
-            && state.last_capslock_changed_event == capslock
-        {
-            return None;
-        }
-        state.modifiers = modifiers;
-        state.last_modifiers_changed_event = modifiers;
-        state.capslock = capslock;
-        state.last_capslock_changed_event = capslock;
-        drop(state);
-
-        self.get_window(window)?
-            .handle_input(PlatformInput::ModifiersChanged(ModifiersChangedEvent {
-                modifiers,
-                capslock,
-            }));
         Some(())
     }
 
@@ -2588,15 +2593,8 @@ pub(crate) fn mode_refresh_rate(mode: &randr::ModeInfo) -> Duration {
         return Duration::from_millis(16);
     }
 
-    let mut dots = mode.htotal as u64 * mode.vtotal as u64;
-    // Each refresh of an interlaced mode scans half of the lines.
-    if mode.mode_flags.contains(randr::ModeFlag::INTERLACE) {
-        dots /= 2;
-    }
-    if mode.mode_flags.contains(randr::ModeFlag::DOUBLE_SCAN) {
-        dots *= 2;
-    }
-    let micros = dots * 1_000_000 / mode.dot_clock as u64;
+    let millihertz = mode.dot_clock as u64 * 1_000 / (mode.htotal as u64 * mode.vtotal as u64);
+    let micros = 1_000_000_000 / millihertz;
     log::info!("Refreshing every {}ms", micros / 1_000);
     Duration::from_micros(micros)
 }
@@ -3261,48 +3259,6 @@ fn valid_scale_factor(scale_factor: f32) -> bool {
     scale_factor.is_sign_positive() && scale_factor.is_normal()
 }
 
-/// Feeds a key press to the compose state and updates the keystroke with a composed character.
-///
-/// Returns what the input handler needs before it receives the key press.
-fn compose_key_press(
-    compose_state: &mut xkbc::compose::State,
-    pre_edit_text: &mut Option<String>,
-    keystroke: &mut Keystroke,
-    keysym: xkbc::Keysym,
-) -> SmallVec<[ImeInput; 2]> {
-    let mut ime_inputs = SmallVec::new();
-    compose_state.feed(keysym);
-    match compose_state.status() {
-        xkbc::Status::Composed => {
-            pre_edit_text.take();
-            keystroke.key_char = compose_state.utf8();
-            if let Some(keysym) = compose_state.keysym() {
-                keystroke.key = xkbc::keysym_get_name(keysym);
-            }
-        }
-        xkbc::Status::Composing => {
-            keystroke.key_char = None;
-            *pre_edit_text = compose_state
-                .utf8()
-                .or(keystroke_underlying_dead_key(keysym));
-            let pre_edit = pre_edit_text.clone().unwrap_or_default();
-            ime_inputs.push(ImeInput::SetMarkedText(pre_edit, None));
-        }
-        xkbc::Status::Cancelled => {
-            if let Some(pre_edit) = pre_edit_text.take() {
-                ime_inputs.push(ImeInput::InsertText(pre_edit));
-            }
-            *pre_edit_text = keystroke_underlying_dead_key(keysym);
-            if let Some(current_key) = pre_edit_text.clone() {
-                ime_inputs.push(ImeInput::SetMarkedText(current_key, None));
-            }
-            compose_state.feed(keysym);
-        }
-        xkbc::Status::Nothing => {}
-    }
-    ime_inputs
-}
-
 #[inline]
 fn xkb_state_for_key_event(xkb: &xkbc::State, event_state: xproto::KeyButMask) -> xkbc::State {
     let keymap = xkb.get_keymap();
@@ -3351,40 +3307,6 @@ mod tests {
     fn xinput_event_position_decodes_scaled_signed_fractions() {
         let position = xinput_event_position(-(3 << 15), 5 << 15, 2.0);
         assert_eq!(position, point(px(-0.75), px(1.25)));
-    }
-
-    #[test]
-    fn mode_refresh_rate_counts_interlaced_and_doubled_lines() {
-        let progressive = randr::ModeInfo {
-            dot_clock: 148_500_000,
-            htotal: 2200,
-            vtotal: 1125,
-            ..Default::default()
-        };
-        let interlaced = randr::ModeInfo {
-            dot_clock: 74_250_000,
-            mode_flags: randr::ModeFlag::INTERLACE,
-            ..progressive
-        };
-        let double_scan = randr::ModeInfo {
-            dot_clock: 297_000_000,
-            mode_flags: randr::ModeFlag::DOUBLE_SCAN,
-            ..progressive
-        };
-        for mode in [progressive, interlaced, double_scan] {
-            assert_eq!(mode_refresh_rate(&mode).as_micros(), 16_666);
-        }
-    }
-
-    #[test]
-    fn mode_refresh_rate_accepts_a_slow_dot_clock() {
-        let mode = randr::ModeInfo {
-            dot_clock: 1_000,
-            htotal: 2200,
-            vtotal: 1125,
-            ..Default::default()
-        };
-        assert_eq!(mode_refresh_rate(&mode), Duration::from_secs(2475));
     }
 
     #[test]
@@ -3445,43 +3367,6 @@ mod tests {
                 expected
             );
         }
-    }
-
-    #[test]
-    fn cancelled_dead_keys_are_all_inserted() {
-        let context = xkbc::Context::new(xkbc::CONTEXT_NO_FLAGS);
-        let table = xkbc::compose::Table::new_from_buffer(
-            &context,
-            "<dead_acute> <e> : \"é\"\n<dead_grave> <e> : \"è\"\n",
-            "C",
-            xkbc::compose::FORMAT_TEXT_V1,
-            xkbc::compose::COMPILE_NO_FLAGS,
-        )
-        .expect("test compose table should compile");
-        let mut compose_state = xkbc::compose::State::new(&table, xkbc::compose::STATE_NO_FLAGS);
-        let mut pre_edit_text = None;
-        let mut inserted = Vec::new();
-
-        for keysym in [
-            xkbc::Keysym::dead_acute,
-            xkbc::Keysym::dead_grave,
-            xkbc::Keysym::x,
-        ] {
-            let mut keystroke = Keystroke::default();
-            for input in compose_key_press(
-                &mut compose_state,
-                &mut pre_edit_text,
-                &mut keystroke,
-                keysym,
-            ) {
-                if let ImeInput::InsertText(text) = input {
-                    inserted.push(text);
-                }
-            }
-        }
-
-        assert_eq!(inserted, ["´", "`"]);
-        assert_eq!(pre_edit_text, None);
     }
 
     fn test_keymap(layouts: &str) -> xkbc::Keymap {

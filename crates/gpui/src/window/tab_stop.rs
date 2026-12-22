@@ -88,11 +88,7 @@ impl TabStopMap {
         let mut path = self.current_path.clone();
         path.0
             .push((focus_handle.tab_index, self.insertion_history.len()));
-        // Several elements can track one handle. Traversal must use the same
-        // last occurrence as the lookup that resumes from the focused handle.
-        if let Some(previous) = self.by_id.insert(focus_handle.id, self.nodes.len()) {
-            self.nodes[previous].tab_stop = false;
-        }
+        self.by_id.insert(focus_handle.id, self.nodes.len());
         self.sorted = false;
         self.nodes.push(TabStopNode {
             node_insertion_index: self.insertion_history.len(),
