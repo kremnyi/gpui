@@ -228,6 +228,14 @@ mod tests {
     use std::sync::Arc;
 
     #[test]
+    fn longest_timer_does_not_fire_at_once() {
+        let foreground = gpui::ForegroundExecutor::new(Arc::new(AppleDispatcher::new()));
+        let timer = foreground.background_executor().timer(Duration::MAX);
+        std::thread::sleep(Duration::from_millis(100));
+        assert!(futures::FutureExt::now_or_never(timer).is_none());
+    }
+
+    #[test]
     fn dedicated_thread_sets_user_interactive_qos() {
         let foreground = gpui::ForegroundExecutor::new(Arc::new(AppleDispatcher::new()));
         let task = foreground
