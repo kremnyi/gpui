@@ -806,13 +806,13 @@ impl<V> Entity<V> {
             cx.observe(self, {
                 let mut tx = tx.clone();
                 move |_, _| {
-                    tx.blocking_send(()).ok();
+                    tx.try_send(()).ok();
                 }
             }),
             cx.subscribe(self, {
                 let mut tx = tx;
                 move |_, _: &Evt, _| {
-                    tx.blocking_send(()).ok();
+                    tx.try_send(()).ok();
                 }
             }),
         );
@@ -1352,6 +1352,27 @@ mod tests {
             assert_eq!(app.observers.remove(&id).into_iter().count(), 0);
             assert_eq!(app.release_listeners.remove(&id).into_iter().count(), 0);
         });
+    }
+
+    #[test]
+    fn entity_condition_does_not_block_updates_before_it_is_polled() {
+        let (done, finished) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            let cx = TestAppContext::single();
+            let entity = cx.update(|cx| cx.new(|_| StreamEmitter));
+            let condition = entity.condition::<u32>(&cx, |_, _| true);
+            for _ in 0..2000 {
+                cx.update(|cx| entity.update(cx, |_, cx| cx.notify()));
+            }
+            cx.foreground_executor().block_test(condition);
+            done.send(()).unwrap();
+        });
+        assert!(
+            finished
+                .recv_timeout(std::time::Duration::from_secs(30))
+                .is_ok(),
+            "updating the entity blocked"
+        );
     }
 
     #[gpui::test]

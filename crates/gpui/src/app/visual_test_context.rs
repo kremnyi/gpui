@@ -159,7 +159,7 @@ impl VisualTestAppContext {
     /// Updates the app state.
     pub fn update<R>(&mut self, f: impl FnOnce(&mut App) -> R) -> R {
         let mut app = self.app.borrow_mut();
-        f(&mut app)
+        app.update(f)
     }
 
     /// Reads from the app state.
@@ -200,8 +200,7 @@ impl VisualTestAppContext {
 
     /// Sets a global value.
     pub fn set_global<G: Global>(&mut self, global: G) {
-        let mut app = self.app.borrow_mut();
-        app.set_global(global);
+        self.update(|cx| cx.set_global(global));
     }
 
     /// Updates a global value.
@@ -477,5 +476,34 @@ impl AppContext for VisualTestAppContext {
     {
         let app = self.app.borrow();
         callback(app.global::<G>(), &app)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::platform::TestPlatform;
+    use std::cell::Cell;
+
+    struct Setting;
+
+    impl Global for Setting {}
+
+    #[test]
+    fn update_and_set_global_flush_effects() {
+        let platform = TestPlatform::new(TestDispatcher::new(0).foreground_executor());
+        let mut cx = VisualTestAppContext::new(platform);
+        let notifications = Rc::new(Cell::new(0));
+
+        cx.update(|cx| {
+            let notifications = notifications.clone();
+            cx.observe_global::<Setting>(move |_| notifications.set(notifications.get() + 1))
+                .detach();
+        });
+        cx.update(|cx| cx.set_global(Setting));
+        assert_eq!(notifications.get(), 1);
+
+        cx.set_global(Setting);
+        assert_eq!(notifications.get(), 2);
     }
 }

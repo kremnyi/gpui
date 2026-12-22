@@ -723,9 +723,7 @@ impl Platform for TestPlatform {
         true
     }
 
-    fn reveal_path(&self, _path: &std::path::Path) {
-        unimplemented!()
-    }
+    fn reveal_path(&self, _path: &std::path::Path) {}
 
     fn on_quit(&self, _callback: Box<dyn FnMut() -> bool>) {}
 

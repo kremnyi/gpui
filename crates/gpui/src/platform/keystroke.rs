@@ -211,7 +211,12 @@ impl Keystroke {
                 // are accepted case insensitively and stored how we expect so they are matched properly
                 key_str.make_ascii_lowercase()
             }
-            key = Some(key_str);
+            key = Some(match key_str.as_str() {
+                " " => "space".into(),
+                "\t" => "tab".into(),
+                "\n" => "enter".into(),
+                _ => key_str,
+            });
         }
 
         // Allow for the user to specify a keystroke modifier as the key itself
@@ -839,6 +844,14 @@ mod tests {
             let keystroke = Keystroke::parse(modifier).unwrap().with_simulated_ime();
             assert_eq!(keystroke.key_char, None, "{modifier}");
         }
+    }
+
+    #[test]
+    fn parse_names_whitespace_keys() {
+        assert_eq!(
+            [" ", "\t", "\n"].map(|source| Keystroke::parse(source).unwrap().key),
+            ["space", "tab", "enter"]
+        );
     }
 
     #[test]
