@@ -1346,6 +1346,7 @@ pub struct Window {
     touch_gestures: TouchGestureRecognizer,
     touch_prediction_enabled: bool,
     long_press_timer: Option<Task<()>>,
+    touch_momentum_tick_scheduled: bool,
     long_press_capture: Option<EntityId>,
     refreshing: bool,
     pub(crate) activation_observers: SingleSubscriberSet<AnyObserver>,
@@ -2526,6 +2527,7 @@ impl Window {
             ),
             touch_prediction_enabled: true,
             long_press_timer: None,
+            touch_momentum_tick_scheduled: false,
             long_press_capture: None,
             refreshing: false,
             activation_observers: SingleSubscriberSet::new(),
@@ -6943,7 +6945,12 @@ impl Window {
     }
 
     fn schedule_touch_momentum_tick(&mut self) {
+        // Every touch event asks for a tick while a fling coasts.
+        if std::mem::replace(&mut self.touch_momentum_tick_scheduled, true) {
+            return;
+        }
         self.on_next_frame(|window, cx| {
+            window.touch_momentum_tick_scheduled = false;
             if let Some(gesture) = window.touch_gestures.tick_momentum() {
                 window.dispatch_recognized_touch_gesture(gesture, cx);
             }
