@@ -574,9 +574,19 @@ impl TaffyLayoutEngine {
                             };
 
                             let to_logical = |d| logical_measurement_limit(d, scale_factor);
+                            // Taffy's known dimensions include padding and border. In an axis
+                            // with a known size, the available space is what is left of it
+                            // for the content.
+                            let content_size =
+                                |known: Option<f32>, available: TaffyAvailableSpace| {
+                                    known.and(available.into_option()).map(to_logical)
+                                };
                             let known_dimensions = Size {
-                                width: known_dimensions.width.map(to_logical),
-                                height: known_dimensions.height.map(to_logical),
+                                width: content_size(known_dimensions.width, available_space.width),
+                                height: content_size(
+                                    known_dimensions.height,
+                                    available_space.height,
+                                ),
                             };
 
                             let available_space: Size<AvailableSpace> = available_space.into();
@@ -1268,7 +1278,7 @@ mod tests {
     use crate::{
         AnyElement, AnyWindowHandle, AppContext as _, Context, Element, ElementId, GlobalElementId,
         InspectorElementId, InteractiveElement as _, IntoElement, ParentElement as _, Render,
-        Styled as _, StyledText, TestAppContext, TextAlign, TextLayout, div, px,
+        Styled as _, StyledText, TestAppContext, TextAlign, TextLayout, div, point, px,
         randomized_element_tree::{RandomizedElementTree, RandomizedElementTreeConfig},
         rems,
     };
@@ -1538,6 +1548,36 @@ mod tests {
             measured,
             [false, false, true, false, true],
             "measurements per frame: {measurements:?}"
+        );
+    }
+
+    #[crate::test]
+    fn known_width_of_a_measured_leaf_excludes_its_padding(cx: &mut TestAppContext) {
+        let cx = cx.add_empty_window();
+        cx.draw(
+            point(px(0.), px(0.)),
+            size(px(200.), px(200.)),
+            |window, cx| {
+                let mut style = Style::default();
+                style.padding = Edges::all(px(10.).into());
+                // Like wrapped text, the content is taller when it is narrower.
+                let leaf = window.request_measured_layout(style, |known, available, _, _| {
+                    let width = known.width.unwrap_or(match available.width {
+                        AvailableSpace::Definite(width) => width,
+                        AvailableSpace::MinContent | AvailableSpace::MaxContent => px(400.),
+                    });
+                    size(width, px(800. / width.0))
+                });
+                let mut style = Style::default();
+                style.display = crate::Display::Flex;
+                style.flex_direction = crate::FlexDirection::Column;
+                style.size.width = px(100.).into();
+                let column = window.request_layout(style, [leaf], cx);
+                window.compute_layout(column, AvailableSpace::min_size(), cx);
+
+                assert_eq!(window.layout_bounds(leaf).size, size(px(100.), px(30.)));
+                div()
+            },
         );
     }
 
