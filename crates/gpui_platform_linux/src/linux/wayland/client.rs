@@ -2233,9 +2233,9 @@ impl Dispatch<wl_keyboard::WlKeyboard, ()> for WaylandClientStatePtr {
                         return;
                     }
                 };
-                let keymap = keymap_from_fd(&xkb_context, fd, size as usize)
-                    .log_err()
-                    .expect("Failed to create keymap");
+                let Some(keymap) = keymap_from_fd(&xkb_context, fd, size as usize).log_err() else {
+                    return;
+                };
                 state.keymap_state = Some(xkb::State::new(&keymap));
                 state.compose_state = get_xkb_compose_state(&xkb_context);
                 drop(state);
@@ -2273,13 +2273,23 @@ impl Dispatch<wl_keyboard::WlKeyboard, ()> for WaylandClientStatePtr {
             } => {
                 let focused_window = state.keyboard_focused_window.clone();
 
-                let keymap_state = state.keymap_state.as_mut().unwrap();
-                let old_layout =
-                    keymap_state.serialize_layout(xkbcommon::xkb::STATE_LAYOUT_EFFECTIVE);
-                keymap_state.update_mask(mods_depressed, mods_latched, mods_locked, 0, 0, group);
-                state.modifiers = modifiers_from_xkb(keymap_state);
-                let keymap_state = state.keymap_state.as_mut().unwrap();
-                state.capslock = capslock_from_xkb(keymap_state);
+                let mut layout_changed = false;
+                if let Some(mut keymap_state) = state.keymap_state.take() {
+                    let old_layout =
+                        keymap_state.serialize_layout(xkbcommon::xkb::STATE_LAYOUT_EFFECTIVE);
+                    keymap_state.update_mask(
+                        mods_depressed,
+                        mods_latched,
+                        mods_locked,
+                        0,
+                        0,
+                        group,
+                    );
+                    layout_changed = group != old_layout;
+                    state.modifiers = modifiers_from_xkb(&keymap_state);
+                    state.capslock = capslock_from_xkb(&keymap_state);
+                    state.keymap_state = Some(keymap_state);
+                }
 
                 let input = PlatformInput::ModifiersChanged(ModifiersChangedEvent {
                     modifiers: state.modifiers,
@@ -2294,7 +2304,7 @@ impl Dispatch<wl_keyboard::WlKeyboard, ()> for WaylandClientStatePtr {
                     focused_window.handle_input(input);
                 }
 
-                if group != old_layout {
+                if layout_changed {
                     this.handle_keyboard_layout_change();
                 }
             }
@@ -2321,7 +2331,9 @@ impl Dispatch<wl_keyboard::WlKeyboard, ()> for WaylandClientStatePtr {
                     return;
                 };
 
-                let keymap_state = state.keymap_state.as_ref().unwrap();
+                let Some(keymap_state) = state.keymap_state.as_ref() else {
+                    return;
+                };
                 let keycode = Keycode::from(key + MIN_KEYCODE);
                 let keysym = keymap_state.key_get_one_sym(keycode);
 
@@ -3474,10 +3486,13 @@ impl Dispatch<XdgDialogV1, ()> for WaylandClientStatePtr {
 }
 
 #[cfg(test)]
+mod test_client;
+
+#[cfg(test)]
 mod tests {
     use std::{cell::Cell, fs::OpenOptions, io::Write as _};
 
-    use super::*;
+    use super::{test_client::TestClient, *};
 
     #[test]
     fn stale_ime_events_precede_the_session() {
@@ -3651,6 +3666,38 @@ mod tests {
                 expected,
                 "{trailing_nul_bytes} NUL bytes"
             );
+        }
+    }
+
+    #[test]
+    fn a_keyboard_without_a_usable_keymap_is_ignored() {
+        let unusable = b"not a keymap";
+        for format in [
+            wl_keyboard::KeymapFormat::NoKeymap,
+            wl_keyboard::KeymapFormat::XkbV1,
+        ] {
+            let client = TestClient::connect();
+            let keyboard =
+                wl_keyboard::WlKeyboard::inert(client.connection().backend().downgrade());
+            client.send(
+                &keyboard,
+                wl_keyboard::Event::Keymap {
+                    format: WEnum::Value(format),
+                    fd: keymap_file(unusable),
+                    size: unusable.len() as u32,
+                },
+            );
+            client.send(
+                &keyboard,
+                wl_keyboard::Event::Modifiers {
+                    serial: 1,
+                    mods_depressed: 1,
+                    mods_latched: 0,
+                    mods_locked: 0,
+                    group: 0,
+                },
+            );
+            assert_eq!(client.state().modifiers, Modifiers::default(), "{format:?}");
         }
     }
 
