@@ -509,6 +509,18 @@ mod tests {
     }
 
     #[test]
+    fn explicit_proxy_without_a_scheme_defaults_to_http() {
+        for proxy in ["proxy.test:3128", "127.0.0.1:3128"] {
+            let client =
+                HttpClientWithProxy::new(Arc::new(BlockedHttpClient), Some(proxy.to_string()));
+            assert_eq!(
+                client.proxy().map(Url::to_string),
+                Some(format!("http://{proxy}/"))
+            );
+        }
+    }
+
+    #[test]
     fn proxy_from_vars_skips_empty_values_and_defaults_to_http() {
         let cases: [(&[(&str, &str)], Option<&str>); 9] = [
             (&[], None),
