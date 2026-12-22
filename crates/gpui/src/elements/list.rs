@@ -1629,7 +1629,7 @@ impl Element for List {
                     last_bounds.size.width - last_padding.along(Axis::Horizontal)
                 });
         if last_item_width
-            .is_none_or(|width| width != bounds.size.width - padding.along(Axis::Horizontal))
+            .is_some_and(|width| width != bounds.size.width - padding.along(Axis::Horizontal))
         {
             let new_items = SumTree::from_iter(
                 state.items.iter().map(|item| ListItem::Unmeasured {
