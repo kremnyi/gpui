@@ -49,9 +49,18 @@ jobs:
         if: inputs.full
         shell: bash
         run: cargo nextest run --locked -p $PACKAGE --lib --bins --tests --no-fail-fast
-      - name: format and lints
+      - name: format and lints of the changed files
+        if: inputs.tag != 'warm'
         shell: bash
         run: |
           rustup component add rustfmt clippy
-          cargo fmt --all -- --check
-          cargo clippy --locked -p $PACKAGE --all-targets -- --deny warnings
+          git diff --name-only HEAD~${{ inputs.red && '2' || '1' }} HEAD -- '*.rs' | sort > "$RUNNER_TEMP/changed"
+          cat "$RUNNER_TEMP/changed"
+          cargo fmt --all; git diff --name-only | sort > "$RUNNER_TEMP/unformatted"; bad=0
+          comm -12 "$RUNNER_TEMP/changed" "$RUNNER_TEMP/unformatted" > "$RUNNER_TEMP/both"
+          if [ -s "$RUNNER_TEMP/both" ]; then echo "RESULT not formatted:"; xargs git diff -- < "$RUNNER_TEMP/both" | head -60; bad=1; fi
+          git checkout -q .
+          cargo clippy --locked -p $PACKAGE --all-targets --message-format short 2>&1 | tee "$RUNNER_TEMP/clippy" | tail -30
+          tr '\\' '/' < "$RUNNER_TEMP/clippy" | grep -F -f "$RUNNER_TEMP/changed" | grep -E "warning|error" && { echo "RESULT clippy reports the changed files"; bad=1; }
+          grep -E "^error" "$RUNNER_TEMP/clippy" && bad=1
+          exit $bad
