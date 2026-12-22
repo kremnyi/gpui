@@ -3468,10 +3468,13 @@ impl Dispatch<XdgDialogV1, ()> for WaylandClientStatePtr {
 }
 
 #[cfg(test)]
+mod test_client;
+
+#[cfg(test)]
 mod tests {
     use std::{cell::Cell, fs::OpenOptions, io::Write as _};
 
-    use super::*;
+    use super::{test_client::TestClient, *};
 
     #[test]
     fn stale_ime_events_precede_the_session() {
@@ -3621,6 +3624,44 @@ mod tests {
         for focused in ["window", "menu", "submenu"] {
             assert_eq!(outside_popups(focused, popup_parent), "window", "{focused}");
         }
+    }
+
+    #[test]
+    fn modifiers_are_released_when_the_keyboard_leaves() {
+        const CONTROL: u32 = 1 << 2;
+
+        let client = TestClient::connect();
+        let backend = client.connection().backend().downgrade();
+        let keyboard = wl_keyboard::WlKeyboard::inert(backend.clone());
+        let keymap = TEST_KEYMAP.as_bytes();
+        client.send(
+            &keyboard,
+            wl_keyboard::Event::Keymap {
+                format: WEnum::Value(wl_keyboard::KeymapFormat::XkbV1),
+                fd: keymap_file(keymap),
+                size: keymap.len() as u32,
+            },
+        );
+        client.send(
+            &keyboard,
+            wl_keyboard::Event::Modifiers {
+                serial: 1,
+                mods_depressed: CONTROL,
+                mods_latched: 0,
+                mods_locked: 0,
+                group: 0,
+            },
+        );
+        assert_eq!(client.state().modifiers, Modifiers::control());
+
+        client.send(
+            &keyboard,
+            wl_keyboard::Event::Leave {
+                serial: 2,
+                surface: wl_surface::WlSurface::inert(backend),
+            },
+        );
+        assert_eq!(client.state().modifiers, Modifiers::default());
     }
 
     #[test]
