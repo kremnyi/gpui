@@ -402,8 +402,9 @@ impl ProfilingCollector {
             let buffer_len = thread.timings.len() as u64;
             let buffer_start = thread.total_pushed.saturating_sub(buffer_len);
 
-            let slice = if prev_cursor < buffer_start {
-                // Cursor fell behind the buffer — some entries were evicted.
+            let slice = if prev_cursor < buffer_start || prev_cursor > thread.total_pushed {
+                // The cursor fell behind the buffer because entries were evicted,
+                // or it is ahead because the buffer was cleared.
                 // Return everything still in the buffer.
                 thread.timings.as_slice()
             } else {
