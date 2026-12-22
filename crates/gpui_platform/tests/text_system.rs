@@ -2341,6 +2341,28 @@ fn fallback_glyphs_do_not_change_line_ascent_or_descent() -> Result<()> {
 }
 
 #[test]
+fn shaped_runs_keep_font_ids_across_feature_changes() -> Result<()> {
+    let system = gpui_platform::current_text_system();
+    system.add_fonts(vec![Cow::Borrowed(LILEX)])?;
+    let plain = system.font_id(&font("Lilex"))?;
+    let configured = system.font_id(&Font {
+        features: FontFeatures::disable_ligatures(),
+        ..font("Lilex")
+    })?;
+    assert_ne!(plain, configured);
+
+    let runs = [plain, configured].map(|font_id| FontRun { font_id, len: 1 });
+    let layout = system.layout_line("mm", px(16.), &runs);
+    let ids = layout
+        .runs
+        .iter()
+        .map(|run| run.font_id)
+        .collect::<Vec<_>>();
+    assert_eq!(ids, [plain, configured]);
+    Ok(())
+}
+
+#[test]
 fn features_and_fallbacks_select_their_own_font_id() -> Result<()> {
     let text_system = gpui_platform::current_text_system();
     text_system.add_fonts(vec![Cow::Borrowed(LILEX), Cow::Borrowed(IBM_PLEX)])?;
