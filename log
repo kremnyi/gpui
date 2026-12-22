@@ -1,0 +1,980 @@
+    Updating crates.io index
+    Updating git repository `https://github.com/zed-industries/xim-rs.git`
+    Updating git repository `https://github.com/zed-industries/font-kit`
+    Updating git repository `https://github.com/zed-industries/wasm_thread`
+ Downloading crates ...
+  Downloaded adler2 v2.0.1
+  Downloaded cast v0.3.0
+  Downloaded accesskit_unix v0.24.2
+  Downloaded accesskit_atspi_common v0.21.2
+  Downloaded async-executor v1.14.1
+  Downloaded accesskit v0.25.2
+  Downloaded accesskit_consumer v0.39.3
+  Downloaded addr2line v0.27.1
+  Downloaded aligned v0.4.3
+  Downloaded aes v0.9.4
+  Downloaded ahash v0.8.16
+  Downloaded aho-corasick v1.1.5
+  Downloaded anstyle v1.0.15
+  Downloaded colorchoice v1.0.6
+  Downloaded alloca v0.4.0
+  Downloaded ashpd v0.14.3
+  Downloaded async-recursion v1.2.0
+  Downloaded async-task v4.8.0
+  Downloaded ciborium-io v0.2.2
+  Downloaded allocator-api2 v0.2.22
+  Downloaded arg_enum_proc_macro v0.3.4
+  Downloaded arrayvec v0.7.9
+  Downloaded as-slice v0.2.1
+  Downloaded async-broadcast v0.7.2
+  Downloaded async-io v2.6.0
+  Downloaded atspi-common v0.13.0
+  Downloaded atspi v0.29.0
+  Downloaded autocfg v1.5.1
+  Downloaded bit-vec v0.10.2
+  Downloaded bytemuck_derive v1.12.1
+  Downloaded calloop-wayland-source v0.4.2
+  Downloaded as-raw-xcb-connection v1.0.1
+  Downloaded atomic v0.5.3
+  Downloaded byteorder-lite v0.1.0
+  Downloaded core_maths v0.1.1
+  Downloaded anstream v1.0.1
+  Downloaded anstyle-parse v1.0.1
+  Downloaded async-trait v0.1.92
+  Downloaded atspi-proxies v0.13.0
+  Downloaded bit_field v0.10.4
+  Downloaded byteorder v1.5.1
+  Downloaded const_format_proc_macros v0.2.37
+  Downloaded core_detect v1.0.0
+  Downloaded arrayref v0.3.9
+  Downloaded async-lock v3.5.0
+  Downloaded async-signal v0.2.15
+  Downloaded borsh-derive v1.9.0
+  Downloaded bytes v1.12.2
+  Downloaded cipher v0.5.2
+  Downloaded codespan-reporting v0.13.1
+  Downloaded lyon_extra v1.1.0
+  Downloaded aligned-vec v0.6.4
+  Downloaded icu_collections v2.4.0
+  Downloaded idna v1.1.0
+  Downloaded lock_api v0.4.14
+  Downloaded anstyle-query v1.1.6
+  Downloaded clap_lex v1.1.2
+  Downloaded httparse v1.10.1
+  Downloaded async-channel v2.5.0
+  Downloaded avif-serialize v0.8.9
+  Downloaded block-buffer v0.10.4
+  Downloaded hkdf v0.13.0
+  Downloaded atomic-waker v1.1.2
+  Downloaded color_quant v1.1.0
+  Downloaded ciborium-ll v0.2.2
+  Downloaded convert_case v0.11.0
+  Downloaded hmac v0.13.0
+  Downloaded icu_locale_core v2.4.0
+  Downloaded icu_properties v2.4.0
+  Downloaded icu_properties_data v2.4.0
+  Downloaded idna_adapter v1.2.2
+  Downloaded imgref v1.12.3
+  Downloaded inventory v0.3.25
+  Downloaded is_terminal_polyfill v1.70.2
+  Downloaded itoa v1.0.19
+  Downloaded num-traits v0.2.19
+  Downloaded zgvariant_derive v2.0.0
+  Downloaded anes v0.1.6
+  Downloaded anyhow v1.0.105
+  Downloaded ar_archive_writer v0.5.5
+  Downloaded async-fs v2.3.0
+  Downloaded async-tungstenite v0.33.0
+  Downloaded av1-grain v0.2.5
+  Downloaded backtrace v0.3.77
+  Downloaded base64 v0.23.1
+  Downloaded bit-set v0.11.1
+  Downloaded bitflags v2.13.2
+  Downloaded bitstream-io v4.10.0
+  Downloaded block-padding v0.4.2
+  Downloaded blocking v1.7.0
+  Downloaded built v0.8.1
+  Downloaded bumpalo v3.20.4
+  Downloaded bytemuck v1.25.2
+  Downloaded c-enum v0.2.3
+  Downloaded cbc v0.2.1
+  Downloaded cfg_aliases v0.2.2
+  Downloaded chacha20 v0.10.2
+  Downloaded ciborium v0.2.2
+  Downloaded clap v4.6.10
+  Downloaded clap_builder v4.6.10
+  Downloaded cmov v0.5.4
+  Downloaded const-oid v0.10.3
+  Downloaded const-random-macro v0.1.18
+  Downloaded const_format v0.2.37
+  Downloaded heapless v0.9.4
+  Downloaded hex v0.4.3
+  Downloaded http-body v1.1.0
+  Downloaded hybrid-array v0.4.15
+  Downloaded inout v0.2.6
+  Downloaded smol_str v0.3.7
+  Downloaded utf8parse v0.2.2
+  Downloaded zerovec v0.11.9
+  Downloaded ash v0.38.0+1.3.281
+  Downloaded cc v1.13.0
+  Downloaded clap_derive v4.6.9
+  Downloaded const-random v0.1.20
+  Downloaded convert_case v0.10.0
+  Downloaded jiff-core v1.1.1
+  Downloaded taffy v0.16.1
+  Downloaded crossbeam-deque v0.8.8
+  Downloaded http v1.6.0
+  Downloaded itertools v0.13.0
+  Downloaded calloop v0.14.5
+  Downloaded naga-types v31.0.1
+  Downloaded num v0.4.3
+  Downloaded stacksafe-macro v1.0.3
+  Downloaded icu_locale_fallback v2.4.0
+  Downloaded is-wsl v0.4.0
+  Downloaded jiff-static v1.1.1
+  Downloaded macro_rules_attribute-proc_macro v0.2.3
+  Downloaded wayland-sys v0.31.11
+  Downloaded heck v0.5.0
+  Downloaded icu_locale_fallback_data v2.4.0
+  Downloaded longest-increasing-subsequence v0.1.0
+  Downloaded num-iter v0.1.46
+  Downloaded block-buffer v0.12.2
+  Downloaded font-types v0.12.7
+  Downloaded toml_edit v0.25.21+spec-1.1.0
+  Downloaded utf8_iter v1.1.0
+  Downloaded yoke-derive v0.8.4
+  Downloaded zeroize_derive v1.5.0
+  Downloaded zlib-rs v0.6.9
+  Downloaded is-docker v0.2.0
+  Downloaded md-5 v0.11.0
+  Downloaded new_debug_unreachable v1.0.6
+  Downloaded num-integer v0.1.47
+  Downloaded linebender_resource_handle v0.1.1
+  Downloaded multiversion_no_op v1.0.0
+  Downloaded num_cpus v1.17.0
+  Downloaded parking v2.2.1
+  Downloaded cbindgen v0.29.4
+  Downloaded cfg-if v1.0.5
+  Downloaded concurrent-queue v2.5.0
+  Downloaded num-derive v0.4.2
+  Downloaded toml v1.2.3+spec-1.1.0
+  Downloaded filtra_core v0.1.1
+  Downloaded imagesize v0.15.0
+  Downloaded loop9 v0.1.5
+  Downloaded macro_rules_attribute v0.2.3
+  Downloaded memoffset v0.9.1
+  Downloaded noop_proc_macro v0.3.0
+  Downloaded option-ext v0.2.0
+  Downloaded zerotrie v0.2.5
+  Downloaded borsh v1.9.0
+  Downloaded jobserver v0.1.35
+  Downloaded lazy_static v1.5.1
+  Downloaded maybe-rayon v0.1.1
+  Downloaded multiversion-macros v0.8.1
+  Downloaded oorandom v11.1.5
+  Downloaded zerovec-derive v0.11.7
+  Downloaded khronos-egl v6.0.0
+  Downloaded litemap v0.8.3
+  Downloaded lock_api v0.5.0
+  Downloaded multiversion v0.8.1
+  Downloaded num-complex v0.4.6
+  Downloaded simdutf8 v0.1.5
+  Downloaded icu_normalizer_data v2.4.0
+  Downloaded konst_macro_rules v0.2.19
+  Downloaded libloading v0.8.9
+  Downloaded num-rational v0.4.2
+  Downloaded icu_provider v2.4.0
+  Downloaded lebe v0.5.3
+  Downloaded libtest-mimic v0.8.2
+  Downloaded litrs v1.1.0
+  Downloaded lyon_geom v1.0.20
+  Downloaded lyon_path v1.0.19
+  Downloaded miniz_oxide v0.8.9
+  Downloaded notify-rust v4.19.0
+  Downloaded once_cell v1.21.4
+  Downloaded open v5.4.5
+  Downloaded target-features v0.1.6
+  Downloaded av-scenechange v0.14.1
+  Downloaded log v0.4.35
+  Downloaded memmap2 v0.9.12
+  Downloaded no_std_io2 v0.9.4
+  Downloaded futures-core v0.3.34
+  Downloaded memchr v2.8.4
+  Downloaded cpufeatures v0.3.1
+  Downloaded miniz_oxide v0.9.1
+  Downloaded stacksafe v1.0.3
+  Downloaded image-webp v0.2.5
+  Downloaded oo7 v0.7.3
+  Downloaded async-process v2.6.0
+  Downloaded half v2.7.1
+  Downloaded filtra v0.1.1
+  Downloaded filtra_kernels v0.1.1
+  Downloaded pastey v0.1.1
+  Downloaded equator-macro v0.4.2
+  Downloaded futures-macro v0.3.34
+  Downloaded konst v0.2.20
+  Downloaded cpufeatures v0.2.17
+  Downloaded enumflags2_derive v0.7.12
+  Downloaded indexmap v2.14.2
+  Downloaded mio v1.2.5
+  Downloaded strict-num v0.1.1
+  Downloaded dioxus-core-types v0.7.10
+  Downloaded equivalent v1.0.3
+  Downloaded profiling-procmacros v1.0.18
+  Downloaded num-bigint v0.4.8
+  Downloaded rand_core v0.9.5
+  Downloaded raw-window-handle v0.6.2
+  Downloaded shlex v2.0.1
+  Downloaded tungstenite v0.28.0
+  Downloaded weezl v0.1.12
+  Downloaded yoke v0.8.4
+  Downloaded crc32fast v1.5.6
+  Downloaded env_filter v2.1.0
+  Downloaded event-listener-strategy v0.5.4
+  Downloaded pollster v1.0.3
+  Downloaded quick-error v1.2.3
+  Downloaded ref-cast v1.0.27
+  Downloaded walkdir v2.5.1
+  Downloaded cpubits v0.1.1
+  Downloaded dioxus-devtools-types v0.7.10
+  Downloaded itertools v0.14.0
+  Downloaded page_size v0.6.0
+  Downloaded paste v1.0.15
+  Downloaded pathfinder_geometry v0.5.1
+  Downloaded potential_utf v0.1.6
+  Downloaded ppv-lite86 v0.2.21
+  Downloaded proc-macro2 v1.0.107
+  Downloaded proptest-macro v0.6.0
+  Downloaded psm v0.1.32
+  Downloaded rand v0.9.5
+  Downloaded rand v0.10.4
+  Downloaded rand_chacha v0.9.0
+  Downloaded rand_core v0.10.1
+  Downloaded ref-cast-impl v1.0.27
+  Downloaded scoped-tls v1.0.1
+  Downloaded tiny-keccak v2.0.2
+  Downloaded unicode-vo v0.1.0
+  Downloaded unicode-width v0.2.3
+  Downloaded utf-8 v0.7.6
+  Downloaded waker-fn v1.2.0
+  Downloaded zbus v5.19.0
+  Downloaded criterion v0.8.2
+  Downloaded enumflags2 v0.7.12
+  Downloaded futures-executor v0.3.34
+  Downloaded futures-task v0.3.34
+  Downloaded num-bigint-dig v0.9.1
+  Downloaded parking_lot v0.12.5
+  Downloaded parking_lot_core v0.9.12
+  Downloaded parking_lot_core v0.10.0
+  Downloaded pastey v0.2.3
+  Downloaded polycool v0.4.0
+  Downloaded presser v0.3.1
+  Downloaded quick-error v2.0.1
+  Downloaded rand_xorshift v0.5.0
+  Downloaded same-file v1.0.6
+  Downloaded static_assertions v1.1.0
+  Downloaded criterion-plot v0.8.2
+  Downloaded futures-io v0.3.34
+  Downloaded parking_lot v0.13.0
+  Downloaded proptest v1.12.0
+  Downloaded v_frame v0.3.9
+  Downloaded wait-timeout v0.2.1
+  Downloaded endi v1.1.1
+  Downloaded percent-encoding v2.3.2
+  Downloaded fontconfig-parser v0.5.9
+  Downloaded unicode-xid v0.2.6
+  Downloaded version_check v0.9.5
+  Downloaded futures-sink v0.3.34
+  Downloaded quote v1.0.47
+  Downloaded nom v8.0.0
+  Downloaded rangemap v1.9.0
+  Downloaded svgtypes v0.16.2
+  Downloaded crossbeam-epoch v0.9.21
+  Downloaded proc-macro-crate v3.5.0
+  Downloaded toml_datetime v0.7.5+spec-1.1.0
+  Downloaded wasm-bindgen-shared v0.2.130
+  Downloaded fastrand v2.5.0
+  Downloaded fax v0.2.7
+  Downloaded font-types v0.11.3
+  Downloaded gpu-allocator v0.28.0
+  Downloaded kurbo v0.13.1
+  Downloaded libm v0.2.16
+  Downloaded ordered-float v5.5.1
+  Downloaded ordered-stream v0.2.0
+  Downloaded pathfinder_simd v0.5.7
+  Downloaded pbkdf2 v0.13.0
+  Downloaded perf-event-data v0.1.8
+  Downloaded perf-event-open-sys2 v5.0.6
+  Downloaded ravif v0.13.0
+  Downloaded serde_derive_internals v0.30.0
+  Downloaded socket2 v0.6.5
+  Downloaded spirv v0.4.0+sdk-1.4.341.0
+  Downloaded strsim v0.11.1
+  Downloaded strum v0.28.0
+  Downloaded strum_macros v0.28.0
+  Downloaded subtle v2.6.1
+  Downloaded thiserror v2.0.21
+  Downloaded tiny-skia v0.12.0
+  Downloaded tiny-skia-path v0.12.0
+  Downloaded toml_datetime v1.1.3+spec-1.1.0
+  Downloaded tracing-attributes v0.1.31
+  Downloaded tracing-core v0.1.36
+  Downloaded unicode-ident v1.0.27
+  Downloaded unicode-script v0.5.9
+  Downloaded url v2.5.9
+  Downloaded utf_types v1.0.0
+  Downloaded uuid v1.29.3
+  Downloaded web-time v1.1.0
+  Downloaded wgpu v31.0.1
+  Downloaded writeable v0.6.4
+  Downloaded xcursor v0.3.12
+  Downloaded zeroize v1.9.2
+  Downloaded zgvariant v2.0.0
+  Downloaded zvariant_derive v5.15.1
+  Downloaded zvariant_utils v4.2.0
+  Downloaded dioxus-core v0.7.10
+  Downloaded either v1.19.0
+  Downloaded embed-resource v3.0.12
+  Downloaded equator v0.4.2
+  Downloaded futures v0.3.34
+  Downloaded futures-channel v0.3.34
+  Downloaded futures-concurrency v7.7.1
+  Downloaded futures-lite v2.7.0
+  Downloaded moxcms v0.8.1
+  Downloaded phf v0.14.0
+  Downloaded phf_generator v0.14.0
+  Downloaded profiling v1.0.18
+  Downloaded qoi v0.4.1
+  Downloaded rayon-core v1.13.0
+  Downloaded schemars_derive v1.2.3
+  Downloaded serde_json v1.0.157
+  Downloaded smallvec v1.16.6
+  Downloaded ttf-parser v0.25.1
+  Downloaded typenum v1.20.1
+  Downloaded unarray v0.1.4
+  Downloaded unicode-segmentation v1.14.0
+  Downloaded usvg v0.51.0
+  Downloaded quick-xml v0.41.0
+  Downloaded rayon v1.12.0
+  Downloaded read-fonts v0.37.0
+  Downloaded renderdoc-sys v1.1.0
+  Downloaded rustc-hash v1.1.0
+  Downloaded self_cell v1.3.0
+  Downloaded serde_core v1.0.230
+  Downloaded serde_derive v1.0.230
+  Downloaded skrifa v0.40.0
+  Downloaded skrifa v0.50.0
+  Downloaded slab v0.4.12
+  Downloaded slotmap v1.1.1
+  Downloaded stable_deref_trait v1.2.1
+  Downloaded subsecond-types v0.7.10
+  Downloaded thiserror-impl v1.0.69
+  Downloaded toml_parser v1.1.7+spec-1.1.0
+  Downloaded toml_writer v1.2.0+spec-1.1.0
+  Downloaded wgpu-core v31.0.1
+  Downloaded zbus v6.6.0
+  Downloaded zbus-lockstep v0.5.2
+  Downloaded zune-jpeg v0.5.15
+  Downloaded downcast-rs v1.2.1
+  Downloaded dyn-clone v1.0.20
+  Downloaded env_logger v0.11.13
+  Downloaded errno v0.3.15
+  Downloaded escape8259 v0.5.4
+  Downloaded serde_bytes v0.11.19
+  Downloaded sha2 v0.11.3
+  Downloaded stacker v0.1.25
+  Downloaded winnow v1.0.5
+  Downloaded etagere v0.3.1
+  Downloaded plotters v0.3.7
+  Downloaded subsecond v0.7.10
+  Downloaded schemars v1.2.3
+  Downloaded perf-event2 v0.7.4
+  Downloaded rustc-hash v2.1.4
+  Downloaded seahash v4.1.0
+  Downloaded xkbcommon v0.9.0
+  Downloaded xmlwriter v0.1.0
+  Downloaded fdeflate v0.3.7
+  Downloaded form_urlencoded v1.2.3
+  Downloaded pico-args v0.5.0
+  Downloaded pxfm v0.1.30
+  Downloaded rav1e v0.8.1
+  Downloaded regex v1.13.2
+  Downloaded scopeguard v1.2.0
+  Downloaded wasm-bindgen v0.2.130
+  Downloaded wayland-protocols-wlr v0.3.12
+  Downloaded generational-box v0.7.10
+  Downloaded image v0.25.10
+  Downloaded pin-project v1.2.0
+  Downloaded xkeysym v0.2.1
+  Downloaded zvariant v5.15.1
+  Downloaded euclid v0.22.14
+  Downloaded harfrust v0.5.2
+  Downloaded rustc_version v0.4.1
+  Downloaded resvg v0.51.0
+  Downloaded yazi v0.2.2
+  Downloaded zeno v0.3.3
+  Downloaded zerocopy v0.8.66
+  Downloaded zerofrom v0.1.8
+  Downloaded object v0.39.1
+  Downloaded tinyvec v1.13.3
+  Downloaded wgpu-types v31.0.1
+  Downloaded winnow v0.7.15
+  Downloaded x11rb v0.13.2
+  Downloaded zbus-lockstep-macros v0.5.2
+  Downloaded crunchy v0.2.4
+  Downloaded exr v1.74.3
+  Downloaded naga v31.0.1
+  Downloaded phf_macros v0.14.0
+  Downloaded swash v0.2.10
+  Downloaded unicode-properties v0.1.3
+  Downloaded displaydoc v0.2.7
+  Downloaded enumn v0.1.14
+  Downloaded hashbrown v0.14.5
+  Downloaded semver v1.0.28
+  Downloaded dirs-sys v0.5.0
+  Downloaded dlib v0.5.3
+  Downloaded object v0.40.0
+  Downloaded wayland-client v0.31.15
+  Downloaded yeslogic-fontconfig-sys v6.0.2
+  Downloaded foldhash v0.2.0
+  Downloaded futures-util v0.3.34
+  Downloaded phf_shared v0.14.0
+  Downloaded syn v2.0.119
+  Downloaded icu_normalizer v2.4.0
+  Downloaded wayland-cursor v0.31.14
+  Downloaded zerofrom-derive v0.1.8
+  Downloaded polling v3.12.0
+  Downloaded postage v0.5.0
+  Downloaded tracing v0.1.44
+  Downloaded wasm-bindgen-macro v0.2.130
+  Downloaded crossbeam-utils v0.8.23
+  Downloaded sha1_smol v1.0.1
+  Downloaded tempfile v3.27.0
+  Downloaded zbus_macros v5.19.0
+  Downloaded data-encoding v2.11.1
+  Downloaded digest v0.11.3
+  Downloaded rustversion v1.0.23
+  Downloaded tinystr v0.8.5
+  Downloaded tinytemplate v1.2.1
+  Downloaded wayland-protocols-plasma v0.3.12
+  Downloaded x11rb-protocol v0.13.2
+  Downloaded zruntime v0.2.4
+  Downloaded zune-core v0.5.4
+  Downloaded digest v0.10.7
+  Downloaded float-ord v0.3.2
+  Downloaded hashbrown v0.16.1
+  Downloaded png v0.18.1
+  Downloaded regex-syntax v0.8.12
+  Downloaded wasm-bindgen-macro-support v0.2.130
+  Downloaded wayland-scanner v0.31.11
+  Downloaded zerocopy-derive v0.8.66
+  Downloaded crossbeam-queue v0.3.14
+  Downloaded encoding_rs v0.8.44
+  Downloaded fearless_simd v1.3.0
+  Downloaded jiff v1.1.1
+  Downloaded sys-locale v0.3.2
+  Downloaded crypto-common v0.1.7
+  Downloaded dioxus-cli-config v0.7.10
+  Downloaded filedescriptor v0.8.3
+  Downloaded fixedbitset v0.5.9
+  Downloaded gimli v0.34.0
+  Downloaded piper v0.2.5
+  Downloaded regex-automata v0.4.19
+  Downloaded termcolor v1.4.1
+  Downloaded tiff v0.11.3
+  Downloaded data-url v0.3.2
+  Downloaded libc v0.2.191
+  Downloaded pin-project-internal v1.2.0
+  Downloaded pin-project-lite v0.2.19
+  Downloaded rustc-demangle v0.1.28
+  Downloaded sha1 v0.10.7
+  Downloaded derive_more v2.1.1
+  Downloaded getrandom v0.4.4
+  Downloaded derive_more-impl v2.1.1
+  Downloaded hash32 v0.3.1
+  Downloaded gif v0.14.2
+  Downloaded rgb v0.8.53
+  Downloaded simplecss v0.2.2
+  Downloaded siphasher v1.0.4
+  Downloaded generic-array v0.14.7
+  Downloaded hashlink v0.12.2
+  Downloaded pkg-config v0.3.34
+  Downloaded pollster v0.2.5
+  Downloaded read-fonts v0.47.0
+  Downloaded crypto-common v0.2.2
+  Downloaded float-cmp v0.9.0
+  Downloaded spin v0.10.1
+  Downloaded unicode-linebreak v0.1.5
+  Downloaded wgpu-naga-bridge v31.0.1
+  Downloaded y4m v0.8.0
+  Downloaded dirs v6.0.0
+  Downloaded gethostname v1.1.0
+  Downloaded hashbrown v0.17.2
+  Downloaded plotters-svg v0.3.7
+  Downloaded glow v0.18.0
+  Downloaded wgpu-hal v31.0.1
+  Downloaded wgpu-sync v31.0.1
+  Downloaded fnv v1.0.7
+  Downloaded synstructure v0.14.0
+  Downloaded tokio v1.54.1
+  Downloaded wayland-protocols v0.32.13
+  Downloaded zcheapstr v1.4.0
+  Downloaded harfrust v0.16.2
+  Downloaded serde_repr v0.1.21
+  Downloaded wgpu-core-deps-linux-android-bsd v31.0.1
+  Downloaded zbus_macros v6.6.0
+  Downloaded document-features v0.2.12
+  Downloaded rusty-fork v0.3.1
+  Downloaded signal-hook-registry v1.4.9
+  Downloaded zmij v1.0.23
+  Downloaded ctutils v0.4.9
+  Downloaded spin v0.9.9
+  Downloaded toml v0.9.12+spec-1.1.0
+  Downloaded zbus_xml v5.2.1
+  Downloaded roxmltree v0.21.2
+  Downloaded serde v1.0.230
+  Downloaded syn v3.0.10
+  Downloaded flate2 v1.1.11
+  Downloaded hdrhistogram v7.6.0
+  Downloaded event-listener v5.4.2
+  Downloaded flume v0.12.0
+  Downloaded rustix v1.1.6
+  Downloaded thiserror v1.0.69
+  Downloaded thiserror-impl v2.0.21
+  Downloaded serde_spanned v1.1.3
+  Downloaded simd-adler32 v0.3.10
+  Downloaded zune-inflate v0.2.54
+  Downloaded filtra_types v0.1.1
+  Downloaded zbus_utils v6.2.0
+  Downloaded find-msvc-tools v0.1.17
+  Downloaded cosmic-text v0.19.0
+  Downloaded linux-raw-sys v0.12.1
+  Downloaded icu_segmenter_data v2.4.0
+  Downloaded freetype-sys v0.20.1
+  Downloaded fontdb v0.23.0
+  Downloaded getrandom v0.3.4
+  Downloaded unicode-bidi v0.3.18
+  Downloaded icu_segmenter v2.4.0
+  Downloaded wayland-backend v0.3.17
+  Downloaded simd_helpers v0.1.1
+  Downloaded plotters-backend v0.3.7
+  Downloaded zbus_names v4.3.5
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling libc v0.2.191
+   Compiling serde_core v1.0.230
+   Compiling crossbeam-utils v0.8.23
+   Compiling cfg-if v1.0.5
+   Compiling stable_deref_trait v1.2.1
+   Compiling smallvec v1.16.6
+   Compiling getrandom v0.4.4
+   Compiling memchr v2.8.4
+   Compiling libm v0.2.16
+   Compiling syn v3.0.10
+   Compiling syn v2.0.119
+   Compiling autocfg v1.5.1
+   Compiling num-traits v0.2.19
+   Compiling crc32fast v1.5.6
+   Compiling icu_normalizer_data v2.4.0
+   Compiling icu_properties_data v2.4.0
+   Compiling zmij v1.0.23
+   Compiling zerocopy v0.8.66
+   Compiling crossbeam-epoch v0.9.21
+   Compiling getrandom v0.3.4
+   Compiling foldhash v0.2.0
+   Compiling serde v1.0.230
+   Compiling crossbeam-deque v0.8.8
+   Compiling synstructure v0.14.0
+   Compiling rustix v1.1.6
+   Compiling writeable v0.6.4
+   Compiling serde_json v1.0.157
+   Compiling futures-core v0.3.34
+   Compiling pin-project-lite v0.2.19
+   Compiling litemap v0.8.3
+   Compiling icu_locale_fallback_data v2.4.0
+   Compiling scopeguard v1.2.0
+   Compiling simd-adler32 v0.3.10
+   Compiling ref-cast v1.0.27
+   Compiling anyhow v1.0.105
+   Compiling rayon-core v1.13.0
+   Compiling unicode-segmentation v1.14.0
+   Compiling parking_lot_core v0.9.12
+   Compiling rand_core v0.10.1
+   Compiling bitflags v2.13.2
+   Compiling utf_types v1.0.0
+   Compiling futures-io v0.3.34
+   Compiling adler2 v2.0.1
+   Compiling version_check v0.9.5
+   Compiling utf8_iter v1.1.0
+   Compiling log v0.4.35
+   Compiling slotmap v1.1.1
+   Compiling heapless v0.9.4
+   Compiling fastrand v2.5.0
+   Compiling thiserror v1.0.69
+   Compiling arrayvec v0.7.9
+   Compiling once_cell v1.21.4
+   Compiling icu_segmenter_data v2.4.0
+   Compiling miniz_oxide v0.9.1
+   Compiling serde_derive_internals v0.30.0
+   Compiling parking v2.2.1
+   Compiling futures-sink v0.3.34
+   Compiling lock_api v0.4.14
+   Compiling hashbrown v0.17.2
+   Compiling thiserror v2.0.21
+   Compiling itoa v1.0.19
+   Compiling heck v0.5.0
+   Compiling futures-channel v0.3.34
+   Compiling convert_case v0.11.0
+   Compiling convert_case v0.10.0
+   Compiling futures-task v0.3.34
+   Compiling float-cmp v0.9.0
+   Compiling equivalent v1.0.3
+   Compiling regex-syntax v0.8.12
+   Compiling filtra_types v0.1.1
+   Compiling slab v0.4.12
+   Compiling indexmap v2.14.2
+   Compiling strict-num v0.1.1
+   Compiling flate2 v1.1.11
+   Compiling event-listener v5.4.2
+   Compiling polycool v0.4.0
+   Compiling aho-corasick v1.1.5
+   Compiling gpui v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui)
+   Compiling arrayref v0.3.9
+   Compiling linux-raw-sys v0.12.1
+   Compiling ppv-lite86 v0.2.21
+   Compiling regex-automata v0.4.19
+   Compiling kurbo v0.13.1
+   Compiling event-listener-strategy v0.5.4
+   Compiling rand_core v0.9.5
+   Compiling filtra_core v0.1.1
+   Compiling euclid v0.22.14
+   Compiling futures-lite v2.7.0
+   Compiling miniz_oxide v0.8.9
+   Compiling fdeflate v0.3.7
+   Compiling lock_api v0.5.0
+   Compiling concurrent-queue v2.5.0
+   Compiling parking_lot_core v0.10.0
+   Compiling atomic-waker v1.1.2
+   Compiling fearless_simd v1.3.0
+   Compiling percent-encoding v2.3.2
+   Compiling siphasher v1.0.4
+   Compiling utf8parse v0.2.2
+   Compiling bytes v1.12.2
+   Compiling gimli v0.34.0
+   Compiling byteorder v1.5.1
+   Compiling either v1.19.0
+   Compiling hash32 v0.3.1
+   Compiling addr2line v0.27.1
+   Compiling http v1.6.0
+   Compiling anstyle-parse v1.0.1
+   Compiling svgtypes v0.16.2
+   Compiling thiserror-impl v1.0.69
+   Compiling derive_more-impl v2.1.1
+   Compiling zerofrom-derive v0.1.8
+   Compiling yoke-derive v0.8.4
+   Compiling zerovec-derive v0.11.7
+   Compiling displaydoc v0.2.7
+   Compiling bytemuck_derive v1.12.1
+   Compiling zerofrom v0.1.8
+   Compiling yoke v0.8.4
+   Compiling futures-macro v0.3.34
+   Compiling zerovec v0.11.9
+   Compiling serde_derive v1.0.230
+   Compiling zerotrie v0.2.5
+   Compiling tinystr v0.8.5
+   Compiling bytemuck v1.25.2
+   Compiling icu_locale_core v2.4.0
+   Compiling potential_utf v0.1.6
+   Compiling ref-cast-impl v1.0.27
+   Compiling pin-project-internal v1.2.0
+   Compiling icu_provider v2.4.0
+   Compiling icu_collections v2.4.0
+   Compiling schemars_derive v1.2.3
+   Compiling font-types v0.12.7
+   Compiling read-fonts v0.47.0
+   Compiling icu_normalizer v2.4.0
+   Compiling icu_properties v2.4.0
+   Compiling futures-util v0.3.34
+   Compiling thiserror-impl v2.0.21
+   Compiling proptest-macro v0.6.0
+   Compiling gpui_derive_refineable v0.3.0 (/home/runner/work/gpui/gpui/crates/refineable/derive_refineable)
+   Compiling profiling-procmacros v1.0.18
+   Compiling strum_macros v0.28.0
+   Compiling enumn v0.1.14
+   Compiling futures-executor v0.3.34
+   Compiling idna_adapter v1.2.2
+   Compiling tiny-skia-path v0.12.0
+   Compiling idna v1.1.0
+   Compiling futures v0.3.34
+   Compiling pin-project v1.2.0
+   Compiling filtra_kernels v0.1.1
+   Compiling gpui-macros v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_macros)
+   Compiling form_urlencoded v1.2.3
+   Compiling parking_lot v0.13.0
+   Compiling piper v0.2.5
+   Compiling async-channel v2.5.0
+   Compiling png v0.18.1
+   Compiling rand_chacha v0.9.0
+   Compiling regex v1.13.2
+   Compiling tempfile v3.27.0
+   Compiling spin v0.9.9
+   Compiling simplecss v0.2.2
+   Compiling wait-timeout v0.2.1
+   Compiling roxmltree v0.21.2
+   Compiling object v0.40.0
+   Compiling is_terminal_polyfill v1.70.2
+   Compiling fnv v1.0.7
+   Compiling dyn-clone v1.0.20
+   Compiling quick-error v1.2.3
+   Compiling anstyle-query v1.1.6
+   Compiling colorchoice v1.0.6
+   Compiling async-task v4.8.0
+   Compiling jiff-core v1.1.1
+   Compiling unicode-bidi v0.3.18
+   Compiling imagesize v0.15.0
+   Compiling unicode-script v0.5.9
+   Compiling unicode-vo v0.1.0
+   Compiling bit-vec v0.10.2
+   Compiling xmlwriter v0.1.0
+   Compiling anstyle v1.0.15
+   Compiling rustc-demangle v0.1.28
+   Compiling rustc-hash v2.1.4
+   Compiling data-url v0.3.2
+   Compiling harfrust v0.16.2
+   Compiling skrifa v0.50.0
+   Compiling pico-args v0.5.0
+   Compiling base64 v0.23.1
+   Compiling cpufeatures v0.3.1
+   Compiling chacha20 v0.10.2
+   Compiling usvg v0.51.0
+   Compiling backtrace v0.3.77
+   Compiling anstream v1.0.1
+   Compiling bit-set v0.11.1
+   Compiling jiff v1.1.1
+   Compiling blocking v1.7.0
+   Compiling rusty-fork v0.3.1
+   Compiling schemars v1.2.3
+   Compiling flume v0.12.0
+   Compiling env_filter v2.1.0
+   Compiling rand v0.9.5
+   Compiling tiny-skia v0.12.0
+   Compiling parking_lot v0.12.5
+   Compiling rayon v1.12.0
+   Compiling icu_locale_fallback v2.4.0
+   Compiling filtra v0.1.1
+   Compiling url v2.5.9
+   Compiling rgb v0.8.53
+   Compiling http-body v1.1.0
+   Compiling lyon_geom v1.0.20
+   Compiling uuid v1.29.3
+   Compiling rand v0.10.4
+   Compiling rand_xorshift v0.5.0
+   Compiling crossbeam-queue v0.3.14
+   Compiling smol_str v0.3.7
+   Compiling web-time v1.1.0
+   Compiling atomic v0.5.3
+   Compiling core_detect v1.0.0
+   Compiling unarray v0.1.4
+   Compiling fixedbitset v0.5.9
+   Compiling pollster v0.2.5
+   Compiling static_assertions v1.1.0
+   Compiling postage v0.5.0
+   Compiling futures-concurrency v7.7.1
+   Compiling proptest v1.12.0
+   Compiling gpui_scheduler v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_scheduler)
+   Compiling gpui_shared_string v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_shared_string)
+   Compiling gpui_sum_tree v0.3.0 (/home/runner/work/gpui/gpui/crates/sum_tree)
+   Compiling accesskit v0.25.2
+   Compiling lyon_path v1.0.19
+   Compiling resvg v0.51.0
+   Compiling gpui_http_client v0.3.0 (/home/runner/work/gpui/gpui/crates/http_client)
+   Compiling icu_segmenter v2.4.0
+   Compiling env_logger v0.11.13
+   Compiling taffy v0.16.1
+   Compiling gpui_util v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_util)
+   Compiling strum v0.28.0
+   Compiling gpui_refineable v0.3.0 (/home/runner/work/gpui/gpui/crates/refineable)
+   Compiling profiling v1.0.18
+   Compiling derive_more v2.1.1
+   Compiling itertools v0.14.0
+   Compiling etagere v0.3.1
+   Compiling hashlink v0.12.2
+   Compiling spin v0.10.1
+   Compiling num_cpus v1.17.0
+   Compiling raw-window-handle v0.6.2
+   Compiling waker-fn v1.2.0
+   Compiling seahash v4.1.0
+   Compiling inventory v0.3.25
+   Compiling pollster v1.0.3
+    Finished `test` profile [unoptimized] target(s) in 1m 53s
+────────────
+ Nextest run ID 6e5c07f7-03ed-480c-b615-b8f423752a81 with nextest profile: default
+    Starting 1 test across 6 binaries (6 tests skipped)
+        FAIL [   0.019s] (1/1) gpui-macros::multiple_contexts tasks_of_every_context_can_run_during_teardown
+  stdout ───
+
+    running 1 test
+    test tasks_of_every_context_can_run_during_teardown ... FAILED
+
+    failures:
+
+    failures:
+        tasks_of_every_context_can_run_during_teardown
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+  stderr ───
+
+    thread 'tasks_of_every_context_can_run_during_teardown' (12618) panicked at crates/gpui/src/app/async_context.rs:178:28:
+    called `Result::unwrap()` on an `Err` value: RefCell already borrowed: attempted mutable App borrow at crates/gpui/src/app/async_context.rs:178:28; existing mutable borrow group began at crates/gpui_macros/tests/multiple_contexts.rs:1:1
+
+    Stack backtrace:
+       0: <anyhow::Error as core::convert::From<gpui::app::AppBorrowError>>::from
+       1: <gpui::app::AppBorrowError as core::convert::Into<anyhow::Error>>::into
+       2: <gpui::app::AppCell>::try_borrow_mut
+       3: <gpui::app::AppCell>::borrow_mut
+       4: multiple_contexts::tasks_of_every_context_can_run_during_teardown::__tasks_of_every_context_can_run_during_teardown::{closure#0}::{closure#0}::<i32>
+       5: <gpui::app::App>::spawn::<multiple_contexts::tasks_of_every_context_can_run_during_teardown::__tasks_of_every_context_can_run_during_teardown::{closure#0}, ()>::{closure#0}
+       6: <core::pin::Pin<alloc::boxed::Box<dyn core::future::future::Future<Output = ()>>> as core::future::future::Future>::poll
+       7: <gpui_scheduler::executor::spawn_local_with_source_location::Checked<core::pin::Pin<alloc::boxed::Box<dyn core::future::future::Future<Output = ()>>>> as core::future::future::Future>::poll
+       8: <async_task::raw::RawTask<gpui_scheduler::executor::spawn_local_with_source_location::Checked<core::pin::Pin<alloc::boxed::Box<dyn core::future::future::Future<Output = ()>>>>, (), <gpui_scheduler::executor::LocalExecutor>::spawn<core::pin::Pin<alloc::boxed::Box<dyn core::future::future::Future<Output = ()>>>>::{closure#0}, gpui_scheduler::RunnableMeta>>::run
+       9: <async_task::runnable::Runnable<gpui_scheduler::RunnableMeta>>::run
+      10: <gpui_scheduler::test_scheduler::ScheduledRunnable>::run
+      11: <gpui_scheduler::test_scheduler::TestScheduler>::step_filtered
+      12: <gpui_scheduler::test_scheduler::TestScheduler>::tick
+      13: <gpui::platform::test::dispatcher::TestDispatcher>::tick
+      14: <gpui::platform::test::dispatcher::TestDispatcher>::run_until_parked
+      15: <gpui::app::test_context::TestAppContext>::run_until_parked
+      16: multiple_contexts::tasks_of_every_context_can_run_during_teardown::{closure#0}
+      17: gpui::test::run_test::{closure#0}
+      18: std::panicking::catch_unwind::do_call::<gpui::test::run_test::{closure#0}, ()>
+      19: __rust_try
+      20: std::panic::catch_unwind::<gpui::test::run_test::{closure#0}, ()>
+      21: gpui::test::run_test
+      22: multiple_contexts::tasks_of_every_context_can_run_during_teardown
+      23: multiple_contexts::tasks_of_every_context_can_run_during_teardown::{closure#0}
+      24: <multiple_contexts::tasks_of_every_context_can_run_during_teardown::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+      25: <fn() -> core::result::Result<(), alloc::string::String> as core::ops::function::FnOnce<()>>::call_once
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/ops/function.rs:250:5
+      26: test::__rust_begin_short_backtrace::<core::result::Result<(), alloc::string::String>, fn() -> core::result::Result<(), alloc::string::String>>
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/test/src/lib.rs:701:18
+      27: test::run_test_in_process::{closure#0}
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/test/src/lib.rs:724:74
+      28: <core::panic::unwind_safe::AssertUnwindSafe<test::run_test_in_process::{closure#0}> as core::ops::function::FnOnce<()>>::call_once
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/panic/unwind_safe.rs:275:9
+      29: std::panicking::catch_unwind::do_call::<core::panic::unwind_safe::AssertUnwindSafe<test::run_test_in_process::{closure#0}>, core::result::Result<(), alloc::string::String>>
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std/src/panicking.rs:573:43
+      30: std::panicking::catch_unwind::<core::result::Result<(), alloc::string::String>, core::panic::unwind_safe::AssertUnwindSafe<test::run_test_in_process::{closure#0}>>
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std/src/panicking.rs:541:19
+      31: std::panic::catch_unwind::<core::panic::unwind_safe::AssertUnwindSafe<test::run_test_in_process::{closure#0}>, core::result::Result<(), alloc::string::String>>
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std/src/panic.rs:359:14
+      32: test::run_test_in_process
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/test/src/lib.rs:724:27
+      33: test::run_test::{closure#0}
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/test/src/lib.rs:645:43
+      34: test::run_test::{closure#1}
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/test/src/lib.rs:675:41
+      35: std::sys::backtrace::__rust_begin_short_backtrace::<test::run_test::{closure#1}, ()>
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std/src/sys/backtrace.rs:166:18
+      36: std::thread::lifecycle::spawn_unchecked::<test::run_test::{closure#1}, ()>::{closure#1}::{closure#0}
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std/src/thread/lifecycle.rs:70:13
+      37: <core::panic::unwind_safe::AssertUnwindSafe<std::thread::lifecycle::spawn_unchecked<test::run_test::{closure#1}, ()>::{closure#1}::{closure#0}> as core::ops::function::FnOnce<()>>::call_once
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/panic/unwind_safe.rs:275:9
+      38: std::panicking::catch_unwind::do_call::<core::panic::unwind_safe::AssertUnwindSafe<std::thread::lifecycle::spawn_unchecked<test::run_test::{closure#1}, ()>::{closure#1}::{closure#0}>, ()>
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std/src/panicking.rs:573:43
+      39: std::panicking::catch_unwind::<(), core::panic::unwind_safe::AssertUnwindSafe<std::thread::lifecycle::spawn_unchecked<test::run_test::{closure#1}, ()>::{closure#1}::{closure#0}>>
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std/src/panicking.rs:541:19
+      40: std::panic::catch_unwind::<core::panic::unwind_safe::AssertUnwindSafe<std::thread::lifecycle::spawn_unchecked<test::run_test::{closure#1}, ()>::{closure#1}::{closure#0}>, ()>
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std/src/panic.rs:359:14
+      41: std::thread::lifecycle::spawn_unchecked::<test::run_test::{closure#1}, ()>::{closure#1}
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std/src/thread/lifecycle.rs:68:26
+      42: <std::thread::lifecycle::spawn_unchecked<test::run_test::{closure#1}, ()>::{closure#1} as core::ops::function::FnOnce<()>>::call_once::{shim:vtable#0}
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/ops/function.rs:250:5
+      43: <alloc::boxed::Box<dyn core::ops::function::FnOnce<(), Output = ()> + core::marker::Send> as core::ops::function::FnOnce<()>>::call_once
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/alloc/src/boxed.rs:2395:9
+      44: <std::sys::thread::unix::Thread>::new::thread_start
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std/src/sys/thread/unix.rs:127:17
+      45: <unknown>
+      46: <unknown>
+    stack backtrace:
+       0: __rustc::rust_begin_unwind
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std/src/panicking.rs:676:5
+       1: core::panicking::panic_fmt
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/panicking.rs:80:14
+       2: core::result::unwrap_failed
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/result.rs:1870:5
+       3: <gpui::app::AppCell>::borrow_mut
+       4: multiple_contexts::tasks_of_every_context_can_run_during_teardown::__tasks_of_every_context_can_run_during_teardown::{closure#0}::{closure#0}::<i32>
+       5: <gpui::app::App>::spawn::<multiple_contexts::tasks_of_every_context_can_run_during_teardown::__tasks_of_every_context_can_run_during_teardown::{closure#0}, ()>::{closure#0}
+       6: <core::pin::Pin<alloc::boxed::Box<dyn core::future::future::Future<Output = ()>>> as core::future::future::Future>::poll
+       7: <gpui_scheduler::executor::spawn_local_with_source_location::Checked<core::pin::Pin<alloc::boxed::Box<dyn core::future::future::Future<Output = ()>>>> as core::future::future::Future>::poll
+       8: <async_task::raw::RawTask<gpui_scheduler::executor::spawn_local_with_source_location::Checked<core::pin::Pin<alloc::boxed::Box<dyn core::future::future::Future<Output = ()>>>>, (), <gpui_scheduler::executor::LocalExecutor>::spawn<core::pin::Pin<alloc::boxed::Box<dyn core::future::future::Future<Output = ()>>>>::{closure#0}, gpui_scheduler::RunnableMeta>>::run
+       9: <async_task::runnable::Runnable<gpui_scheduler::RunnableMeta>>::run
+      10: <gpui_scheduler::test_scheduler::ScheduledRunnable>::run
+      11: <gpui_scheduler::test_scheduler::TestScheduler>::step_filtered
+      12: <gpui_scheduler::test_scheduler::TestScheduler>::tick
+      13: <gpui::platform::test::dispatcher::TestDispatcher>::tick
+      14: <gpui::platform::test::dispatcher::TestDispatcher>::run_until_parked
+      15: <gpui::app::test_context::TestAppContext>::run_until_parked
+      16: multiple_contexts::tasks_of_every_context_can_run_during_teardown::{closure#0}
+      17: gpui::test::run_test::{closure#0}
+      18: std::panicking::catch_unwind::do_call::<gpui::test::run_test::{closure#0}, ()>
+      19: __rust_try
+      20: std::panic::catch_unwind::<gpui::test::run_test::{closure#0}, ()>
+      21: gpui::test::run_test
+      22: multiple_contexts::tasks_of_every_context_can_run_during_teardown
+      23: multiple_contexts::tasks_of_every_context_can_run_during_teardown::{closure#0}
+      24: <multiple_contexts::tasks_of_every_context_can_run_during_teardown::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+      25: <fn() -> core::result::Result<(), alloc::string::String> as core::ops::function::FnOnce<()>>::call_once
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/ops/function.rs:250:5
+    note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+────────────
+     Summary [   0.020s] 1 test run: 0 passed, 1 failed, 6 skipped
+        FAIL [   0.019s] (1/1) gpui-macros::multiple_contexts tasks_of_every_context_can_run_during_teardown
+error: test run failed
+RED exit 100
+   Compiling gpui-macros v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_macros)
+   Compiling gpui v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui)
+    Finished `test` profile [unoptimized] target(s) in 17.01s
+────────────
+ Nextest run ID 57978ba6-ab78-470b-a936-5234414797a0 with nextest profile: default
+    Starting 1 test across 6 binaries (6 tests skipped)
+        PASS [   0.006s] (1/1) gpui-macros::multiple_contexts tasks_of_every_context_can_run_during_teardown
+────────────
+     Summary [   0.006s] 1 test run: 1 passed, 6 skipped
+info: component rustfmt is up to date
+info: component clippy is up to date
+crates/gpui_macros/src/test.rs
+crates/gpui_macros/tests/multiple_contexts.rs
+    Checking gpui_sum_tree v0.3.0 (/home/runner/work/gpui/gpui/crates/sum_tree)
+    Checking resvg v0.51.0
+    Checking quote v1.0.47
+    Checking gpui_shared_string v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_shared_string)
+    Checking accesskit v0.25.2
+    Checking lyon_path v1.0.19
+    Checking thiserror v2.0.21
+    Checking env_logger v0.11.13
+    Checking gpui_http_client v0.3.0 (/home/runner/work/gpui/gpui/crates/http_client)
+    Checking icu_segmenter v2.4.0
+    Checking taffy v0.16.1
+    Checking gpui_util v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_util)
+    Checking itertools v0.14.0
+    Checking etagere v0.3.1
+    Checking gpui_refineable v0.3.0 (/home/runner/work/gpui/gpui/crates/refineable)
+    Checking profiling v1.0.18
+    Checking strum v0.28.0
+    Checking derive_more v2.1.1
+    Checking hashlink v0.12.2
+    Checking spin v0.10.1
+    Checking num_cpus v1.17.0
+    Checking raw-window-handle v0.6.2
+    Checking unicode-segmentation v1.14.0
+    Checking pollster v1.0.3
+    Checking waker-fn v1.2.0
+    Checking seahash v4.1.0
+    Checking inventory v0.3.25
+    Checking syn v2.0.119
+    Checking heck v0.5.0
+    Finished `dev` profile [unoptimized] target(s) in 52.27s
