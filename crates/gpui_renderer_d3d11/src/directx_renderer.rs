@@ -74,6 +74,10 @@ use crate::directx_renderer::shader_resources::{ShaderModule, ShaderStage, shade
 
 const RENDER_TARGET_FORMAT: DXGI_FORMAT = DXGI_FORMAT_B8G8R8A8_UNORM;
 const MAX_INSTANCE_BUFFER_SIZE: usize = 256 * 1024 * 1024;
+/// A grown buffer is released after this many frames that each use at most
+/// `1 / BUFFER_SHRINK_DIVISOR` of it, like the wgpu renderer's instance data.
+const BUFFER_SHRINK_FRAMES: u32 = 64;
+const BUFFER_SHRINK_DIVISOR: usize = 4;
 
 /// Where a renderer's frames go.
 #[derive(Clone, Copy)]
@@ -916,14 +920,51 @@ impl D3D11Renderer {
             )?;
         }
 
-        if !scene.paths.is_empty() {
-            let mut paints = Vec::with_capacity(scene.paths.len());
-            let mut curves = Vec::new();
-            let mut tiles = Vec::new();
-            for path in &scene.paths {
-                path.append_to(&mut paints, &mut curves, &mut tiles);
-            }
+        let mut paints = Vec::with_capacity(scene.paths.len());
+        let mut curves = Vec::new();
+        let mut tiles = Vec::new();
+        for path in &scene.paths {
+            path.append_to(&mut paints, &mut curves, &mut tiles);
+        }
 
+        let pipelines = &mut self.pipelines;
+        let device = &devices.device;
+        pipelines
+            .shadow_pipeline
+            .instances
+            .release_idle_capacity(device, scene.shadows.len())?;
+        pipelines
+            .quad_pipeline
+            .instances
+            .release_idle_capacity(device, scene.quads.len())?;
+        pipelines
+            .path_tile_pipeline
+            .instances
+            .release_idle_capacity(device, tiles.len())?;
+        pipelines
+            .path_curves
+            .release_idle_capacity(device, curves.len())?;
+        pipelines
+            .path_paints
+            .release_idle_capacity(device, paints.len())?;
+        pipelines
+            .underline_pipeline
+            .instances
+            .release_idle_capacity(device, scene.underlines.len())?;
+        pipelines
+            .mono_sprites
+            .instances
+            .release_idle_capacity(device, scene.monochrome_sprites.len())?;
+        pipelines
+            .subpixel_sprites
+            .instances
+            .release_idle_capacity(device, scene.subpixel_sprites.len())?;
+        pipelines
+            .poly_sprites
+            .instances
+            .release_idle_capacity(device, scene.polychrome_sprites.len())?;
+
+        if !scene.paths.is_empty() {
             self.pipelines.path_tile_pipeline.update_buffer(
                 &devices.device,
                 &devices.device_context,
@@ -935,18 +976,21 @@ impl D3D11Renderer {
             self.pipelines
                 .path_paints
                 .write(&devices.device, &devices.device_context, &paints)?;
-            let buffers = [
-                self.pipelines.path_curves.view.clone(),
-                self.pipelines.path_paints.view.clone(),
-            ];
-            unsafe {
-                devices
-                    .device_context
-                    .VSSetShaderResources(2, Some(&buffers));
-                devices
-                    .device_context
-                    .PSSetShaderResources(2, Some(&buffers));
-            }
+        }
+
+        let buffers = [
+            self.pipelines.path_curves.view.clone(),
+            self.pipelines.path_paints.view.clone(),
+        ];
+        // Bound on every frame, so the context drops the views of released buffers.
+        // SAFETY: the context and both views belong to this renderer's device.
+        unsafe {
+            devices
+                .device_context
+                .VSSetShaderResources(2, Some(&buffers));
+            devices
+                .device_context
+                .PSSetShaderResources(2, Some(&buffers));
         }
 
         if !scene.underlines.is_empty() {
@@ -1394,6 +1438,9 @@ struct StructuredBuffer<T> {
     label: &'static str,
     buffer: ID3D11Buffer,
     capacity: usize,
+    initial_capacity: usize,
+    low_usage_frames: u32,
+    low_usage_peak: usize,
     view: Option<ID3D11ShaderResourceView>,
     _marker: std::marker::PhantomData<T>,
 }
@@ -1406,6 +1453,9 @@ impl<T> StructuredBuffer<T> {
             label,
             buffer,
             capacity,
+            initial_capacity: capacity,
+            low_usage_frames: 0,
+            low_usage_peak: 0,
             view,
             _marker: std::marker::PhantomData,
         })
@@ -1439,12 +1489,37 @@ impl<T> StructuredBuffer<T> {
                 self.capacity,
                 new_capacity
             );
-            let buffer = create_buffer(device, std::mem::size_of::<T>(), new_capacity)?;
-            let view = create_buffer_view(device, &buffer)?;
-            self.buffer = buffer;
-            self.view = view;
-            self.capacity = new_capacity;
+            self.reallocate(device, new_capacity)?;
         }
+        Ok(())
+    }
+
+    /// Call once per frame with the number of elements the frame draws.
+    fn release_idle_capacity(&mut self, device: &ID3D11Device, len: usize) -> Result<()> {
+        if self.capacity <= self.initial_capacity || len > self.capacity / BUFFER_SHRINK_DIVISOR {
+            self.low_usage_frames = 0;
+            self.low_usage_peak = 0;
+            return Ok(());
+        }
+        self.low_usage_peak = self.low_usage_peak.max(len);
+        self.low_usage_frames += 1;
+        if self.low_usage_frames == BUFFER_SHRINK_FRAMES {
+            let new_capacity = self
+                .low_usage_peak
+                .next_power_of_two()
+                .max(self.initial_capacity);
+            self.low_usage_frames = 0;
+            self.low_usage_peak = 0;
+            self.reallocate(device, new_capacity)?;
+        }
+        Ok(())
+    }
+
+    fn reallocate(&mut self, device: &ID3D11Device, capacity: usize) -> Result<()> {
+        let buffer = create_buffer(device, std::mem::size_of::<T>(), capacity)?;
+        self.view = create_buffer_view(device, &buffer)?;
+        self.buffer = buffer;
+        self.capacity = capacity;
         Ok(())
     }
 }
