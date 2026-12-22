@@ -1234,6 +1234,34 @@ mod tests {
     }
 
     #[test]
+    fn fallback_skips_an_excluded_face_after_its_features_change() {
+        let fonts = AppleTextSystem::new();
+        fonts
+            .add_fonts(vec![
+                Cow::Borrowed(include_bytes!("../../gpui/test_fonts/GpuiTestColor.ttf")),
+                Cow::Borrowed(include_bytes!(
+                    "../../gpui/test_fonts/GpuiTestFallback-Regular.ttf"
+                )),
+                Cow::Borrowed(include_bytes!(
+                    "../../gpui/test_fonts/GpuiTestFallback-Bold.ttf"
+                )),
+            ])
+            .unwrap();
+        let mut primary = font("GpuiTestColor");
+        primary.fallbacks = Some(FontFallbacks::from_fonts(vec!["GpuiTestFallback".into()]));
+        let primary = fonts.font_id(&primary).unwrap();
+        let mut fallback = font("GpuiTestFallback");
+        let regular = fonts.font_id(&fallback).unwrap();
+        assert_eq!(fonts.fallback_font(primary, 'y', &[]), Some(regular));
+
+        fallback.features = gpui::FontFeatures::disable_ligatures();
+        assert_ne!(fonts.font_id(&fallback).unwrap(), regular);
+        fallback.weight = FontWeight::BOLD;
+        let bold = fonts.font_id(&fallback).unwrap();
+        assert_eq!(fonts.fallback_font(primary, 'y', &[regular]), Some(bold));
+    }
+
+    #[test]
     fn test_fallback_font_skips_excluded_face_in_app_cascade() {
         let fonts = AppleTextSystem::new();
         fonts
