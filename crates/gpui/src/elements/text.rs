@@ -794,7 +794,7 @@ impl TextMeasure {
                     &runs,
                     truncate_from,
                 )
-            } else if text_style.line_clamp.is_none()
+            } else if (text_style.line_clamp.is_none() || wrap_width.is_none())
                 && text.contains('\n')
                 && let Some(lines) = window
                     .text_system()
