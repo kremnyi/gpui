@@ -233,6 +233,18 @@ define_class!(
         fn autocorrection_type(&self) -> UITextAutocorrectionType {
             if self.ivars().configuration.borrow().autocorrect { UITextAutocorrectionType::Yes } else { UITextAutocorrectionType::No }
         }
+        #[unsafe(method(smartQuotesType))]
+        fn smart_quotes_type(&self) -> UITextSmartQuotesType {
+            if self.ivars().configuration.borrow().autocorrect { UITextSmartQuotesType::Default } else { UITextSmartQuotesType::No }
+        }
+        #[unsafe(method(smartDashesType))]
+        fn smart_dashes_type(&self) -> UITextSmartDashesType {
+            if self.ivars().configuration.borrow().autocorrect { UITextSmartDashesType::Default } else { UITextSmartDashesType::No }
+        }
+        #[unsafe(method(smartInsertDeleteType))]
+        fn smart_insert_delete_type(&self) -> UITextSmartInsertDeleteType {
+            if self.ivars().configuration.borrow().autocorrect { UITextSmartInsertDeleteType::Default } else { UITextSmartInsertDeleteType::No }
+        }
         #[unsafe(method(autocapitalizationType))]
         fn autocapitalization_type(&self) -> UITextAutocapitalizationType {
             match self.ivars().configuration.borrow().autocapitalize {
