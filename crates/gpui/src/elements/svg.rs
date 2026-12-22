@@ -598,6 +598,16 @@ mod tests {
     }
 
     #[crate::test]
+    fn test_svg_that_starts_at_zero_scale_appears(cx: &mut TestAppContext) {
+        let (mut pose_after, _) = animate(
+            TimedTransformation::new(Duration::from_secs(1))
+                .from(Transformation::scale(size(0., 0.))),
+            cx,
+        );
+        assert!((pose_after(Duration::from_millis(500)).rotation_scale[0][0] - 0.5).abs() < 1e-5);
+    }
+
+    #[crate::test]
     fn test_heartbeat_returns_to_its_start(cx: &mut TestAppContext) {
         let (mut pose_after, _) = animate(
             TimedTransformation::new(Duration::from_secs(1))

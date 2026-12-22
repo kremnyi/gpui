@@ -2814,6 +2814,42 @@ mod tests {
     }
 
     #[test]
+    fn animated_sprite_stays_below_a_later_quad_it_moves_under() {
+        use crate::{AtlasTextureKind, Transformation, px};
+        let bounds = square(0.);
+        let timed = TimedTransformation::new(Duration::from_secs(1))
+            .to(Transformation::translate(point(px(50.), px(0.))));
+        let mut scene = Scene::default();
+        scene.insert_animated_sprite(
+            MonochromeSprite {
+                order: 0,
+                animation: SpriteAnimationId::NONE,
+                tile: AtlasTile {
+                    texture_id: AtlasTextureId {
+                        index: 0,
+                        kind: AtlasTextureKind::Monochrome,
+                    },
+                    tile_id: crate::TileId(0),
+                    padding: 0,
+                    bounds: Bounds::default(),
+                },
+                bounds,
+                content_mask: ContentMask {
+                    bounds: Bounds::new(bounds.origin, size(ScaledPixels(100.), ScaledPixels(10.))),
+                },
+                color: Hsla::default(),
+                transformation: TransformationMatrix::unit(),
+            },
+            SpriteAnimation::new(timed, point(px(5.), px(5.)), 1.),
+        );
+        scene.insert_primitive(quad(50.));
+        assert_eq!(
+            batch_labels(&mut scene),
+            ["monochrome sprites (1) on atlas 0", "quads (1)"]
+        );
+    }
+
+    #[test]
     fn large_panel_under_twelve_opaque_cards_still_culls_background() {
         let mut scene = Scene::default();
         for i in 0..100 {
