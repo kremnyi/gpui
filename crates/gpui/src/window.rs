@@ -4411,15 +4411,16 @@ impl Window {
             let window_bounds = Bounds {
                 origin: Point::default(),
                 size: self.viewport_size(),
-            };
+            }
+            .inset(self.client_inset.unwrap_or(px(0.)));
 
             if tooltip_bounds.right() > window_bounds.right() {
                 let new_x = mouse_position.x - tooltip_bounds.size.width - px(1.);
-                if new_x >= Pixels::ZERO {
+                if new_x >= window_bounds.left() {
                     tooltip_bounds.origin.x = new_x;
                 } else {
                     tooltip_bounds.origin.x = cmp::max(
-                        Pixels::ZERO,
+                        window_bounds.left(),
                         tooltip_bounds.origin.x - (tooltip_bounds.right() - window_bounds.right()),
                     );
                 }
@@ -4427,11 +4428,11 @@ impl Window {
 
             if tooltip_bounds.bottom() > window_bounds.bottom() {
                 let new_y = mouse_position.y - tooltip_bounds.size.height - px(1.);
-                if new_y >= Pixels::ZERO {
+                if new_y >= window_bounds.top() {
                     tooltip_bounds.origin.y = new_y;
                 } else {
                     tooltip_bounds.origin.y = cmp::max(
-                        Pixels::ZERO,
+                        window_bounds.top(),
                         tooltip_bounds.origin.y
                             - (tooltip_bounds.bottom() - window_bounds.bottom()),
                     );
@@ -14103,6 +14104,40 @@ mod tests {
         assert_eq!(
             cx.update(|window, _| window.rendered_frame.scene.quads.len()),
             1
+        );
+    }
+
+    #[gpui::test]
+    fn tooltip_stays_out_of_the_client_inset(cx: &mut TestAppContext) {
+        let (_, cx) = cx.add_window_view(|_, _| {
+            FnView(Box::new(|_, _| {
+                div()
+                    .id("hover-target")
+                    .size_full()
+                    .tooltip(|_, cx| {
+                        fn_view(cx, |_, _| {
+                            div()
+                                .w(px(500.))
+                                .h(px(400.))
+                                .debug_selector(|| "tooltip".into())
+                                .into_any_element()
+                        })
+                        .into()
+                    })
+                    .into_any_element()
+            }))
+        });
+        cx.simulate_resize(size(px(800.), px(600.)));
+        cx.update(|window, _| window.set_client_inset(px(10.)));
+        cx.simulate_mouse_move(point(px(400.), px(300.)), None, crate::Modifiers::default());
+        cx.background_executor.advance_clock(Duration::from_secs(1));
+        cx.run_until_parked();
+        assert_eq!(
+            cx.debug_bounds("tooltip"),
+            Some(Bounds::new(
+                point(px(290.), px(190.)),
+                size(px(500.), px(400.))
+            ))
         );
     }
 

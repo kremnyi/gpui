@@ -178,24 +178,25 @@ impl Element for Anchored {
             self.offset,
         );
 
+        // The client inset doesn't count as room, since on Linux it's the window's
+        // transparent shadow.
         let limits = Bounds {
             origin: Point::default(),
             size: window.viewport_size(),
-        };
+        }
+        .inset(window.client_inset.unwrap_or(px(0.)));
 
         if let Placement::Attached { target, mut corner } = self.placement {
             // Compare against the window edges, not the snap margin, so an element that
-            // already fits doesn't move. The client inset doesn't count as room either,
-            // since on Linux it's the window's transparent shadow.
-            let visible = limits.inset(window.client_inset.unwrap_or(px(0.)));
+            // already fits doesn't move.
             let overflow_along = |bounds: Bounds<Pixels>, axis: Axis| match axis {
                 Axis::Horizontal => {
-                    (visible.left() - bounds.left()).max(px(0.))
-                        + (bounds.right() - visible.right()).max(px(0.))
+                    (limits.left() - bounds.left()).max(px(0.))
+                        + (bounds.right() - limits.right()).max(px(0.))
                 }
                 Axis::Vertical => {
-                    (visible.top() - bounds.top()).max(px(0.))
-                        + (bounds.bottom() - visible.bottom()).max(px(0.))
+                    (limits.top() - bounds.top()).max(px(0.))
+                        + (bounds.bottom() - limits.bottom()).max(px(0.))
                 }
             };
             let mut anchor = self.anchor;
@@ -265,12 +266,10 @@ impl Element for Anchored {
             }
         }
 
-        let client_inset = window.client_inset.unwrap_or(px(0.));
         let edges = match self.fit_mode {
             AnchoredFitMode::SnapToWindowWithMargin(edges) => edges,
             AnchoredFitMode::SnapToWindow | AnchoredFitMode::SwitchAnchor => Edges::default(),
-        }
-        .map(|edge| *edge + client_inset);
+        };
 
         // Snap the horizontal edges of the anchored element to the horizontal edges of the window if
         // its horizontal bounds overflow, aligning to the left if it is wider than the limits.
@@ -773,6 +772,19 @@ mod tests {
                 "{corner:?}"
             );
         }
+    }
+
+    #[gpui::test]
+    fn switching_anchor_keeps_menus_out_of_the_client_inset(cx: &mut TestAppContext) {
+        // The menu would end 5px from the viewport edge, inside the 10px shadow.
+        let window = cx.open_window(size(px(800.), px(600.)), |window, _| {
+            window.set_client_inset(px(10.));
+            OffsetTestView {
+                position: point(px(575.), px(100.)),
+                anchor: Anchor::TopLeft,
+            }
+        });
+        assert_eq!(menu_bounds(window, cx).origin, point(px(355.), px(104.)));
     }
 
     #[gpui::test]
