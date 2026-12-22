@@ -697,6 +697,17 @@ mod tests {
     }
 
     #[test]
+    fn capped_svg_image_keeps_its_layout_size() -> Result<()> {
+        let image = test_renderer().render_single_frame(
+            br#"<svg xmlns="http://www.w3.org/2000/svg" width="10000" height="100"></svg>"#,
+            1.0,
+        )?;
+
+        assert_eq!(image.render_size(0).width, crate::px(10_000.));
+        Ok(())
+    }
+
+    #[test]
     fn renders_parsed_svg_at_requested_size() -> Result<()> {
         let renderer = test_renderer();
         let svg = renderer.parse_svg(
