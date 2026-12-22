@@ -4768,6 +4768,27 @@ mod test {
     }
 
     #[gpui::test]
+    fn test_rows_stay_adjacent_at_fractional_scale(cx: &mut TestAppContext) {
+        let cx = cx.add_empty_window();
+        cx.update(|window, _| window.set_scale_factor(1.5));
+        let state = ListState::new(100, crate::ListAlignment::Top, px(0.));
+        let draw =
+            |cx: &mut VisualTestContext| draw_painted_list(&state, [0.; 2], |_| 35. / 1.5, cx);
+        draw(cx);
+        // One logical pixel of scrolling is one and a half device pixels.
+        state.scroll_to(list_offset(0, 1.));
+        for rows in draw(cx).windows(2) {
+            assert_eq!(
+                (f32::from(rows[1].1) * 1.5).round(),
+                (f32::from(rows[0].2) * 1.5).round(),
+                "rows {} and {}",
+                rows[0].0,
+                rows[1].0,
+            );
+        }
+    }
+
+    #[gpui::test]
     fn test_reveal_next_row_without_overdraw(cx: &mut TestAppContext) {
         let cx = cx.add_empty_window();
         let state = ListState::new(100, crate::ListAlignment::Top, px(0.));

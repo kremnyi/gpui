@@ -837,6 +837,37 @@ mod test {
     }
 
     #[gpui::test]
+    fn uniform_rows_stay_adjacent_at_fractional_scale(cx: &mut TestAppContext) {
+        let cx = cx.add_empty_window();
+        cx.update(|window, _| window.set_scale_factor(1.5));
+        let handle = UniformListScrollHandle::new();
+        // One logical pixel of scrolling is one and a half device pixels.
+        handle
+            .0
+            .borrow()
+            .base_handle
+            .set_offset(point(px(0.), px(-1.)));
+        let rows = Rc::new(RefCell::new(Vec::new()));
+        cx.draw(point(px(0.), px(0.)), size(px(100.), px(400.)), |_, cx| {
+            cx.new(|_| TestList {
+                handle,
+                count: 100,
+                row: px(35. / 1.5),
+                padding: px(0.),
+                flipped: false,
+                rows: rows.clone(),
+            })
+            .into_any_element()
+        });
+        let distances = rows
+            .borrow()
+            .windows(2)
+            .map(|rows| (f32::from(rows[1].1 - rows[0].1) * 1.5).round())
+            .collect::<Vec<_>>();
+        assert_eq!(distances, vec![35.; distances.len()]);
+    }
+
+    #[gpui::test]
     fn uniform_row_bounds_include_padding_and_origin(cx: &mut TestAppContext) {
         let cx = cx.add_empty_window();
         let handle = UniformListScrollHandle::new();
