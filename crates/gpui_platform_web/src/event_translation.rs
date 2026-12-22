@@ -1,5 +1,6 @@
 use gpui::{Modifiers, TouchId};
 use gpui_util::collections::FxHashMap;
+use unicode_script::{Script, UnicodeScript};
 use unicode_segmentation::UnicodeSegmentation;
 
 #[derive(Default)]
@@ -50,6 +51,50 @@ pub(crate) fn keystroke_modifiers(key: &str, mut modifiers: Modifiers) -> Modifi
         modifiers.shift = false;
     }
     modifiers
+}
+
+/// Names a key by its US layout character when the active layout types another script, as
+/// GPUI's other platforms do. Without this, `ctrl-c` arrives as `ctrl-с` on a Russian layout.
+///
+/// Latin letters such as `ö` keep their own name.
+pub(crate) fn latin_key(key: String, code: &str, shift: bool) -> String {
+    let mut characters = key.chars();
+    let (Some(character), None) = (characters.next(), characters.next()) else {
+        return key;
+    };
+    if !character.is_alphabetic()
+        || matches!(
+            character.script(),
+            Script::Latin | Script::Common | Script::Inherited
+        )
+    {
+        return key;
+    }
+    if let Some(letter) = code.strip_prefix("Key") {
+        return letter.to_lowercase();
+    }
+    match (code, shift) {
+        ("BracketLeft", false) => "[",
+        ("BracketLeft", true) => "{",
+        ("BracketRight", false) => "]",
+        ("BracketRight", true) => "}",
+        ("Semicolon", false) => ";",
+        ("Semicolon", true) => ":",
+        ("Quote", false) => "'",
+        ("Quote", true) => "\"",
+        ("Backquote", false) => "`",
+        ("Backquote", true) => "~",
+        ("Backslash", false) => "\\",
+        ("Backslash", true) => "|",
+        ("Comma", false) => ",",
+        ("Comma", true) => "<",
+        ("Period", false) => ".",
+        ("Period", true) => ">",
+        ("Slash", false) => "/",
+        ("Slash", true) => "?",
+        _ => return key,
+    }
+    .to_string()
 }
 
 /// Whether the key name of a keyboard event is not a keystroke by itself.
@@ -130,6 +175,22 @@ mod tests {
             keystroke_modifiers("!", control_shift),
             Modifiers::control()
         );
+    }
+
+    #[test]
+    fn keys_of_other_scripts_are_named_by_the_us_layout() {
+        for (key, code, shift, expected) in [
+            ("с", "KeyC", false, "c"),
+            ("ψ", "KeyC", false, "c"),
+            ("ㅎ", "KeyG", false, "g"),
+            ("б", "Comma", false, ","),
+            ("б", "Comma", true, "<"),
+            ("ö", "Semicolon", false, "ö"),
+            ("a", "KeyQ", false, "a"),
+            ("enter", "Enter", false, "enter"),
+        ] {
+            assert_eq!(latin_key(key.to_string(), code, shift), expected, "{key}");
+        }
     }
 
     #[test]
