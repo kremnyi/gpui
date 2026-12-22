@@ -159,6 +159,25 @@ fn test_send_local_executor_retains_scheduler() {
 }
 
 #[test]
+fn waking_a_local_task_after_its_scheduler_is_gone_from_another_thread() {
+    let scheduler = Arc::new(TestScheduler::new(TestSchedulerConfig::default()));
+    let (sender, receiver) = oneshot::channel::<()>();
+    scheduler
+        .foreground()
+        .spawn(async move {
+            receiver.await.ok();
+        })
+        .detach();
+    scheduler.run();
+    drop(scheduler);
+
+    std::thread::spawn(move || sender.send(()))
+        .join()
+        .expect("waking the task must not panic")
+        .expect("the task should still be waiting");
+}
+
+#[test]
 fn test_background_executor_spawn() {
     TestScheduler::once(async |scheduler| {
         let task = scheduler.background().spawn(async move { 42 });
