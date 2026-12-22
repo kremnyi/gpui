@@ -3260,8 +3260,10 @@ impl WgpuHeadlessRenderer {
                 profiler.passes_per_frame.pop();
             }
         }
-        result?;
-        Ok(())
+        if result.is_err() && !had_target {
+            self.render_target = None;
+        }
+        result
     }
 
     /// Copies the current render target back to the CPU. Dimensions come from the
