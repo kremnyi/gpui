@@ -1780,6 +1780,48 @@ mod tests {
     }
 
     #[crate::test]
+    fn test_modifier_bindings_do_not_hide_the_release(cx: &mut TestAppContext) {
+        struct ModifierTrackingView {
+            focus_handle: FocusHandle,
+            shift_held: Rc<Cell<bool>>,
+        }
+
+        impl Render for ModifierTrackingView {
+            fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+                use crate::InteractiveElement as _;
+                let shift_held = self.shift_held.clone();
+                crate::div()
+                    .key_context("Terminal")
+                    .track_focus(&self.focus_handle)
+                    .on_action(|_: &TestAction, _, _| {})
+                    .on_modifiers_changed(move |event, _, _| shift_held.set(event.modifiers.shift))
+            }
+        }
+
+        let shift_held = Rc::new(Cell::new(false));
+        let (view, cx) = cx.add_window_view(|_, cx| ModifierTrackingView {
+            focus_handle: cx.focus_handle(),
+            shift_held: shift_held.clone(),
+        });
+        view.update_in(cx, |view, window, cx| {
+            window.focus(&view.focus_handle, cx);
+            window.activate_window();
+        });
+        cx.run_until_parked();
+
+        for binding in ["shift", "shift shift"] {
+            cx.update(|_, cx| {
+                cx.clear_key_bindings();
+                cx.bind_keys([KeyBinding::new(binding, TestAction, Some("Terminal"))]);
+            });
+            cx.simulate_modifiers_change(Modifiers::shift());
+            assert!(shift_held.get());
+            cx.simulate_modifiers_change(Modifiers::none());
+            assert!(!shift_held.get(), "release hidden by {binding:?}");
+        }
+    }
+
+    #[crate::test]
     fn test_pending_modifier_observed_when_binding_resolves(cx: &mut TestAppContext) {
         let (cx, action_count, secondary_action_count) = setup_pending_input_test(
             cx,

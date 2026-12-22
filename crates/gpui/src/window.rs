@@ -7269,6 +7269,7 @@ impl Window {
             };
             self.pending_input = Some(currently_pending);
             self.pending_input_changed(cx);
+            self.dispatch_modifiers_changed_event(event, &dispatch_path, cx);
             cx.stop_propagation();
             return;
         }
@@ -7279,6 +7280,10 @@ impl Window {
             for binding in match_result.bindings {
                 self.dispatch_action_on_node(node_id, binding.action.as_ref(), cx);
                 if !cx.is_propagating() {
+                    // The action handled the tap, but listeners still track which modifiers are held.
+                    cx.propagate();
+                    self.dispatch_modifiers_changed_event(event, &dispatch_path, cx);
+                    cx.stop_propagation();
                     cx.dispatch_keystroke_observers(
                         &keystroke,
                         input_preference,
