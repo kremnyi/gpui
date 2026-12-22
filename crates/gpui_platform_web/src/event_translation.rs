@@ -99,6 +99,14 @@ mod tests {
     }
 
     #[test]
+    fn combining_keys_preserve_the_whole_character() {
+        let key = "ḍ̇";
+        assert_eq!(key_char_from_dom_key(key, 68).as_deref(), Some(key));
+        assert_eq!(key_char_from_dom_key(key, 229), None);
+        assert_eq!(key_char_from_dom_key("Dead", 0), None);
+    }
+
+    #[test]
     fn shift_is_dropped_only_from_symbol_keys() {
         let shift = Modifiers::shift();
         assert_eq!(keystroke_modifiers("!", shift), Modifiers::none());
