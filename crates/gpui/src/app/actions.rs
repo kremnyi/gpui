@@ -123,9 +123,42 @@ mod tests {
         MouseButton, ParentElement as _, Render, Styled as _, TestAppContext, Window, div, point,
         px,
     };
-    use std::{cell::Cell, rc::Rc};
+    use std::{
+        cell::{Cell, RefCell},
+        rc::Rc,
+    };
 
-    actions!(app_actions_test, [Ping]);
+    actions!(app_actions_test, [Ping, PassOn, Consume, Unhandled]);
+
+    #[gpui::test]
+    fn dispatch_action_without_a_window_keeps_the_callers_propagation(cx: &mut TestAppContext) {
+        let calls = Rc::new(RefCell::new(Vec::new()));
+        cx.update(|cx| {
+            cx.on_action(|_: &Ping, cx| cx.stop_propagation());
+
+            let log = calls.clone();
+            cx.on_action(move |_: &PassOn, _| log.borrow_mut().push("outer pass on"));
+            let log = calls.clone();
+            cx.on_action(move |_: &PassOn, cx| {
+                log.borrow_mut().push("pass on");
+                cx.dispatch_action(&Ping);
+            });
+
+            let log = calls.clone();
+            cx.on_action(move |_: &Consume, _| log.borrow_mut().push("outer consume"));
+            let log = calls.clone();
+            cx.on_action(move |_: &Consume, cx| {
+                log.borrow_mut().push("consume");
+                cx.stop_propagation();
+                cx.dispatch_action(&Unhandled);
+            });
+
+            cx.dispatch_action(&PassOn);
+            cx.dispatch_action(&Consume);
+        });
+
+        assert_eq!(*calls.borrow(), ["pass on", "outer pass on", "consume"]);
+    }
 
     #[gpui::test]
     fn dispatch_action_from_a_window_listener_reaches_the_window(cx: &mut TestAppContext) {
