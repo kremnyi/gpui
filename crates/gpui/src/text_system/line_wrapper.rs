@@ -181,7 +181,12 @@ impl LineWrapper {
                         }
                         let next_indent = match indent_adjustment {
                             IndentAdjustment::NoIndent => 0,
-                            IndentAdjustment::SameIndent => base_indent.unwrap_or(0),
+                            IndentAdjustment::SameIndent => base_indent
+                                .filter(|&indent| {
+                                    // Leave at least two columns for a full-width character.
+                                    width_for_char(' ') * (indent + 2) as f32 <= wrap_width
+                                })
+                                .unwrap_or(0),
                             IndentAdjustment::ExtraColumns(extra) => {
                                 if let Some(base_indent) = base_indent {
                                     let candidate = base_indent.saturating_add(extra);
