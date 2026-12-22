@@ -2,7 +2,6 @@ use std::rc::Rc;
 
 use anyhow::{Context, Result};
 use gpui::{DevicePixels, PlatformAtlas, Scene, Size};
-use windows::Win32::Graphics::Direct3D11::D3D11_REQ_TEXTURE2D_U_OR_V_DIMENSION;
 
 use crate::FontRenderingParams;
 use crate::directx_devices::DirectXDevices;
@@ -34,11 +33,12 @@ impl D3D11HeadlessRenderer {
     }
 
     fn render(&mut self, scene: &Scene, size: Size<DevicePixels>) -> Result<()> {
+        let max_dimension = self.renderer.sprite_atlas().max_texture_dimension();
         anyhow::ensure!(
             size.width.0 > 0
                 && size.height.0 > 0
-                && size.width.0 as u32 <= D3D11_REQ_TEXTURE2D_U_OR_V_DIMENSION
-                && size.height.0 as u32 <= D3D11_REQ_TEXTURE2D_U_OR_V_DIMENSION,
+                && size.width <= max_dimension
+                && size.height <= max_dimension,
             "invalid headless render target size: {size:?}"
         );
         self.renderer.try_resize(size)?;

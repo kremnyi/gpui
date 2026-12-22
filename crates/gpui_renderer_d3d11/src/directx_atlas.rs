@@ -16,14 +16,11 @@ use gpui::{
     AtlasTextureList, AtlasTile, Bounds, DevicePixels, PlatformAtlas, Point, Size,
 };
 
+use crate::directx_devices::max_texture_dimension;
+
 const DEFAULT_ATLAS_SIZE: Size<DevicePixels> = Size {
     width: DevicePixels(1024),
     height: DevicePixels(1024),
-};
-
-const MAX_ATLAS_SIZE: Size<DevicePixels> = Size {
-    width: DevicePixels(16384),
-    height: DevicePixels(16384),
 };
 
 const DEDICATED_TEXTURE_THRESHOLD: i32 = 512;
@@ -79,7 +76,7 @@ impl AtlasChanges {
             texture,
             Bounds {
                 origin: Point::default(),
-                size: MAX_ATLAS_SIZE,
+                size: Size::new(DevicePixels(i32::MAX), DevicePixels(i32::MAX)),
             },
         );
     }
@@ -96,6 +93,7 @@ struct DirectXAtlasTextures {
     monochrome_textures: AtlasTextureList<DirectXAtlasTexture>,
     polychrome_textures: AtlasTextureList<DirectXAtlasTexture>,
     subpixel_textures: AtlasTextureList<DirectXAtlasTexture>,
+    max_size: Size<DevicePixels>,
     changes: AtlasChanges,
 }
 
@@ -119,6 +117,7 @@ impl DirectXAtlas {
             monochrome_textures: Default::default(),
             polychrome_textures: Default::default(),
             subpixel_textures: Default::default(),
+            max_size: max_texture_size(device),
             changes: AtlasChanges::default(),
         });
         let glyphs_invalidated = state.glyphs_invalidated_flag();
@@ -157,6 +156,7 @@ impl DirectXAtlas {
             textures.monochrome_textures = AtlasTextureList::default();
             textures.polychrome_textures = AtlasTextureList::default();
             textures.subpixel_textures = AtlasTextureList::default();
+            textures.max_size = max_texture_size(device);
             textures.changes = AtlasChanges::Everything;
         });
     }
@@ -172,7 +172,7 @@ impl PlatformAtlas for DirectXAtlas {
     }
 
     fn max_texture_dimension(&self) -> DevicePixels {
-        MAX_ATLAS_SIZE.width
+        self.state.borrow().backend.max_size.width
     }
 
     fn get_or_insert_with<'a>(
@@ -261,8 +261,8 @@ impl DirectXAtlasTextures {
     ) -> Option<AtlasTile> {
         if size.width.0 <= 0
             || size.height.0 <= 0
-            || size.width > MAX_ATLAS_SIZE.width
-            || size.height > MAX_ATLAS_SIZE.height
+            || size.width > self.max_size.width
+            || size.height > self.max_size.height
         {
             return None;
         }
@@ -296,7 +296,7 @@ impl DirectXAtlasTextures {
         is_image: bool,
     ) -> Option<&mut DirectXAtlasTexture> {
         let size = if dedicated {
-            min_size.min(&MAX_ATLAS_SIZE)
+            min_size.min(&self.max_size)
         } else {
             DEFAULT_ATLAS_SIZE
         };
@@ -464,6 +464,11 @@ impl DirectXAtlasTexture {
     fn is_unreferenced(&mut self) -> bool {
         self.live_atlas_keys == 0
     }
+}
+
+fn max_texture_size(device: &ID3D11Device) -> Size<DevicePixels> {
+    let dimension = DevicePixels(max_texture_dimension(device) as i32);
+    Size::new(dimension, dimension)
 }
 
 fn device_size_to_etagere(size: Size<DevicePixels>) -> etagere::Size {

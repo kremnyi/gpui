@@ -69,7 +69,9 @@ use windows::{
 use crate::FontRenderingParams;
 use crate::damage::{Damage, FrameDamage, FrameTarget, MAX_REGIONS, Region};
 use crate::directx_atlas::DirectXAtlas;
-use crate::directx_devices::{DirectXDevices, try_to_recover_from_device_lost};
+use crate::directx_devices::{
+    DirectXDevices, max_texture_dimension, try_to_recover_from_device_lost,
+};
 use crate::directx_renderer::shader_resources::{ShaderModule, ShaderStage, shader_bytes};
 
 const RENDER_TARGET_FORMAT: DXGI_FORMAT = DXGI_FORMAT_B8G8R8A8_UNORM;
@@ -538,6 +540,9 @@ impl D3D11Renderer {
         let devices =
             DirectXRendererDevices::new(directx_devices, !target.uses_direct_composition())
                 .context("Recreating DirectX devices")?;
+        let max_dimension = max_texture_dimension(&devices.device);
+        self.width = self.width.min(max_dimension);
+        self.height = self.height.min(max_dimension);
         let resources = DirectXResources::new(&devices, self.width, self.height, target)
             .context("Creating DirectX resources")?;
         let globals = DirectXGlobalElements::new(&devices.device)
@@ -851,8 +856,10 @@ impl D3D11Renderer {
     }
 
     pub(crate) fn try_resize(&mut self, new_size: Size<DevicePixels>) -> Result<()> {
-        let width = new_size.width.0.max(1) as u32;
-        let height = new_size.height.0.max(1) as u32;
+        // A window can span more pixels than fit in a texture. Recovery wouldn't help then.
+        let max_dimension = self.atlas.max_texture_dimension().0;
+        let width = new_size.width.0.clamp(1, max_dimension) as u32;
+        let height = new_size.height.0.clamp(1, max_dimension) as u32;
         if self.width == width && self.height == height {
             return Ok(());
         }
