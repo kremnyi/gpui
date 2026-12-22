@@ -160,13 +160,9 @@ impl Pasteboard {
     }
 
     pub(crate) fn write(&self, item: ClipboardItem) {
-        if let [ClipboardEntry::Image(image)] = item.entries.as_slice() {
-            self.write_image(image);
-            return;
-        }
-
         let mut filenames = Vec::new();
         let mut text: Option<ClipboardString> = None;
+        let mut image = None;
         for entry in item.entries {
             match entry {
                 ClipboardEntry::ExternalPaths(paths) => {
@@ -189,8 +185,18 @@ impl Pasteboard {
                     }
                 }
                 // Images are only supported as standalone clipboard items.
-                ClipboardEntry::Image(_) => {}
+                ClipboardEntry::Image(entry) => {
+                    image.get_or_insert(entry);
+                }
             }
+        }
+
+        if filenames.is_empty()
+            && text.is_none()
+            && let Some(image) = image
+        {
+            self.write_image(&image);
+            return;
         }
 
         self.inner.clearContents();
