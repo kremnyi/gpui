@@ -11,7 +11,8 @@ use windows::Win32::{
         Direct3D11::{
             D3D11_CREATE_DEVICE_BGRA_SUPPORT, D3D11_CREATE_DEVICE_DEBUG,
             D3D11_FEATURE_D3D10_X_HARDWARE_OPTIONS, D3D11_FEATURE_DATA_D3D10_X_HARDWARE_OPTIONS,
-            D3D11_SDK_VERSION, D3D11CreateDevice, ID3D11Device, ID3D11DeviceContext,
+            D3D11_REQ_TEXTURE2D_U_OR_V_DIMENSION, D3D11_SDK_VERSION, D3D11CreateDevice,
+            ID3D11Device, ID3D11DeviceContext,
         },
         Dxgi::{
             CreateDXGIFactory2, DXGI_CREATE_FACTORY_DEBUG, DXGI_CREATE_FACTORY_FLAGS,
@@ -69,6 +70,17 @@ impl DirectXDevices {
             device,
             device_context,
         })
+    }
+}
+
+/// The width and height of the largest texture that `device` can create.
+pub(crate) fn max_texture_dimension(device: &ID3D11Device) -> u32 {
+    // SAFETY: the device is a live COM object.
+    let feature_level = unsafe { device.GetFeatureLevel() };
+    if feature_level.0 >= D3D_FEATURE_LEVEL_11_0.0 {
+        D3D11_REQ_TEXTURE2D_U_OR_V_DIMENSION
+    } else {
+        8192
     }
 }
 
