@@ -1,0 +1,307 @@
+    Updating crates.io index
+   Compiling gpui v0.3.0 (D:\a\gpui\gpui\crates\gpui)
+   Compiling windows v0.62.2
+   Compiling gpui_derive_refineable v0.3.0 (D:\a\gpui\gpui\crates\refineable\derive_refineable)
+   Compiling gpui_scheduler v0.3.0 (D:\a\gpui\gpui\crates\gpui_scheduler)
+   Compiling gpui_util v0.3.0 (D:\a\gpui\gpui\crates\gpui_util)
+   Compiling gpui_shared_string v0.3.0 (D:\a\gpui\gpui\crates\gpui_shared_string)
+   Compiling gpui_http_client v0.3.0 (D:\a\gpui\gpui\crates\http_client)
+   Compiling gpui_sum_tree v0.3.0 (D:\a\gpui\gpui\crates\sum_tree)
+   Compiling gpui-macros v0.3.0 (D:\a\gpui\gpui\crates\gpui_macros)
+   Compiling gpui_renderer_d3d11 v0.3.0 (D:\a\gpui\gpui\crates\gpui_renderer_d3d11)
+   Compiling gpui_refineable v0.3.0 (D:\a\gpui\gpui\crates\refineable)
+   Compiling gpui_platform_windows v0.3.0 (D:\a\gpui\gpui\crates\gpui_platform_windows)
+   Compiling accesskit_windows v0.35.3
+    Finished `test` profile [unoptimized] target(s) in 45.16s
+────────────
+ Nextest run ID 3c2684de-5c64-4051-8280-66f17832e8f7 with nextest profile: default
+    Starting 0 tests across 2 binaries (168 tests skipped)
+────────────
+     Summary [   0.001s] 0 tests run: 0 passed, 168 skipped
+error: no tests to run
+(hint: use `--no-tests` to customize)
+RED exit 4
+RESULT the new tests did not fail as tests without the fix
+   Compiling gpui_platform_windows v0.3.0 (D:\a\gpui\gpui\crates\gpui_platform_windows)
+error[E0425]: cannot find type `Mutex` in this scope
+   --> crates\gpui_platform_windows\src\destination_list.rs:307:22
+    |
+307 |     struct LastFirst(Mutex<Vec<RunnableVariant>>);
+    |                      ^^^^^ not found in this scope
+    |
+help: consider importing this struct
+    |
+235 +     use std::sync::Mutex;
+    |
+
+error[E0425]: cannot find type `RunnableVariant` in this scope
+   --> crates\gpui_platform_windows\src\destination_list.rs:307:32
+    |
+307 |     struct LastFirst(Mutex<Vec<RunnableVariant>>);
+    |                                ^^^^^^^^^^^^^^^ not found in this scope
+    |
+help: you might be missing a type parameter
+    |
+307 |     struct LastFirst<RunnableVariant>(Mutex<Vec<RunnableVariant>>);
+    |                     +++++++++++++++++
+
+error[E0405]: cannot find trait `PlatformDispatcher` in this scope
+   --> crates\gpui_platform_windows\src\destination_list.rs:309:10
+    |
+309 |     impl PlatformDispatcher for LastFirst {
+    |          ^^^^^^^^^^^^^^^^^^ not found in this scope
+
+error[E0425]: cannot find type `RunnableVariant` in this scope
+   --> crates\gpui_platform_windows\src\destination_list.rs:313:38
+    |
+313 |         fn dispatch(&self, runnable: RunnableVariant, _: Priority) {
+    |                                      ^^^^^^^^^^^^^^^ not found in this scope
+
+error[E0425]: cannot find type `Priority` in this scope
+   --> crates\gpui_platform_windows\src\destination_list.rs:313:58
+    |
+313 |         fn dispatch(&self, runnable: RunnableVariant, _: Priority) {
+    |                                                          ^^^^^^^^ not found in this scope
+
+error[E0425]: cannot find type `RunnableVariant` in this scope
+   --> crates\gpui_platform_windows\src\destination_list.rs:316:46
+    |
+316 |         fn dispatch_on_main_thread(&self, _: RunnableVariant, _: Priority) {
+    |                                              ^^^^^^^^^^^^^^^ not found in this scope
+
+error[E0425]: cannot find type `Priority` in this scope
+   --> crates\gpui_platform_windows\src\destination_list.rs:316:66
+    |
+316 |         fn dispatch_on_main_thread(&self, _: RunnableVariant, _: Priority) {
+    |                                                                  ^^^^^^^^ not found in this scope
+
+error[E0425]: cannot find type `Duration` in this scope
+   --> crates\gpui_platform_windows\src\destination_list.rs:319:37
+    |
+319 |         fn dispatch_after(&self, _: Duration, _: RunnableVariant) {
+    |                                     ^^^^^^^^ not found in this scope
+    |
+    = note: struct `crate::vsync_worker::tests::Duration` exists but is inaccessible
+help: consider importing this struct
+    |
+235 +     use std::time::Duration;
+    |
+
+error[E0425]: cannot find type `RunnableVariant` in this scope
+   --> crates\gpui_platform_windows\src\destination_list.rs:319:50
+    |
+319 |         fn dispatch_after(&self, _: Duration, _: RunnableVariant) {
+    |                                                  ^^^^^^^^^^^^^^^ not found in this scope
+
+error[E0425]: cannot find type `ThreadPriority` in this scope
+   --> crates\gpui_platform_windows\src\destination_list.rs:325:16
+    |
+325 |             _: ThreadPriority,
+    |                ^^^^^^^^^^^^^^ not found in this scope
+
+error[E0433]: cannot find type `Arc` in this scope
+   --> crates\gpui_platform_windows\src\destination_list.rs:335:26
+    |
+335 |         let dispatcher = Arc::new(LastFirst::default());
+    |                          ^^^ use of undeclared type `Arc`
+    |
+help: consider importing one of these structs
+    |
+235 +     use crate::destination_list::Arc;
+    |
+235 +     use std::sync::Arc;
+    |
+
+error[E0433]: cannot find type `JumpList` in this scope
+   --> crates\gpui_platform_windows\src\destination_list.rs:337:29
+    |
+337 |         let mut jump_list = JumpList::default();
+    |                             ^^^^^^^^ use of undeclared type `JumpList`
+    |
+help: consider importing this struct
+    |
+235 +     use crate::destination_list::JumpList;
+    |
+
+error[E0422]: cannot find struct, variant or union type `NoAction` in this scope
+   --> crates\gpui_platform_windows\src\destination_list.rs:341:60
+    |
+341 |             let menu = vec![MenuItem::action(name.clone(), NoAction {})];
+    |                                                            ^^^^^^^^ not found in this scope
+
+error[E0433]: cannot find type `ForegroundExecutor` in this scope
+   --> crates\gpui_platform_windows\src\destination_list.rs:336:24
+    |
+336 |         let executor = ForegroundExecutor::new(dispatcher.clone());
+    |                        ^^^^^^^^^^^^^^^^^^ use of undeclared type `ForegroundExecutor`
+
+error[E0433]: cannot find type `MenuItem` in this scope
+   --> crates\gpui_platform_windows\src\destination_list.rs:341:29
+    |
+341 |             let menu = vec![MenuItem::action(name.clone(), NoAction {})];
+    |                             ^^^^^^^^ use of undeclared type `MenuItem`
+
+Some errors have detailed explanations: E0405, E0422, E0425, E0433.
+For more information about an error, try `rustc --explain E0405`.
+error: could not compile `gpui_platform_windows` (lib test) due to 15 previous errors
+error: command `'C:\Users\runneradmin\.rustup\toolchains\1.100.0-x86_64-pc-windows-msvc\bin\cargo.exe' '--color=auto' test --no-run '--message-format=json-render-diagnostics' '--package=gpui_platform_windows' --lib --bins --tests --locked` exited with code 101
+   Compiling gpui_platform_windows v0.3.0 (D:\a\gpui\gpui\crates\gpui_platform_windows)
+error[E0425]: cannot find type `Mutex` in this scope
+   --> crates\gpui_platform_windows\src\destination_list.rs:307:22
+    |
+307 |     struct LastFirst(Mutex<Vec<RunnableVariant>>);
+    |                      ^^^^^ not found in this scope
+    |
+help: consider importing this struct
+    |
+235 +     use std::sync::Mutex;
+    |
+
+error[E0425]: cannot find type `RunnableVariant` in this scope
+   --> crates\gpui_platform_windows\src\destination_list.rs:307:32
+    |
+307 |     struct LastFirst(Mutex<Vec<RunnableVariant>>);
+    |                                ^^^^^^^^^^^^^^^ not found in this scope
+    |
+help: you might be missing a type parameter
+    |
+307 |     struct LastFirst<RunnableVariant>(Mutex<Vec<RunnableVariant>>);
+    |                     +++++++++++++++++
+
+error[E0405]: cannot find trait `PlatformDispatcher` in this scope
+   --> crates\gpui_platform_windows\src\destination_list.rs:309:10
+    |
+309 |     impl PlatformDispatcher for LastFirst {
+    |          ^^^^^^^^^^^^^^^^^^ not found in this scope
+
+error[E0425]: cannot find type `RunnableVariant` in this scope
+   --> crates\gpui_platform_windows\src\destination_list.rs:313:38
+    |
+313 |         fn dispatch(&self, runnable: RunnableVariant, _: Priority) {
+    |                                      ^^^^^^^^^^^^^^^ not found in this scope
+
+error[E0425]: cannot find type `Priority` in this scope
+   --> crates\gpui_platform_windows\src\destination_list.rs:313:58
+    |
+313 |         fn dispatch(&self, runnable: RunnableVariant, _: Priority) {
+    |                                                          ^^^^^^^^ not found in this scope
+
+error[E0425]: cannot find type `RunnableVariant` in this scope
+   --> crates\gpui_platform_windows\src\destination_list.rs:316:46
+    |
+316 |         fn dispatch_on_main_thread(&self, _: RunnableVariant, _: Priority) {
+    |                                              ^^^^^^^^^^^^^^^ not found in this scope
+
+error[E0425]: cannot find type `Priority` in this scope
+   --> crates\gpui_platform_windows\src\destination_list.rs:316:66
+    |
+316 |         fn dispatch_on_main_thread(&self, _: RunnableVariant, _: Priority) {
+    |                                                                  ^^^^^^^^ not found in this scope
+
+error[E0425]: cannot find type `Duration` in this scope
+   --> crates\gpui_platform_windows\src\destination_list.rs:319:37
+    |
+319 |         fn dispatch_after(&self, _: Duration, _: RunnableVariant) {
+    |                                     ^^^^^^^^ not found in this scope
+    |
+    = note: struct `crate::vsync_worker::tests::Duration` exists but is inaccessible
+help: consider importing this struct
+    |
+235 +     use std::time::Duration;
+    |
+
+error[E0425]: cannot find type `RunnableVariant` in this scope
+   --> crates\gpui_platform_windows\src\destination_list.rs:319:50
+    |
+319 |         fn dispatch_after(&self, _: Duration, _: RunnableVariant) {
+    |                                                  ^^^^^^^^^^^^^^^ not found in this scope
+
+error[E0425]: cannot find type `ThreadPriority` in this scope
+   --> crates\gpui_platform_windows\src\destination_list.rs:325:16
+    |
+325 |             _: ThreadPriority,
+    |                ^^^^^^^^^^^^^^ not found in this scope
+
+error[E0433]: cannot find type `Arc` in this scope
+   --> crates\gpui_platform_windows\src\destination_list.rs:335:26
+    |
+335 |         let dispatcher = Arc::new(LastFirst::default());
+    |                          ^^^ use of undeclared type `Arc`
+    |
+help: consider importing one of these structs
+    |
+235 +     use crate::destination_list::Arc;
+    |
+235 +     use std::sync::Arc;
+    |
+
+error[E0433]: cannot find type `JumpList` in this scope
+   --> crates\gpui_platform_windows\src\destination_list.rs:337:29
+    |
+337 |         let mut jump_list = JumpList::default();
+    |                             ^^^^^^^^ use of undeclared type `JumpList`
+    |
+help: consider importing this struct
+    |
+235 +     use crate::destination_list::JumpList;
+    |
+
+error[E0422]: cannot find struct, variant or union type `NoAction` in this scope
+   --> crates\gpui_platform_windows\src\destination_list.rs:341:60
+    |
+341 |             let menu = vec![MenuItem::action(name.clone(), NoAction {})];
+    |                                                            ^^^^^^^^ not found in this scope
+
+error[E0433]: cannot find type `ForegroundExecutor` in this scope
+   --> crates\gpui_platform_windows\src\destination_list.rs:336:24
+    |
+336 |         let executor = ForegroundExecutor::new(dispatcher.clone());
+    |                        ^^^^^^^^^^^^^^^^^^ use of undeclared type `ForegroundExecutor`
+
+error[E0433]: cannot find type `MenuItem` in this scope
+   --> crates\gpui_platform_windows\src\destination_list.rs:341:29
+    |
+341 |             let menu = vec![MenuItem::action(name.clone(), NoAction {})];
+    |                             ^^^^^^^^ use of undeclared type `MenuItem`
+
+Some errors have detailed explanations: E0405, E0422, E0425, E0433.
+For more information about an error, try `rustc --explain E0405`.
+error: could not compile `gpui_platform_windows` (lib test) due to 15 previous errors
+error: command `'C:\Users\runneradmin\.rustup\toolchains\1.100.0-x86_64-pc-windows-msvc\bin\cargo.exe' '--color=auto' test --no-run '--message-format=json-render-diagnostics' '--package=gpui_platform_windows' --lib --bins --tests --locked` exited with code 101
+info: component rustfmt is up to date
+info: component clippy is up to date
+crates/gpui/src/elements/img.rs
+crates/gpui_platform_windows/src/destination_list.rs
+warning: in the working copy of 'crates/gpui_platform_ios/src/ios/bidi.rs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'crates/gpui_platform_windows/src/gpui_platform_windows.rs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'crates/gpui_platform_windows/src/vsync_cadence.rs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'crates/gpui_renderer_metal/src/metal_renderer.rs', LF will be replaced by CRLF the next time Git touches it
+   Compiling gpui v0.3.0 (D:\a\gpui\gpui\crates\gpui)
+    Checking windows v0.62.2
+   Compiling gpui_derive_refineable v0.3.0 (D:\a\gpui\gpui\crates\refineable\derive_refineable)
+    Checking gpui_util v0.3.0 (D:\a\gpui\gpui\crates\gpui_util)
+    Checking gpui_scheduler v0.3.0 (D:\a\gpui\gpui\crates\gpui_scheduler)
+    Checking gpui_shared_string v0.3.0 (D:\a\gpui\gpui\crates\gpui_shared_string)
+    Checking gpui_http_client v0.3.0 (D:\a\gpui\gpui\crates\http_client)
+    Checking gpui_sum_tree v0.3.0 (D:\a\gpui\gpui\crates\sum_tree)
+   Compiling gpui-macros v0.3.0 (D:\a\gpui\gpui\crates\gpui_macros)
+   Compiling gpui_renderer_d3d11 v0.3.0 (D:\a\gpui\gpui\crates\gpui_renderer_d3d11)
+    Checking gpui_refineable v0.3.0 (D:\a\gpui\gpui\crates\refineable)
+   Compiling gpui_platform_windows v0.3.0 (D:\a\gpui\gpui\crates\gpui_platform_windows)
+    Checking accesskit_windows v0.35.3
+crates\gpui_platform_windows\src\destination_list.rs:307:22: error[E0425]: cannot find type `Mutex` in this scope: not found in this scope
+crates\gpui_platform_windows\src\destination_list.rs:307:32: error[E0425]: cannot find type `RunnableVariant` in this scope: not found in this scope
+crates\gpui_platform_windows\src\destination_list.rs:309:10: error[E0405]: cannot find trait `PlatformDispatcher` in this scope: not found in this scope
+crates\gpui_platform_windows\src\destination_list.rs:313:38: error[E0425]: cannot find type `RunnableVariant` in this scope: not found in this scope
+crates\gpui_platform_windows\src\destination_list.rs:313:58: error[E0425]: cannot find type `Priority` in this scope: not found in this scope
+crates\gpui_platform_windows\src\destination_list.rs:316:46: error[E0425]: cannot find type `RunnableVariant` in this scope: not found in this scope
+crates\gpui_platform_windows\src\destination_list.rs:316:66: error[E0425]: cannot find type `Priority` in this scope: not found in this scope
+crates\gpui_platform_windows\src\destination_list.rs:319:37: error[E0425]: cannot find type `Duration` in this scope: not found in this scope
+crates\gpui_platform_windows\src\destination_list.rs:319:50: error[E0425]: cannot find type `RunnableVariant` in this scope: not found in this scope
+crates\gpui_platform_windows\src\destination_list.rs:325:16: error[E0425]: cannot find type `ThreadPriority` in this scope: not found in this scope
+crates\gpui_platform_windows\src\destination_list.rs:335:26: error[E0433]: cannot find type `Arc` in this scope: use of undeclared type `Arc`
+crates\gpui_platform_windows\src\destination_list.rs:337:29: error[E0433]: cannot find type `JumpList` in this scope: use of undeclared type `JumpList`
+crates\gpui_platform_windows\src\destination_list.rs:341:60: error[E0422]: cannot find struct, variant or union type `NoAction` in this scope: not found in this scope
+crates\gpui_platform_windows\src\destination_list.rs:336:24: error[E0433]: cannot find type `ForegroundExecutor` in this scope: use of undeclared type `ForegroundExecutor`
+crates\gpui_platform_windows\src\destination_list.rs:341:29: error[E0433]: cannot find type `MenuItem` in this scope: use of undeclared type `MenuItem`
+error: could not compile `gpui_platform_windows` (lib test) due to 15 previous errors
