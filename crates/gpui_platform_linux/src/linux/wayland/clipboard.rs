@@ -316,6 +316,27 @@ mod tests {
     use std::os::unix::net::UnixStream;
 
     #[test]
+    fn written_items_can_be_read_before_the_compositor_answers() {
+        let (client, _server) = UnixStream::pair().unwrap();
+        let connection = Connection::from_socket(client).unwrap();
+        let event_loop = calloop::EventLoop::try_new().unwrap();
+        let mut clipboard = Clipboard::new(connection, event_loop.handle());
+        let preferences = ClipboardImagePreferences::new(&[]);
+        let item = ClipboardItem::new_string("new".into());
+
+        clipboard.set(item.clone());
+        assert_eq!(clipboard.read(&preferences), Some(item.clone()));
+        clipboard.set_primary(item.clone());
+        assert_eq!(clipboard.read_primary(&preferences), Some(item));
+
+        // Another program took the selections, then cleared them.
+        clipboard.set_offer(None);
+        assert_eq!(clipboard.read(&preferences), None);
+        clipboard.set_primary_offer(None);
+        assert_eq!(clipboard.read_primary(&preferences), None);
+    }
+
+    #[test]
     fn an_image_is_offered_in_its_own_format_and_text_as_text() {
         let png = Image::from_bytes(ImageFormat::PNG, vec![1, 2, 3]);
         let image = ClipboardItem::new_image(&png);
