@@ -64,7 +64,8 @@ impl Scheduler for PlatformScheduler {
         timeout: Option<Duration>,
     ) -> bool {
         use waker_fn::waker_fn;
-        let deadline = timeout.map(|t| Instant::now() + t);
+        // A timeout past the end of the clock has no deadline.
+        let deadline = timeout.and_then(|t| Instant::now().checked_add(t));
         let parker = parking::Parker::new();
         let unparker = parker.unparker();
         let waker = waker_fn(move || {

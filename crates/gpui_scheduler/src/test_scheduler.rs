@@ -103,7 +103,7 @@ impl TestScheduler {
             })
         });
 
-        let deadline = timeout.map(|timeout| Instant::now() + timeout);
+        let deadline = timeout.and_then(|timeout| Instant::now().checked_add(timeout));
         let awoken = Arc::new(AtomicBool::new(false));
         let waker = Box::new(TracingWaker {
             id: None,
