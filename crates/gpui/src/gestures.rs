@@ -622,6 +622,7 @@ impl TouchGestureRecognizer {
                             lock_delta_to_axis(&mut delta, axis);
                         }
                         touch.emitted_position = target;
+                        self.last_tap = None;
                         recognized.push(RecognizedTouchGesture::Scroll(scroll_event(
                             touch.start_position,
                             delta,
@@ -911,7 +912,10 @@ impl TouchGestureRecognizer {
                 touch,
                 long_press_offered: true,
                 ..
-            } => TouchGestureState::LongPressing(touch),
+            } => {
+                self.last_tap = None;
+                TouchGestureState::LongPressing(touch)
+            }
             other @ (TouchGestureState::Idle
             | TouchGestureState::Pending { .. }
             | TouchGestureState::Panning { .. }
@@ -951,7 +955,10 @@ impl TouchGestureRecognizer {
                 touch,
                 touch_drag_offered: true,
                 ..
-            } => TouchGestureState::TouchDragging(touch),
+            } => {
+                self.last_tap = None;
+                TouchGestureState::TouchDragging(touch)
+            }
             other @ (TouchGestureState::Idle
             | TouchGestureState::Pending { .. }
             | TouchGestureState::Panning { .. }
