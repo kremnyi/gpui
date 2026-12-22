@@ -341,8 +341,25 @@ impl KeyBindingContextPredicate {
             return true;
         }
 
-        if let KeyBindingContextPredicate::Or(left, right) = self {
-            return left.is_superset(other) || right.is_superset(other);
+        if let KeyBindingContextPredicate::Or(left, right) = other {
+            return self.is_superset(left) && self.is_superset(right);
+        }
+
+        let covered_by_operands = match self {
+            KeyBindingContextPredicate::Or(left, right) => {
+                left.is_superset(other) || right.is_superset(other)
+            }
+            KeyBindingContextPredicate::And(left, right) => {
+                left.is_superset(other) && right.is_superset(other)
+            }
+            KeyBindingContextPredicate::Identifier(_)
+            | KeyBindingContextPredicate::Equal(_, _)
+            | KeyBindingContextPredicate::NotEqual(_, _)
+            | KeyBindingContextPredicate::Descendant(_, _)
+            | KeyBindingContextPredicate::Not(_) => false,
+        };
+        if covered_by_operands {
+            return true;
         }
 
         match other {
