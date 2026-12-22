@@ -1106,6 +1106,11 @@ impl X11Client {
             }
             Event::FocusIn(event) => {
                 let window = self.get_window(event.event)?;
+                // Modifiers can change while no window has focus, and activation reads them.
+                let mut state = self.0.borrow_mut();
+                state.modifiers = modifiers_from_xkb(&state.xkb);
+                state.capslock = capslock_from_xkb(&state.xkb);
+                drop(state);
                 window.set_active(true);
                 let mut state = self.0.borrow_mut();
                 state.keyboard_focused_window = Some(event.event);
@@ -1116,6 +1121,7 @@ impl X11Client {
                 }
                 drop(state);
                 self.enable_ime();
+                self.report_modifiers_change();
             }
             Event::FocusOut(event) => {
                 let window = self.get_window(event.event)?;
@@ -1164,28 +1170,8 @@ impl X11Client {
                     event.latched_group as u32,
                     event.locked_group.into(),
                 );
-                let modifiers = modifiers_from_xkb(&state.xkb);
-                let capslock = capslock_from_xkb(&state.xkb);
-                if state.last_modifiers_changed_event == modifiers
-                    && state.last_capslock_changed_event == capslock
-                {
-                    drop(state);
-                } else {
-                    let focused_window_id = state.keyboard_focused_window?;
-                    state.modifiers = modifiers;
-                    state.last_modifiers_changed_event = modifiers;
-                    state.capslock = capslock;
-                    state.last_capslock_changed_event = capslock;
-                    drop(state);
-
-                    let focused_window = self.get_window(focused_window_id)?;
-                    focused_window.handle_input(PlatformInput::ModifiersChanged(
-                        ModifiersChangedEvent {
-                            modifiers,
-                            capslock,
-                        },
-                    ));
-                }
+                drop(state);
+                self.report_modifiers_change();
 
                 if new_layout != old_layout {
                     self.handle_keyboard_layout_change();
@@ -1640,6 +1626,31 @@ impl X11Client {
         let mut state = self.0.borrow_mut();
         state.restore_xim(ximc, xim_handler);
         drop(state);
+        Some(())
+    }
+
+    /// Tells the focused window about modifiers that changed since the last report.
+    fn report_modifiers_change(&self) -> Option<()> {
+        let mut state = self.0.borrow_mut();
+        let window = state.keyboard_focused_window?;
+        let modifiers = modifiers_from_xkb(&state.xkb);
+        let capslock = capslock_from_xkb(&state.xkb);
+        if state.last_modifiers_changed_event == modifiers
+            && state.last_capslock_changed_event == capslock
+        {
+            return None;
+        }
+        state.modifiers = modifiers;
+        state.last_modifiers_changed_event = modifiers;
+        state.capslock = capslock;
+        state.last_capslock_changed_event = capslock;
+        drop(state);
+
+        self.get_window(window)?
+            .handle_input(PlatformInput::ModifiersChanged(ModifiersChangedEvent {
+                modifiers,
+                capslock,
+            }));
         Some(())
     }
 
