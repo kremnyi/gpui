@@ -2257,8 +2257,15 @@ pub(crate) fn mode_refresh_rate(mode: &randr::ModeInfo) -> Duration {
         return Duration::from_millis(16);
     }
 
-    let millihertz = mode.dot_clock as u64 * 1_000 / (mode.htotal as u64 * mode.vtotal as u64);
-    let micros = 1_000_000_000 / millihertz;
+    let mut dots = mode.htotal as u64 * mode.vtotal as u64;
+    // Each refresh of an interlaced mode scans half of the lines.
+    if mode.mode_flags.contains(randr::ModeFlag::INTERLACE) {
+        dots /= 2;
+    }
+    if mode.mode_flags.contains(randr::ModeFlag::DOUBLE_SCAN) {
+        dots *= 2;
+    }
+    let micros = dots * 1_000_000 / mode.dot_clock as u64;
     log::info!("Refreshing every {}ms", micros / 1_000);
     Duration::from_micros(micros)
 }
