@@ -150,3 +150,19 @@ impl Body for AsyncBody {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn in_memory_bodies_report_their_length() {
+        let empty = AsyncBody::empty();
+        assert!(empty.is_end_stream());
+        assert_eq!(empty.size_hint().exact(), Some(0));
+
+        let bytes = AsyncBody::from("hello");
+        assert!(!bytes.is_end_stream());
+        assert_eq!(bytes.size_hint().exact(), Some(5));
+    }
+}
