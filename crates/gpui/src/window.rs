@@ -4410,15 +4410,16 @@ impl Window {
             let window_bounds = Bounds {
                 origin: Point::default(),
                 size: self.viewport_size(),
-            };
+            }
+            .inset(self.client_inset.unwrap_or(px(0.)));
 
             if tooltip_bounds.right() > window_bounds.right() {
                 let new_x = mouse_position.x - tooltip_bounds.size.width - px(1.);
-                if new_x >= Pixels::ZERO {
+                if new_x >= window_bounds.left() {
                     tooltip_bounds.origin.x = new_x;
                 } else {
                     tooltip_bounds.origin.x = cmp::max(
-                        Pixels::ZERO,
+                        window_bounds.left(),
                         tooltip_bounds.origin.x - (tooltip_bounds.right() - window_bounds.right()),
                     );
                 }
@@ -4426,11 +4427,11 @@ impl Window {
 
             if tooltip_bounds.bottom() > window_bounds.bottom() {
                 let new_y = mouse_position.y - tooltip_bounds.size.height - px(1.);
-                if new_y >= Pixels::ZERO {
+                if new_y >= window_bounds.top() {
                     tooltip_bounds.origin.y = new_y;
                 } else {
                     tooltip_bounds.origin.y = cmp::max(
-                        Pixels::ZERO,
+                        window_bounds.top(),
                         tooltip_bounds.origin.y
                             - (tooltip_bounds.bottom() - window_bounds.bottom()),
                     );
