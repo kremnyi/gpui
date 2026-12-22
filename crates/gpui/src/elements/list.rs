@@ -1835,6 +1835,27 @@ mod test {
     }
 
     #[gpui::test]
+    fn unchanged_rows_keep_the_measurement_tree(cx: &mut TestAppContext) {
+        let cx = cx.add_empty_window();
+        let state = ListState::new(100, crate::ListAlignment::Top, px(0.));
+        let draw = |height, cx: &mut VisualTestContext| {
+            draw_list(&state, 1000., move |_| div().h(px(height)).into_any(), cx);
+        };
+        draw(10., cx);
+        let before = state.0.borrow().items.clone();
+        draw(10., cx);
+        let reused = before
+            .iter()
+            .zip(state.0.borrow().items.iter())
+            .filter(|(old, new)| std::ptr::eq(*old, *new))
+            .count();
+        assert_eq!(reused, 100);
+
+        draw(20., cx);
+        assert_eq!(state.bounds_for_item(1).unwrap().top(), px(20.));
+    }
+
+    #[gpui::test]
     fn test_inferred_width_preserves_proportional_anchor(cx: &mut TestAppContext) {
         struct WrappingList(ListState);
         impl Render for WrappingList {
