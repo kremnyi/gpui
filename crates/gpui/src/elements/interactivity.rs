@@ -2304,7 +2304,11 @@ impl Interactivity {
                     scroll_handle_state.bounds = bounds;
                     scroll_to_bottom = mem::take(&mut scroll_handle_state.scroll_to_bottom);
                 }
-                scroll_handle.scroll_to_active_item();
+                let border = window.element_border();
+                scroll_handle.scroll_to_active_item(Bounds::from_corners(
+                    bounds.origin + point(border.left, border.top),
+                    bounds.bottom_right() - point(border.right, border.bottom),
+                ));
             }
             let tracked_scroll_handle = self
                 .tracked_scroll_handle
@@ -3970,8 +3974,8 @@ impl ScrollHandle {
 
     /// Scrolls the minimal amount to either ensure that the child is
     /// fully visible or the top element of the view depends on the
-    /// scroll strategy
-    fn scroll_to_active_item(&self) {
+    /// scroll strategy. The viewport is the area inside the borders.
+    fn scroll_to_active_item(&self, viewport: Bounds<Pixels>) {
         let mut state = self.0.borrow_mut();
 
         let Some(active_item) = state.active_item else {
@@ -3981,7 +3985,7 @@ impl ScrollHandle {
         let active_item = match state.child_bounds.get(active_item.index) {
             Some(bounds) => {
                 let mut scroll_offset = state.offset.borrow_mut();
-                let viewport = state.bounds.map(PrecisePixels::from);
+                let viewport = viewport.map(PrecisePixels::from);
 
                 match active_item.strategy {
                     ScrollStrategy::FirstVisible => {
