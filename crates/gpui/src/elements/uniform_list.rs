@@ -822,6 +822,31 @@ mod test {
     }
 
     #[gpui::test]
+    fn auto_list_measures_once_per_draw(cx: &mut TestAppContext) {
+        struct AutoList(Rc<RefCell<Vec<std::ops::Range<usize>>>>);
+
+        impl Render for AutoList {
+            fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+                let requests = self.0.clone();
+                uniform_list("entries", 100, move |range, _, _| {
+                    requests.borrow_mut().push(range.clone());
+                    range.map(|_| crate::div().h(px(20.))).collect()
+                })
+                .size_full()
+            }
+        }
+
+        let cx = cx.add_empty_window();
+        let requests = Rc::new(RefCell::new(Vec::new()));
+        cx.draw(point(px(0.), px(0.)), size(px(100.), px(100.)), |_, cx| {
+            cx.new(|_| AutoList(requests.clone())).into_any_element()
+        });
+        let requests = requests.borrow();
+        assert_eq!(requests.iter().filter(|range| range.len() == 1).count(), 1);
+        assert!(requests.iter().any(|range| range.len() >= 5));
+    }
+
+    #[gpui::test]
     fn rows_are_measured_with_the_list_text_style(cx: &mut TestAppContext) {
         use crate::{ListSizingBehavior, ParentElement, div};
 
