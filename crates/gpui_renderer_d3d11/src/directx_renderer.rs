@@ -2063,6 +2063,57 @@ fn report_live_objects(device: &ID3D11Device) -> Result<()> {
 
 const BUFFER_COUNT: usize = 3;
 
+#[cfg(test)]
+mod tests {
+    use gpui::{Bounds, ContentMask, Quad, size};
+
+    use super::*;
+
+    #[test]
+    fn releases_instance_buffers_after_sustained_low_usage() -> Result<()> {
+        let devices = DirectXDevices::new()?;
+        let mut renderer = D3D11Renderer::new_offscreen(
+            &devices,
+            FontRenderingParams {
+                gamma_ratios: gpui::get_gamma_correction_ratios(1.8),
+                grayscale_enhanced_contrast: 1.0,
+                subpixel_enhanced_contrast: 0.5,
+                is_bgr: false,
+            },
+        )?;
+        renderer.try_resize(size(DevicePixels(16), DevicePixels(16)))?;
+
+        let bounds = Bounds {
+            origin: Default::default(),
+            size: size(16f32.into(), 16f32.into()),
+        };
+        let quad = Quad {
+            bounds,
+            content_mask: ContentMask { bounds },
+            background: gpui::red().opacity(0.5).into(),
+            ..Default::default()
+        };
+        let scene = |count| {
+            let mut scene = Scene::default();
+            for _ in 0..count {
+                scene.insert_primitive(quad);
+            }
+            scene.finish();
+            scene
+        };
+
+        renderer.render(&scene(10_000), [0.0; 4])?;
+        assert!(renderer.pipelines.quad_pipeline.instances.capacity >= 10_000);
+
+        let small = scene(1);
+        for _ in 0..200 {
+            renderer.render(&small, [0.0; 4])?;
+        }
+        assert_eq!(renderer.pipelines.quad_pipeline.instances.capacity, 64);
+        Ok(())
+    }
+}
+
 pub(crate) mod shader_resources {
     use anyhow::Result;
 
