@@ -33,6 +33,8 @@ pub type ExternalDragPayloadSource =
 #[derive(Default)]
 pub(super) struct DragState {
     active: Option<AnyDrag>,
+    /// The window that started `active` or that external files entered.
+    active_window: Option<WindowId>,
     platform: Option<PlatformDrag>,
 }
 
@@ -101,6 +103,7 @@ impl App {
 
     pub(crate) fn start_local_drag(&mut self, drag: AnyDrag) {
         self.drag.active = Some(drag);
+        self.drag.active_window = self.window_update_stack.last().map(|entry| entry.window_id);
     }
 
     pub(crate) fn prepaint_drag_preview(&mut self, window: &mut Window) -> Option<AnyElement> {
@@ -188,6 +191,7 @@ impl App {
     ) {
         if let Some(drag) = self.restore_platform_drag(window_id) {
             self.drag.active = Some(drag);
+            self.drag.active_window = Some(window_id);
         } else if !self.has_active_drag() {
             self.drag.active = Some(AnyDrag {
                 value: Arc::new(paths.clone()),
@@ -196,6 +200,7 @@ impl App {
                 cursor_style: None,
                 external_payload_source: None,
             });
+            self.drag.active_window = Some(window_id);
         }
     }
 
@@ -223,6 +228,15 @@ impl App {
                 && matches!(&drag.state, PlatformDragState::RestoredInSourceWindow)
         }) {
             platform_drag.state = PlatformDragState::Suspended(drag);
+        }
+    }
+
+    /// Ends the drags of a closed window, which can't receive the event that would end them.
+    pub(super) fn end_window_drags(&mut self, window_id: WindowId) {
+        self.end_platform_drag(window_id);
+        if self.has_active_drag() && self.drag.active_window == Some(window_id) {
+            self.drag.active = None;
+            self.refresh_windows();
         }
     }
 
