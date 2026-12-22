@@ -4,6 +4,7 @@ use block2::RcBlock;
 use futures::{StreamExt, channel::mpsc};
 use gpui::{AppContext, WindowBounds, WindowOptions, WindowVisibility};
 use gpui::{AsyncApp, EmptyView, Window, WindowHandle};
+use gpui::{Menu, MenuItem};
 use objc2::{MainThreadMarker, class, msg_send, rc::Retained};
 use objc2_app_kit::{NSApplication, NSCursor, NSView};
 use objc2_foundation::{NSNotification, NSNotificationCenter, NSNotificationName};
@@ -105,6 +106,36 @@ async fn window_title_round_trip(cx: &mut AsyncApp) {
         })
         .unwrap();
     assert_eq!(title, "GPUI – native");
+}
+
+#[test]
+async fn disabled_menus_cannot_be_opened(cx: &mut AsyncApp) {
+    let main = MainThreadMarker::new().expect("menus must be used on the main thread");
+    cx.update(|cx| {
+        cx.set_menus([
+            Menu::new("App"),
+            Menu::new("File").items([
+                MenuItem::submenu(Menu::new("Recent").disabled(true)),
+                MenuItem::submenu(Menu::new("Export")),
+            ]),
+            Menu::new("Tools").disabled(true),
+        ])
+    });
+
+    let menu_bar = NSApplication::sharedApplication(main)
+        .mainMenu()
+        .expect("a menu bar is installed");
+    let file = menu_bar
+        .itemAtIndex(1)
+        .and_then(|item| item.submenu())
+        .expect("the File menu");
+    // Runs the same item validation as opening the menu does.
+    menu_bar.update();
+    file.update();
+
+    let enabled = [(&file, 0), (&file, 1), (&menu_bar, 1), (&menu_bar, 2)]
+        .map(|(menu, index)| menu.itemAtIndex(index).expect("menu item").isEnabled());
+    assert_eq!(enabled, [false, true, true, false]);
 }
 
 #[test]
