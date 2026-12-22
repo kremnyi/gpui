@@ -7207,11 +7207,15 @@ impl Window {
             currently_pending = PendingInput::default();
         }
 
+        let had_pending_keystrokes = !currently_pending.keystrokes.is_empty();
         let match_result = self.rendered_frame.dispatch_tree.dispatch_key(
             currently_pending.keystrokes,
             keystroke.clone(),
             &dispatch_path,
         );
+        let completes_chord = had_pending_keystrokes
+            && match_result.to_replay.is_empty()
+            && match_result.pending.is_empty();
 
         if !match_result.to_replay.is_empty() {
             self.replay_pending_input(match_result.to_replay, cx);
@@ -7261,8 +7265,13 @@ impl Window {
             return;
         }
 
-        // Interceptors or replayed actions may have changed whether the input handler accepts text.
-        let input_preference = self.input_preference(event, cx);
+        let input_preference = if completes_chord {
+            // The earlier keys of the chord already took precedence over text input.
+            InputPreference::KeyBindings
+        } else {
+            // Interceptors or replayed actions may have changed whether the input handler accepts text.
+            self.input_preference(event, cx)
+        };
         if input_preference == InputPreference::KeyBindings {
             for binding in match_result.bindings {
                 self.dispatch_action_on_node(node_id, binding.action.as_ref(), cx);
