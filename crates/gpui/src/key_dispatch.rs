@@ -2152,6 +2152,20 @@ mod tests {
     }
 
     #[crate::test]
+    fn test_preferred_character_input_completes_a_chord(cx: &mut TestAppContext) {
+        let (test, cx) = setup_altgr_test(cx);
+        cx.update(|_, cx| {
+            cx.bind_keys([KeyBinding::new("ctrl-k ctrl-alt-a", TestAction, None)]);
+        });
+
+        cx.simulate_keystrokes("ctrl-k");
+        let result = dispatch_altgr_key_down(cx, true);
+
+        assert!(!result.propagate);
+        test.read_with(cx, |test, _| assert_eq!(test.action_count.get(), 1));
+    }
+
+    #[crate::test]
     fn test_input_preference_rechecked_after_interception(cx: &mut TestAppContext) {
         let (test, cx) = setup_altgr_test(cx);
         let accepts_text_input = test.read_with(cx, |test, _| test.accepts_text_input.clone());
