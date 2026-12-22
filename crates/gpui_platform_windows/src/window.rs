@@ -4964,6 +4964,48 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn move_only_file_drag_is_refused() -> anyhow::Result<()> {
+        use super::{
+            CF_HDROP, DROPEFFECT_MOVE, DROPEFFECT_NONE, DVASPECT_CONTENT, FORMATETC, IDataObject,
+            IDropTarget, MK_LBUTTON, POINTL, SHCreateDataObject, STGMEDIUM, STGMEDIUM_0,
+            TYMED_HGLOBAL, WindowsDragDropHandler,
+        };
+
+        let effects = with_custom_title_bar(|_, hwnd, _, platform| -> anyhow::Result<_> {
+            let inner = platform.window_for_test(hwnd).unwrap();
+            let target: IDropTarget = WindowsDragDropHandler::new(inner).into();
+            let paths = FileDragPaths::new([(PathBuf::from(r"C:\Temp\file.txt"), false)]);
+            let global = drop_files_global(&paths)?;
+            let format = FORMATETC {
+                cfFormat: CF_HDROP.0,
+                ptd: std::ptr::null_mut(),
+                dwAspect: DVASPECT_CONTENT.0,
+                lindex: -1,
+                tymed: TYMED_HGLOBAL.0 as _,
+            };
+            let medium = STGMEDIUM {
+                tymed: TYMED_HGLOBAL.0 as _,
+                u: STGMEDIUM_0 { hGlobal: *global },
+                pUnkForRelease: std::mem::ManuallyDrop::new(None),
+            };
+            let mut effects = [DROPEFFECT_MOVE; 3];
+            let position = POINTL { x: 64, y: 80 };
+            // SAFETY: SetData takes ownership of the file list on success. Each effect is writable.
+            unsafe {
+                let data: IDataObject = SHCreateDataObject(None, None, None::<&IDataObject>)?;
+                data.SetData(&format, &medium, true)?;
+                std::mem::forget(global);
+                target.DragEnter(&data, MK_LBUTTON, position, &mut effects[0])?;
+                target.DragOver(MK_LBUTTON, position, &mut effects[1])?;
+                target.Drop(&data, MK_LBUTTON, position, &mut effects[2])?;
+            }
+            Ok(effects)
+        })??;
+        assert_eq!(effects, [DROPEFFECT_NONE; 3]);
+        Ok(())
+    }
+
+    #[test]
     fn test_drop_files_global_round_trips_paths() {
         let paths = FileDragPaths::new([
             (PathBuf::from(r"C:\Users\Public\Documents"), true),
