@@ -1816,6 +1816,25 @@ mod test {
     };
 
     #[gpui::test]
+    fn first_layout_preserves_distant_unmeasured_rows(cx: &mut TestAppContext) {
+        let cx = cx.add_empty_window();
+        let state = ListState::new(4096, crate::ListAlignment::Top, px(0.))
+            .with_uniform_item_height(px(20.));
+        let before = state.0.borrow().items.clone();
+        draw_list(&state, 200., |_| div().h(px(30.)).into_any(), cx);
+
+        assert_eq!(state.bounds_for_item(0).unwrap().size.height, px(30.));
+        let state = state.0.borrow();
+        let reused = before
+            .iter()
+            .zip(state.items.iter())
+            .skip(2048)
+            .filter(|(old, new)| std::ptr::eq(*old, *new))
+            .count();
+        assert_eq!(reused, 2048);
+    }
+
+    #[gpui::test]
     fn test_follow_tail_waits_for_unknown_trailing_items(cx: &mut TestAppContext) {
         let cx = cx.add_empty_window();
         let state = ListState::new(20, crate::ListAlignment::Top, px(0.));
