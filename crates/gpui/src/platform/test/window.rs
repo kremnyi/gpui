@@ -1174,4 +1174,35 @@ mod tests {
         assert_eq!(state(cx), (false, WindowBounds::Windowed(bounds)));
         assert_eq!(notifications.get(), 1);
     }
+
+    #[gpui::test]
+    async fn fullscreen_window_reports_fullscreen_bounds(cx: &mut TestAppContext) {
+        let bounds = Bounds::new(point(px(10.), px(20.)), size(px(400.), px(300.)));
+        let window = cx
+            .update(|cx| {
+                cx.open_window(
+                    WindowOptions {
+                        window_bounds: Some(WindowBounds::Fullscreen(bounds)),
+                        ..Default::default()
+                    },
+                    |_, cx| cx.new(|_| EmptyView),
+                )
+            })
+            .await
+            .unwrap();
+        cx.run_until_parked();
+        let window_bounds = |cx: &mut TestAppContext| {
+            window
+                .update(cx, |_, window, _| window.window_bounds())
+                .unwrap()
+        };
+        assert_eq!(window_bounds(cx), WindowBounds::Fullscreen(bounds));
+
+        window
+            .update(cx, |_, window, _| window.toggle_fullscreen())
+            .unwrap();
+        cx.run_until_parked();
+
+        assert_eq!(window_bounds(cx), WindowBounds::Windowed(bounds));
+    }
 }
