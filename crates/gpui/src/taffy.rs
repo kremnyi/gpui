@@ -1268,9 +1268,9 @@ mod tests {
     use crate::{
         AnyElement, AnyWindowHandle, AppContext as _, Context, Element, ElementId, GlobalElementId,
         InspectorElementId, InteractiveElement as _, IntoElement, ParentElement as _, Render,
-        Styled as _, StyledText, TestAppContext, TextAlign, TextLayout, div, px,
+        Styled as _, StyledText, TestAppContext, TextAlign, TextLayout, div, point, px,
         randomized_element_tree::{RandomizedElementTree, RandomizedElementTreeConfig},
-        rems,
+        relative, rems,
     };
     use proptest::prelude::*;
     use std::{cell::Cell, rc::Rc};
@@ -1447,6 +1447,29 @@ mod tests {
                         .into_any_element()
                 }),
             ],
+        );
+    }
+
+    #[crate::test]
+    fn stretched_root_leaves_room_for_its_margin(cx: &mut TestAppContext) {
+        let root = frame(|_| {
+            div()
+                .mt(px(10.))
+                .mr(px(20.))
+                .mb(px(30.))
+                .ml(relative(0.05))
+                .debug_selector(|| "root".into())
+                .into_any_element()
+        });
+        assert_frames_match_uncached_with(
+            cx,
+            vec![root],
+            |_| {},
+            |window| {
+                let bounds = window.rendered_frame.debug_bounds["root"];
+                assert_eq!(bounds.origin, point(px(40.), px(10.)));
+                assert_eq!(bounds.size, size(px(740.), px(560.)));
+            },
         );
     }
 
