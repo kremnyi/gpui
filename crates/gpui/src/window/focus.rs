@@ -195,7 +195,7 @@ impl Window {
             return;
         }
 
-        self.end_composition_before_focusing_native_view(handle.id, cx);
+        self.end_composition_when_focus_leaves(cx);
         self.focus = Some(handle.id);
         self.sync_native_view_focus();
         self.focus_generation.advance();
@@ -215,9 +215,26 @@ impl Window {
         if self.focus.is_some() {
             self.focus_generation.advance();
         }
+        self.end_composition_when_focus_leaves(cx);
         self.focus = None;
         self.sync_native_view_focus();
         self.refresh();
+    }
+
+    /// Ends an unfinished composition in a text input that keyboard input is
+    /// about to leave, so that later typing doesn't replace the marked text.
+    ///
+    /// Focus can move from inside an update of the entity that holds the
+    /// composition, so this waits for the update to end.
+    fn end_composition_when_focus_leaves(&mut self, cx: &mut App) {
+        self.defer(cx, |window, cx| {
+            if let Some(mut input_handler) = window.platform_window.take_input_handler() {
+                if input_handler.focus_id() != window.focus {
+                    input_handler.unmark_text_during_update(window, cx);
+                }
+                window.platform_window.set_input_handler(input_handler);
+            }
+        });
     }
 
     /// Blur the window and don't allow anything in it to be focused again.

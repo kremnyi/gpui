@@ -258,29 +258,6 @@ impl Window {
         self.platform_window.set_focused_native_view(focused);
     }
 
-    /// Ends an unfinished composition in the window's own content when keyboard
-    /// input is about to move to a native view.
-    ///
-    /// The platform also asks for this as its own view loses keyboard input, but
-    /// that request needs the app, which is already borrowed when focus is moved
-    /// from inside an update. The entity being updated may also be the one that
-    /// holds the composition, so this waits for the update to end.
-    pub(super) fn end_composition_before_focusing_native_view(
-        &mut self,
-        focus: FocusId,
-        cx: &mut App,
-    ) {
-        if self.native_view_for_focus(focus).is_none() {
-            return;
-        }
-        self.defer(cx, |window, cx| {
-            if let Some(mut input_handler) = window.platform_window.take_input_handler() {
-                input_handler.unmark_text_during_update(window, cx);
-                window.platform_window.set_input_handler(input_handler);
-            }
-        });
-    }
-
     fn native_view_for_focus(&self, focus: FocusId) -> Option<NativeViewId> {
         self.native_views
             .iter()
