@@ -53,6 +53,7 @@ pub struct TestPlatform {
     pub(crate) opened_path: RefCell<Option<PathBuf>>,
     pub(crate) system_notifications: RefCell<TestSystemNotifications>,
     pub(crate) text_system: Arc<dyn PlatformTextSystem>,
+    pub(crate) quit_requests: Cell<usize>,
     pub(crate) expect_restart:
         RefCell<Option<oneshot::Sender<(Option<PathBuf>, Vec<std::ffi::OsString>)>>>,
     idle_sleep_prevention_count: Arc<AtomicUsize>,
@@ -229,6 +230,7 @@ impl TestPlatform {
             active_window: Default::default(),
             menu_command_state: Default::default(),
             expect_restart: Default::default(),
+            quit_requests: Cell::new(0),
             current_clipboard_item: Mutex::new(None),
             #[cfg(any(target_os = "linux", target_os = "freebsd"))]
             current_primary_item: Mutex::new(None),
@@ -551,7 +553,9 @@ impl Platform for TestPlatform {
         unimplemented!()
     }
 
-    fn quit(&self) {}
+    fn quit(&self) {
+        self.quit_requests.set(self.quit_requests.get() + 1);
+    }
 
     fn restart(&self, path: Option<PathBuf>, arguments: Vec<std::ffi::OsString>) {
         if let Some(tx) = self.expect_restart.take() {

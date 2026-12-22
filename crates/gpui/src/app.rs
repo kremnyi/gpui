@@ -3861,7 +3861,7 @@ mod test {
 
     use crate::{
         AppContext, Context, DisplayId, Empty, FallbackFontClass, IntoElement, MissingGlyph,
-        Render, SystemNotificationResponse, TestAppContext, Window, WindowOptions,
+        QuitMode, Render, SystemNotificationResponse, TestAppContext, Window, WindowOptions,
     };
     #[cfg(target_os = "macos")]
     use crate::{SystemWindowTab, SystemWindowTabController, WindowId};
@@ -3985,6 +3985,35 @@ mod test {
         assert_eq!(load.get(), Some(42));
         assert_eq!(notifications.get(), 1);
         assert!(!cx.read(|cx| cx.window_invalidators_by_entity.contains_key(&closing_id)));
+    }
+
+    #[gpui::test]
+    fn closing_the_last_window_waits_for_a_pending_window(cx: &mut TestAppContext) {
+        cx.update(|cx| cx.set_quit_mode(QuitMode::LastWindowClosed));
+        let quit_requests = |cx: &TestAppContext| cx.platform().quit_requests.get();
+        let first = cx.add_window(|_, _| Empty);
+
+        let second = first
+            .update(cx, |_, window, cx| {
+                window.remove_window();
+                cx.open_window(WindowOptions::default(), |_, cx| cx.new(|_| Empty))
+            })
+            .unwrap();
+        cx.run_until_parked();
+        assert_eq!(quit_requests(cx), 0);
+        assert_eq!(cx.windows().len(), 1);
+        drop(second);
+
+        let canceled = cx.windows()[0]
+            .update(cx, |_, window, cx| {
+                window.remove_window();
+                cx.open_window(WindowOptions::default(), |_, cx| cx.new(|_| Empty))
+            })
+            .unwrap();
+        drop(canceled);
+        cx.run_until_parked();
+        assert_eq!(quit_requests(cx), 1);
+        assert_eq!(cx.windows().len(), 0);
     }
 
     #[gpui::test]
