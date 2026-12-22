@@ -79,11 +79,9 @@ impl PlatformKeyboardMapper for WindowsKeyboardMapper {
 
         keystroke.key = if shift {
             let Some(shifted_key) = self.vkey_to_shifted.get(&vkey).cloned() else {
-                log::error!(
-                    "Failed to map keystroke {:?} with virtual key '{:?}' to a shifted key",
-                    keystroke,
-                    vkey
-                );
+                // Shift types nothing with this key, so a key press keeps it as a modifier.
+                keystroke.key = key;
+                keystroke.modifiers.shift = true;
                 return KeybindingKeystroke::from_keystroke(keystroke);
             };
             shifted_key
@@ -346,13 +344,14 @@ fn get_keystroke_key(
     scan_code: u32,
     modifiers: &mut Modifiers,
 ) -> Option<String> {
-    if modifiers.shift && need_to_convert_to_shifted_key(vkey) {
-        get_shifted_key(vkey, scan_code).inspect(|_| {
-            modifiers.shift = false;
-        })
-    } else {
-        get_key_from_vkey(vkey)
+    if modifiers.shift
+        && need_to_convert_to_shifted_key(vkey)
+        && let Some(key) = get_shifted_key(vkey, scan_code)
+    {
+        modifiers.shift = false;
+        return Some(key);
     }
+    get_key_from_vkey(vkey)
 }
 
 fn get_key_from_vkey(vkey: VIRTUAL_KEY) -> Option<String> {
@@ -635,6 +634,28 @@ mod tests {
             assert_eq!(mapped.key(), plain.key);
             assert_eq!(*mapped.modifiers(), Modifiers::control_shift());
         }
+    }
+
+    #[test]
+    fn shift_with_a_key_that_has_no_shifted_character() {
+        // On the French layout, shift does nothing on the `²` key.
+        activate_layout(w!("0000040c"));
+        let mapper = WindowsKeyboardMapper::new();
+        // SAFETY: Mapping a virtual key only reads the active keyboard layout.
+        let scan_code = unsafe { MapVirtualKeyW(VK_OEM_7.0 as u32, MAPVK_VK_TO_VSC) };
+        let press = |modifiers| {
+            parse_normal_key(VK_OEM_7, LPARAM((scan_code as isize) << 16), modifiers)
+                .map(|(keystroke, _)| keystroke)
+        };
+        let plain = press(Modifiers::control()).unwrap();
+        assert_eq!(plain.key, "²");
+
+        let binding = Keystroke::parse("ctrl-shift-²").unwrap();
+        let mapped = mapper.map_key_equivalent(binding, false);
+        assert!(!plain.should_match(&mapped));
+        let shifted = press(Modifiers::control_shift()).expect("the key press is lost");
+        assert!(shifted.should_match(&mapped));
+        assert_eq!(*mapped.modifiers(), Modifiers::control_shift());
     }
 
     #[test]

@@ -1726,7 +1726,7 @@ impl accesskit::ActionHandler for A11yActionHandler {
 #[implement(IDropTarget)]
 struct WindowsDragDropHandler(
     Rc<WindowsWindowInner>,
-    /// The answer to the drag over the window: `DROPEFFECT_NONE` unless it carries files.
+    /// The answer to the drag over the window: `DROPEFFECT_NONE` unless the source offers files for copying.
     Cell<DROPEFFECT>,
 );
 
@@ -1763,7 +1763,8 @@ impl IDropTarget_Impl for WindowsDragDropHandler_Impl {
             };
             let cursor_position = POINT { x: pt.x, y: pt.y };
             self.1.set(DROPEFFECT_NONE);
-            if idata_obj.QueryGetData(&config as _) == S_OK
+            if (*pdweffect & DROPEFFECT_COPY) != DROPEFFECT_NONE
+                && idata_obj.QueryGetData(&config as _) == S_OK
                 && let Some(mut idata) = idata_obj.GetData(&config as _).log_err()
                 && !idata.u.hGlobal.is_invalid()
             {
@@ -5062,6 +5063,48 @@ pub(crate) mod tests {
         assert_eq!(border(16, 8, 8, 0).sides(), (8, 0, 8, 8));
         // Offsets outside the frame are clamped instead of producing negative sides.
         assert_eq!(border(16, 8, 20, -3).sides(), (16, 0, 0, 8));
+    }
+
+    #[test]
+    fn move_only_file_drag_is_refused() -> anyhow::Result<()> {
+        use super::{
+            CF_HDROP, DROPEFFECT_MOVE, DROPEFFECT_NONE, DVASPECT_CONTENT, FORMATETC, IDataObject,
+            IDropTarget, MK_LBUTTON, POINTL, SHCreateDataObject, STGMEDIUM, STGMEDIUM_0,
+            TYMED_HGLOBAL, WindowsDragDropHandler,
+        };
+
+        let effects = with_custom_title_bar(|_, hwnd, _, platform| -> anyhow::Result<_> {
+            let inner = platform.window_for_test(hwnd).unwrap();
+            let target: IDropTarget = WindowsDragDropHandler::new(inner).into();
+            let paths = FileDragPaths::new([(PathBuf::from(r"C:\Temp\file.txt"), false)]);
+            let global = drop_files_global(&paths)?;
+            let format = FORMATETC {
+                cfFormat: CF_HDROP.0,
+                ptd: std::ptr::null_mut(),
+                dwAspect: DVASPECT_CONTENT.0,
+                lindex: -1,
+                tymed: TYMED_HGLOBAL.0 as _,
+            };
+            let medium = STGMEDIUM {
+                tymed: TYMED_HGLOBAL.0 as _,
+                u: STGMEDIUM_0 { hGlobal: *global },
+                pUnkForRelease: std::mem::ManuallyDrop::new(None),
+            };
+            let mut effects = [DROPEFFECT_MOVE; 3];
+            let position = POINTL { x: 64, y: 80 };
+            // SAFETY: SetData takes ownership of the file list on success. Each effect is writable.
+            unsafe {
+                let data: IDataObject = SHCreateDataObject(None, None, None::<&IDataObject>)?;
+                data.SetData(&format, &medium, true)?;
+                std::mem::forget(global);
+                target.DragEnter(&data, MK_LBUTTON, position, &mut effects[0])?;
+                target.DragOver(MK_LBUTTON, position, &mut effects[1])?;
+                target.Drop(&data, MK_LBUTTON, position, &mut effects[2])?;
+            }
+            Ok(effects)
+        })??;
+        assert_eq!(effects, [DROPEFFECT_NONE; 3]);
+        Ok(())
     }
 
     #[test]

@@ -217,8 +217,11 @@ impl Toasts {
             },
         ))?;
 
-        if let Some(previous) = self.active_toasts.remove(&notification.tag) {
-            notifier.Hide(&previous)?;
+        // Hiding fails for a toast that the user or Windows already removed.
+        if let Some(previous) = self.active_toasts.remove(&notification.tag)
+            && let Err(error) = notifier.Hide(&previous)
+        {
+            log::debug!("the replaced system notification is already gone: {error}");
         }
         notifier.Show(&toast)?;
         self.active_toasts.insert(notification.tag, toast);
@@ -377,6 +380,31 @@ mod tests {
             assert_eq!(texts(&document), ["ab", "ab"], "{character:?}");
             assert_eq!(action_label(&document), "ab", "{character:?}");
         }
+    }
+
+    #[test]
+    fn toast_replaces_one_that_is_already_hidden() -> windows::core::Result<()> {
+        let _apartment = ComApartment::new(COINIT_MULTITHREADED)?;
+        let (response_sender, _responses) = mpsc::unbounded();
+        let mut toasts = Toasts {
+            notifier: None,
+            active_toasts: FxHashMap::default(),
+            response_sender,
+        };
+        let identity = Some(("gpui.tests.notifications", "GPUI tests"));
+
+        toasts.show(false, identity, notification("first", "", "Open"))?;
+        // The user or Windows can take a toast away at any time.
+        let notifier = toasts.notifier.clone().unwrap();
+        notifier.Hide(&toasts.active_toasts["tag"])?;
+        toasts.show(false, identity, notification("second", "", "Open"))?;
+
+        assert_eq!(
+            texts(&toasts.active_toasts["tag"].Content()?),
+            ["second", ""]
+        );
+        toasts.dismiss("tag");
+        Ok(())
     }
 
     #[test]
