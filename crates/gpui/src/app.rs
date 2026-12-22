@@ -3875,6 +3875,18 @@ mod test {
     use crate::{SystemWindowTab, SystemWindowTabController, WindowId};
 
     #[gpui::test]
+    fn notifying_a_released_entity_keeps_no_state(cx: &mut TestAppContext) {
+        let entity_id = cx.new(|_| ()).entity_id();
+        cx.update(|_| {});
+
+        cx.update(|cx| cx.notify(entity_id));
+
+        cx.update(|cx| {
+            assert!(!cx.window_invalidators_by_entity.contains_key(&entity_id));
+        });
+    }
+
+    #[gpui::test]
     fn entities_created_in_the_first_draw_use_the_drawn_window(cx: &mut TestAppContext) {
         struct Created;
         struct CreatesOnRender(Vec<crate::Entity<Created>>);
