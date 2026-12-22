@@ -380,6 +380,31 @@ mod tests {
     }
 
     #[test]
+    fn toast_replaces_one_that_is_already_hidden() -> windows::core::Result<()> {
+        let _apartment = ComApartment::new(COINIT_MULTITHREADED)?;
+        let (response_sender, _responses) = mpsc::unbounded();
+        let mut toasts = Toasts {
+            notifier: None,
+            active_toasts: FxHashMap::default(),
+            response_sender,
+        };
+        let identity = Some(("gpui.tests.notifications", "GPUI tests"));
+
+        toasts.show(false, identity, notification("first", "", "Open"))?;
+        // The user or Windows can take a toast away at any time.
+        let notifier = toasts.notifier.clone().unwrap();
+        notifier.Hide(&toasts.active_toasts["tag"])?;
+        toasts.show(false, identity, notification("second", "", "Open"))?;
+
+        assert_eq!(
+            texts(&toasts.active_toasts["tag"].Content()?),
+            ["second", ""]
+        );
+        toasts.dismiss("tag");
+        Ok(())
+    }
+
+    #[test]
     fn toast_keeps_other_characters() {
         let title = "Tom & <Jerry> \u{1f600}";
         let body = "first\nsecond\tthird \u{7f}\u{fffd}";
