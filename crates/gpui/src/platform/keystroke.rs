@@ -284,7 +284,7 @@ impl Keystroke {
                 "space" => Some(" ".into()),
                 "tab" => Some("\t".into()),
                 "enter" => Some("\n".into()),
-                key if !is_printable_key(key) || key.is_empty() => None,
+                key if !is_printable_key(key) || key.is_empty() || self.is_modifier_key() => None,
                 key => {
                     if self.modifiers.shift {
                         Some(key.to_uppercase())
@@ -832,6 +832,14 @@ mod tests {
     use super::*;
     use crate::{KeyBinding, NoAction, TestAppContext};
     use std::{cell::RefCell, rc::Rc};
+
+    #[test]
+    fn simulated_ime_types_nothing_for_a_lone_modifier() {
+        for modifier in ["shift", "ctrl", "alt", "cmd", "fn"] {
+            let keystroke = Keystroke::parse(modifier).unwrap().with_simulated_ime();
+            assert_eq!(keystroke.key_char, None, "{modifier}");
+        }
+    }
 
     #[test]
     fn display_keeps_the_function_modifier() {

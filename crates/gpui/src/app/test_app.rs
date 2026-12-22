@@ -372,12 +372,7 @@ impl<V: 'static + Render> TestAppWindow<V> {
 
     /// Get the window title.
     pub fn title(&self) -> Option<String> {
-        let app = self.app.borrow();
-        app.read_window(&self.handle, |_, _cx| {
-            // TODO: expose title through Window API
-            None
-        })
-        .unwrap()
+        self.platform.window(self.handle.into())?.title()
     }
 
     /// Simulate a keystroke.
@@ -552,6 +547,16 @@ mod tests {
             assert_eq!(counter.count, 1);
         });
 
+        drop(window);
+        app.update(|cx| cx.shutdown());
+    }
+
+    #[test]
+    fn title_reports_the_window_title() {
+        let mut app = TestApp::new();
+        let mut window = app.open_window(|_, _| crate::EmptyView);
+        window.update(|_, window, _| window.set_window_title("Draft"));
+        assert_eq!(window.title().as_deref(), Some("Draft"));
         drop(window);
         app.update(|cx| cx.shutdown());
     }

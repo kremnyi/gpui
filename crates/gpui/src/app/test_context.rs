@@ -655,8 +655,8 @@ impl TestAppContext {
     pub fn simulate_input(&mut self, window: AnyWindowHandle, input: &str) {
         let os = self.read(|cx| cx.platform_info().os);
         for keystroke in input
-            .split("")
-            .map(|source| Keystroke::parse_with_os(source, os))
+            .chars()
+            .map(|char| Keystroke::parse_with_os(&char.to_string(), os))
             .map(Result::unwrap)
         {
             self.dispatch_keystroke(window, keystroke);
@@ -1254,6 +1254,22 @@ mod tests {
 
     struct StreamEmitter;
     impl EventEmitter<u32> for StreamEmitter {}
+
+    #[gpui::test]
+    fn simulate_input_types_one_keystroke_per_character(cx: &mut TestAppContext) {
+        let typed = Rc::new(RefCell::new(Vec::new()));
+        cx.update(|cx| {
+            let typed = typed.clone();
+            cx.observe_keystrokes(move |event, _, _| {
+                typed.borrow_mut().push(event.keystroke.key.clone())
+            })
+            .detach();
+        });
+
+        cx.add_empty_window().simulate_input("ab");
+
+        assert_eq!(*typed.borrow(), ["a", "b"]);
+    }
 
     #[gpui::test]
     fn test_window_lookup_during_update(cx: &mut TestAppContext) {
