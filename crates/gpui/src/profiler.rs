@@ -1801,6 +1801,36 @@ impl FrameTimingCollector {
     }
 }
 
+#[cfg(test)]
+mod statistics_tests {
+    use super::*;
+
+    #[test]
+    fn longest_poll_times_are_ranked_by_poll_duration() {
+        let spawned = Instant::now();
+        let timing = |waited, polled| {
+            let start = spawned + Duration::from_millis(waited);
+            TaskTiming {
+                location: std::panic::Location::caller(),
+                spawned: SpawnTime(spawned),
+                start,
+                end: YieldTime(start + Duration::from_millis(polled)),
+            }
+        };
+        let mut stats = TaskStatistics::default();
+        for _ in 0..5 {
+            stats.record(timing(10_000, 1), TaskKind::Cooperative);
+        }
+        stats.record(timing(0, 500), TaskKind::Cooperative);
+        assert!(
+            stats
+                .longest_poll_times
+                .iter()
+                .any(|task| task.poll_duration() == Duration::from_millis(500))
+        );
+    }
+}
+
 #[cfg(all(test, feature = "bench-support"))]
 pub(crate) use tests::TraceTestGuard;
 
