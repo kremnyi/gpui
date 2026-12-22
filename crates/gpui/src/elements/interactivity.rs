@@ -2974,11 +2974,17 @@ impl Interactivity {
                     let update_hover = update_hover.clone();
                     let hitbox = hitbox.clone();
                     move |_: &MouseMoveEvent, phase, window, cx| {
+                        let is_hovered = has_mouse_down.borrow().is_none()
+                            && !cx.has_active_drag()
+                            && hover_listener_mode.is_hovered(&hitbox, window);
                         if phase == DispatchPhase::Bubble {
-                            let is_hovered = has_mouse_down.borrow().is_none()
-                                && !cx.has_active_drag()
-                                && hover_listener_mode.is_hovered(&hitbox, window);
                             update_hover(is_hovered, window, cx);
+                        } else if !is_hovered {
+                            // Hover ends in the capture phase, because the element that is hovered
+                            // now can stop the propagation of the event. The listener must not
+                            // hide the event from that element in turn.
+                            update_hover(false, window, cx);
+                            cx.propagate();
                         }
                     }
                 });
@@ -2986,8 +2992,9 @@ impl Interactivity {
                 // The pointer can leave the window without a final MouseMove, so also
                 // clear hover on MouseExited.
                 window.on_mouse_event(move |_: &MouseExitEvent, phase, window, cx| {
-                    if phase == DispatchPhase::Bubble {
+                    if phase == DispatchPhase::Capture {
                         update_hover(false, window, cx);
+                        cx.propagate();
                     }
                 });
             }
