@@ -108,7 +108,7 @@ impl ActionStatistics {
                 && let Some(to_replace) = self
                     .longest_runtimes
                     .iter_mut()
-                    .min_by_key(|action| runtime >= action.runtime())
+                    .min_by_key(|action| action.runtime())
             {
                 *to_replace = timing;
             } else {
@@ -117,12 +117,15 @@ impl ActionStatistics {
                     .expect("just checked it is not full");
             };
 
-            self.runtime_to_beat = self
-                .longest_runtimes
-                .iter()
-                .map(|action| action.runtime())
-                .min()
-                .expect("never empty");
+            // Every action qualifies until the list is full.
+            if self.longest_runtimes.is_full() {
+                self.runtime_to_beat = self
+                    .longest_runtimes
+                    .iter()
+                    .map(|action| action.runtime())
+                    .min()
+                    .expect("never empty");
+            }
         }
     }
     #[cfg(not(feature = "profiler"))]
@@ -210,4 +213,25 @@ pub fn take_action_stats() -> ActionStatistics {
 #[cfg(not(feature = "profiler"))]
 pub fn take_action_stats() -> ActionStatistics {
     ActionStatistics::default()
+}
+
+#[cfg(all(test, feature = "profiler"))]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_longest_actions_are_kept() {
+        let start = Instant::now();
+        let mut statistics = ActionStatistics::new();
+        for runtime in [1000, 200, 300, 400, 500, 600] {
+            statistics.update_running_action("action", start);
+            statistics.save_action_timing(start + Duration::from_millis(runtime));
+        }
+        let mut kept: Vec<u128> = statistics
+            .longest_runtimes(false)
+            .map(|action| action.runtime().as_millis())
+            .collect();
+        kept.sort_unstable();
+        assert_eq!(kept, [300, 400, 500, 600, 1000]);
+    }
 }
