@@ -6883,8 +6883,10 @@ impl Window {
                 cx.propagate();
                 self.dispatch_mouse_event(&scroll_wheel, cx);
             }
-            RecognizedTouchGesture::Tap { down, up } => {
+            RecognizedTouchGesture::Tap { mut down, mut up } => {
                 self.mouse_position = up.position;
+                down.modifiers = self.modifiers;
+                up.modifiers = self.modifiers;
                 cx.propagate();
                 self.dispatch_mouse_event(&down, cx);
                 cx.propagate();
