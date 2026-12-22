@@ -1012,6 +1012,27 @@ mod tests {
     }
 
     #[test]
+    fn short_image_upload_leaves_the_atlas_ready_for_retry() -> anyhow::Result<()> {
+        let (device, queue) = test_device_and_queue()?;
+        let atlas = WgpuAtlas::new(device, queue, wgpu::TextureFormat::Bgra8Unorm);
+        let key = AtlasKey::Image(RenderImageParams {
+            image_id: ImageId(1),
+            frame_index: 0,
+        });
+        let size = Size::new(DevicePixels(2), DevicePixels(2));
+        let result = atlas.get_or_insert_with(key.clone(), &mut || {
+            Ok(Some((size, Cow::Borrowed(&[0; 15]))))
+        });
+        assert!(result.is_err());
+        assert_eq!(atlas.memory_stats().live_textures, 0);
+        atlas
+            .get_or_insert_with(key, &mut || Ok(Some((size, Cow::Borrowed(&[0; 16])))))?
+            .context("missing image")?;
+        assert_eq!(atlas.memory_stats().pending_upload_bytes, 16);
+        Ok(())
+    }
+
+    #[test]
     fn before_frame_skips_uploads_for_removed_texture() -> anyhow::Result<()> {
         let (device, queue) = test_device_and_queue()?;
 
