@@ -13701,6 +13701,45 @@ mod tests {
     }
 
     #[gpui::test]
+    fn reused_view_keeps_the_focus_target_it_shares_with_its_container(cx: &mut TestAppContext) {
+        crate::actions!(shared_focus_test, [Ping]);
+        let pings = Rc::new(Cell::new(0));
+        let (root, cx) = cx.add_window_view({
+            let pings = pings.clone();
+            move |window, cx| {
+                let focus = cx.focus_handle();
+                window.focus(&focus, cx);
+                let child = fn_view(cx, {
+                    let focus = focus.clone();
+                    move |_, _| {
+                        let pings = pings.clone();
+                        div()
+                            .size(px(20.))
+                            .track_focus(&focus)
+                            .on_action(move |_: &Ping, _, _| pings.set(pings.get() + 1))
+                            .into_any_element()
+                    }
+                });
+                FnView(Box::new(move |_, _| {
+                    div()
+                        .track_focus(&focus)
+                        .child(cached_box(&child, 20.))
+                        .into_any_element()
+                }))
+            }
+        });
+        cx.run_until_parked();
+        cx.dispatch_action(Ping);
+        assert_eq!(pings.get(), 1);
+
+        // The container registers the handle again, while the reused child does not.
+        root.update(cx, |_, cx| cx.notify());
+        cx.run_until_parked();
+        cx.dispatch_action(Ping);
+        assert_eq!(pings.get(), 2);
+    }
+
+    #[gpui::test]
     fn nested_cached_child_updates_when_ancestor_group_changes(cx: &mut TestAppContext) {
         let child_renders = Rc::new(Cell::new(0));
         let unrelated_renders = Rc::new(Cell::new(0));
