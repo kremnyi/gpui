@@ -350,11 +350,18 @@ impl Keymap {
                         .iter()
                         .map(AsKeystroke::as_keystroke),
                 );
-                let (dispatched, _) = self.resolve_bindings_for_input(
-                    &full_input,
-                    context_stack,
-                    bindings_extending_input.iter().copied(),
-                );
+                let resolve = |typed: &[&Keystroke]| {
+                    self.resolve_bindings_for_input(
+                        typed,
+                        context_stack,
+                        bindings_extending_input.iter().copied(),
+                    )
+                };
+                // Another binding that runs on fewer keystrokes ends the input before this one.
+                if !(input.len() + 1..full_input.len()).all(|len| resolve(&full_input[..len]).1) {
+                    return None;
+                }
+                let (dispatched, _) = resolve(&full_input);
                 dispatched
                     .iter()
                     .any(|(dispatched_ix, _)| *dispatched_ix == BindingIndex(ix))
