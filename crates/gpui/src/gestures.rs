@@ -2116,6 +2116,25 @@ mod tests {
     }
 
     #[test]
+    fn flick_velocity_does_not_depend_on_the_sample_rate() {
+        for sample_interval in [Duration::from_micros(4167), Duration::from_micros(8333)] {
+            let mut velocity_tracker = VelocityTracker::default();
+            let start = Instant::now();
+            for step in 0..4 {
+                let elapsed = sample_interval * step;
+                let position = 40_000. * elapsed.as_secs_f32().powi(2);
+                velocity_tracker.push(start + elapsed, point(px(0.), px(position)));
+            }
+            let velocity = velocity_tracker.velocity().y;
+            let release_speed = 2. * 40_000. * (sample_interval * 3).as_secs_f32();
+            assert!(
+                (velocity - release_speed).abs() < 1.,
+                "expected {release_speed} px/s at {sample_interval:?}, got {velocity} px/s"
+            );
+        }
+    }
+
+    #[test]
     fn release_velocity_follows_sample_times_not_arrival() {
         // A finger moving steadily up at 1000 px/s, sampled every 16 ms. A
         // slow frame held samples 2–5 back, and they arrived together once
