@@ -1438,6 +1438,41 @@ mod tests {
     }
 
     #[test]
+    fn idle_records_release_paint_buffers() {
+        let mut records = FrameRecords::default();
+        let mut freed = FreedRecords::default();
+        let prev = records.begin_frame();
+        for _ in 0..64 {
+            let child = records.begin_prepaint();
+            records.end_record();
+            records.begin_paint(child);
+            for _ in 0..128 {
+                records.push_layer();
+                records.pop_layer();
+            }
+            records.end_record();
+        }
+        records.finish_frame(prev, &mut freed);
+
+        let pooled_slots = |records: &FrameRecords| {
+            records
+                .record_pool
+                .iter()
+                .map(|record| record.paint_operations.capacity())
+                .sum::<usize>()
+        };
+        let prev = records.begin_frame();
+        records.finish_frame(prev, &mut freed);
+        assert_eq!(pooled_slots(&records), 64 * 256);
+
+        for _ in 0..128 {
+            let prev = records.begin_frame();
+            records.finish_frame(prev, &mut freed);
+        }
+        assert_eq!(pooled_slots(&records), 0);
+    }
+
+    #[test]
     fn finish_frame_sweeps_deep_tree_iteratively() {
         let mut records = FrameRecords::default();
         let prev_root = records.begin_frame();
