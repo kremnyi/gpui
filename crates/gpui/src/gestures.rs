@@ -1310,6 +1310,39 @@ mod tests {
     }
 
     #[test]
+    fn a_pan_between_taps_restarts_the_tap_count() {
+        let mut recognizer = TouchGestureRecognizer::new(GestureTuning::default());
+        let now = Instant::now();
+        let mut click_counts = Vec::new();
+
+        for (id, phase, y) in [
+            (1, TouchPhase::Started, 100.),
+            (1, TouchPhase::Ended, 100.),
+            (2, TouchPhase::Started, 100.),
+            (2, TouchPhase::Moved, 60.),
+            (2, TouchPhase::Ended, 60.),
+            (3, TouchPhase::Started, 100.),
+            (3, TouchPhase::Ended, 100.),
+        ] {
+            // The long gap before the release keeps the pan from flinging.
+            let time = now + Duration::from_millis(if id == 1 { 0 } else { 100 });
+            let time = match (id, phase) {
+                (2, TouchPhase::Ended) | (3, _) => time + Duration::from_millis(100),
+                _ => time,
+            };
+            for gesture in
+                recognizer.handle_event_at(&touch_event(TouchId(id), phase, 100., y), time)
+            {
+                if let RecognizedTouchGesture::Tap { down, .. } = gesture {
+                    click_counts.push(down.click_count);
+                }
+            }
+        }
+
+        assert_eq!(click_counts, [1, 1]);
+    }
+
+    #[test]
     fn touch_beyond_slop_resolves_to_pan() {
         let mut recognizer = TouchGestureRecognizer::new(GestureTuning::default());
         let now = Instant::now();
