@@ -3474,10 +3474,13 @@ impl Dispatch<XdgDialogV1, ()> for WaylandClientStatePtr {
 }
 
 #[cfg(test)]
+mod test_client;
+
+#[cfg(test)]
 mod tests {
     use std::{cell::Cell, fs::OpenOptions, io::Write as _};
 
-    use super::*;
+    use super::{test_client::TestClient, *};
 
     #[test]
     fn stale_ime_events_precede_the_session() {
@@ -3614,6 +3617,42 @@ mod tests {
         ] {
             assert_eq!(size_with_transform(transform), expected, "{transform:?}");
         }
+    }
+
+    #[test]
+    fn scaled_outputs_keep_their_logical_position() {
+        let client = TestClient::connect();
+        let output = client.state().wl_outputs.values().next().cloned();
+        let output = output.expect("an output");
+        for event in [
+            // To the right of a 1920 pixels wide output.
+            wl_output::Event::Geometry {
+                x: 1920,
+                y: 0,
+                physical_width: 600,
+                physical_height: 340,
+                subpixel: WEnum::Value(wl_output::Subpixel::Unknown),
+                make: String::new(),
+                model: String::new(),
+                transform: WEnum::Value(wl_output::Transform::Normal),
+            },
+            wl_output::Event::Mode {
+                flags: WEnum::Value(wl_output::Mode::Current),
+                width: 3840,
+                height: 2160,
+                refresh: 60_000,
+            },
+            wl_output::Event::Scale { factor: 2 },
+            wl_output::Event::Done,
+        ] {
+            client.send(&output, event);
+        }
+
+        let displays = client.wayland.displays();
+        assert_eq!(
+            displays[0].bounds(),
+            Bounds::new(point(px(1920.), px(0.)), size(px(1920.), px(1080.)))
+        );
     }
 
     #[test]
