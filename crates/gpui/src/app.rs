@@ -565,6 +565,44 @@ pub enum QuitMode {
     Explicit,
 }
 
+/// The windows requested with [`App::open_window`] that have not opened yet.
+#[derive(Default)]
+struct PendingWindows {
+    count: Cell<usize>,
+    /// The last window closed while a window was pending, so the app quits if none opens.
+    quit_if_none_opens: Cell<bool>,
+}
+
+/// Counts one pending window until its task completes or is canceled.
+struct PendingWindow {
+    pending: Rc<PendingWindows>,
+    // Weak, because the platform's own task queue can hold this.
+    platform: Weak<dyn Platform>,
+}
+
+impl PendingWindow {
+    fn new(pending: &Rc<PendingWindows>, platform: &Rc<dyn Platform>) -> Self {
+        pending.count.set(pending.count.get() + 1);
+        Self {
+            pending: pending.clone(),
+            platform: Rc::downgrade(platform),
+        }
+    }
+}
+
+impl Drop for PendingWindow {
+    fn drop(&mut self) {
+        let count = self.pending.count.get() - 1;
+        self.pending.count.set(count);
+        if count == 0
+            && self.pending.quit_if_none_opens.take()
+            && let Some(platform) = self.platform.upgrade()
+        {
+            platform.quit();
+        }
+    }
+}
+
 /// Controls when GPUI hides the mouse cursor in response to keyboard input.
 ///
 /// Restoration on mouse motion is handled by the platform layer; this enum
@@ -1104,6 +1142,7 @@ pub struct App {
     pub(crate) accessibility_force_disabled: bool,
     pending_updates: usize,
     quit_mode: QuitMode,
+    pending_windows: Rc<PendingWindows>,
     quitting: bool,
 
     // We need to ensure the leak detector drops last, after all tasks, callbacks and things have been dropped.
@@ -1216,6 +1255,7 @@ impl App {
                 #[cfg(any(feature = "inspector", debug_assertions))]
                 inspector_element_registry: InspectorElementRegistry::default(),
                 quit_mode: QuitMode::default(),
+                pending_windows: Rc::default(),
                 quitting: false,
                 cursor_hide_mode: CursorHideMode::default(),
                 reduce_motion: false,
@@ -1799,7 +1839,9 @@ impl App {
         if self.quitting {
             return Task::ready(Err(anyhow::anyhow!("app is quitting")));
         }
+        let pending_window = PendingWindow::new(&self.pending_windows, &self.platform);
         self.spawn(async move |cx: &mut AsyncApp| {
+            let _pending_window = pending_window;
             cx.update(|cx| {
                 if cx.quitting {
                     anyhow::bail!("app is quitting");
@@ -1842,6 +1884,7 @@ impl App {
                     }
                     cx.window_handles.insert(id, window.handle);
                     cx.windows.get_mut(id).unwrap().replace(Box::new(window));
+                    cx.pending_windows.quit_if_none_opens.set(false);
                     Ok(handle)
                 }
                 Err(e) => {
@@ -3503,7 +3546,11 @@ impl App {
                     };
 
                     if quit_on_empty && cx.windows.is_empty() {
-                        cx.quit();
+                        if cx.pending_windows.count.get() > 0 {
+                            cx.pending_windows.quit_if_none_opens.set(true);
+                        } else {
+                            cx.quit();
+                        }
                     }
                 } else {
                     cx.windows.get_mut(window_id)?.replace(window);
@@ -3863,7 +3910,7 @@ mod test {
 
     use crate::{
         AppContext, Context, DisplayId, Empty, FallbackFontClass, IntoElement, MissingGlyph,
-        Render, SystemNotificationResponse, TestAppContext, Window, WindowOptions,
+        QuitMode, Render, SystemNotificationResponse, TestAppContext, Window, WindowOptions,
     };
     #[cfg(target_os = "macos")]
     use crate::{SystemWindowTab, SystemWindowTabController, WindowId};
@@ -3987,6 +4034,35 @@ mod test {
         assert_eq!(load.get(), Some(42));
         assert_eq!(notifications.get(), 1);
         assert!(!cx.read(|cx| cx.window_invalidators_by_entity.contains_key(&closing_id)));
+    }
+
+    #[gpui::test]
+    fn closing_the_last_window_waits_for_a_pending_window(cx: &mut TestAppContext) {
+        cx.update(|cx| cx.set_quit_mode(QuitMode::LastWindowClosed));
+        let quit_requests = |cx: &TestAppContext| cx.platform().quit_requests.get();
+        let first = cx.add_window(|_, _| Empty);
+
+        let second = first
+            .update(cx, |_, window, cx| {
+                window.remove_window();
+                cx.open_window(WindowOptions::default(), |_, cx| cx.new(|_| Empty))
+            })
+            .unwrap();
+        cx.run_until_parked();
+        assert_eq!(quit_requests(cx), 0);
+        assert_eq!(cx.windows().len(), 1);
+        drop(second);
+
+        let canceled = cx.windows()[0]
+            .update(cx, |_, window, cx| {
+                window.remove_window();
+                cx.open_window(WindowOptions::default(), |_, cx| cx.new(|_| Empty))
+            })
+            .unwrap();
+        drop(canceled);
+        cx.run_until_parked();
+        assert_eq!(quit_requests(cx), 1);
+        assert_eq!(cx.windows().len(), 0);
     }
 
     #[gpui::test]
