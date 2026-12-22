@@ -1435,6 +1435,27 @@ mod tests {
     }
 
     #[test]
+    fn same_indent_leaves_room_for_text() {
+        let (mut wrapper, _) = fixed_width_system();
+        // Ten columns fit in a row.
+        for (indent, expected) in [
+            (8, vec![Boundary::new(10, 8), Boundary::new(12, 8)]),
+            (9, vec![Boundary::new(10, 0)]),
+            (10, vec![Boundary::new(10, 0)]),
+        ] {
+            let text = format!("{}abcdef", " ".repeat(indent));
+            let actual = wrapper
+                .wrap_line(
+                    &[LineFragment::text(&text)],
+                    px(60.),
+                    IndentAdjustment::SameIndent,
+                )
+                .collect::<Vec<_>>();
+            assert_eq!(actual, expected, "{indent} spaces");
+        }
+    }
+
+    #[test]
     fn test_wrap_line_break_opportunities() {
         let mut wrapper = build_wrapper();
         for (text, fitting_prefix, expected_index) in [
