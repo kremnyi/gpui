@@ -1760,6 +1760,24 @@ mod tests {
     }
 
     #[crate::test]
+    fn text_layout_truncates_clamped_nowrap_text_at_one_row_width(cx: &mut TestAppContext) {
+        let window = cx.add_empty_window();
+        let text = StyledText::new("abcdefghijkl");
+        let layout = text.layout().clone();
+        window.draw(point(px(0.), px(0.)), size(px(80.), px(100.)), |_, _| {
+            div().flex().flex_col().items_start().w_full().child(
+                div()
+                    .text_size(px(20.))
+                    .truncate()
+                    .line_clamp(2)
+                    .child(text),
+            )
+        });
+        let shown = layout.text();
+        assert!(shown.ends_with('…'), "{shown}");
+    }
+
+    #[crate::test]
     fn text_layout_truncates_each_hard_line_on_its_own(cx: &mut TestAppContext) {
         let window = cx.add_empty_window();
         for (text, expected) in [
