@@ -419,6 +419,7 @@ impl Inner {
         log::trace!("Finished `convert_selection`");
 
         let mut incr_data: Vec<u8> = Vec::new();
+        let mut incr_type = NONE;
         let mut using_incr = false;
 
         while Instant::now() < deadline {
@@ -453,19 +454,15 @@ impl Inner {
                 Event::PropertyNotify(event) => {
                     let result = self.handle_read_property_notify(
                         reader,
-                        target_format,
                         using_incr,
                         &mut incr_data,
+                        &mut incr_type,
                         event,
                     )?;
                     if result {
                         return Ok(ClipboardData {
                             bytes: incr_data,
-                            format: if target_format == self.atoms.TARGETS {
-                                self.atoms.ATOM
-                            } else {
-                                target_format
-                            },
+                            format: incr_type,
                         });
                     }
                 }
@@ -635,9 +632,9 @@ impl Inner {
     fn handle_read_property_notify(
         &self,
         reader: &XContext,
-        target_format: u32,
         using_incr: bool,
         incr_data: &mut Vec<u8>,
+        incr_type: &mut Atom,
         event: PropertyNotifyEvent,
     ) -> Result<bool> {
         if event.atom != self.atoms.ARBOARD_CLIPBOARD || event.state != Property::NEW_VALUE {
@@ -654,11 +651,8 @@ impl Inner {
                 true,
                 event.window,
                 event.atom,
-                if target_format == self.atoms.TARGETS {
-                    self.atoms.ATOM
-                } else {
-                    target_format
-                },
+                // The owner can answer with another type, such as `UTF8_STRING` for `text/plain`.
+                AtomEnum::ANY,
                 0,
                 u32::MAX / 4,
             )
@@ -667,6 +661,9 @@ impl Inner {
             .map_err(into_unknown)?;
 
         // log::trace!("Received segment. value_len {}", reply.value_len,);
+        if *incr_type == NONE {
+            *incr_type = reply.type_;
+        }
         if reply.value_len == 0 {
             // This indicates that all the data has been sent.
             return Ok(true);
