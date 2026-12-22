@@ -83,7 +83,9 @@ impl<T: 'static> Element for Canvas<T> {
         }
 
         Some(window.with_element_opacity(style.opacity, |window| {
-            self.callbacks.prepaint(bounds, window, cx)
+            window.with_text_style(style.text_style().cloned(), |window| {
+                self.callbacks.prepaint(bounds, window, cx)
+            })
         }))
     }
 
@@ -103,7 +105,9 @@ impl<T: 'static> Element for Canvas<T> {
         match style.visibility {
             Visibility::Visible => window.with_element_opacity(style.opacity, |window| {
                 style.paint(bounds, window, cx, |window, cx| {
-                    self.callbacks.paint(bounds, prepaint, window, cx)
+                    window.with_text_style(style.text_style().cloned(), |window| {
+                        self.callbacks.paint(bounds, prepaint, window, cx)
+                    })
                 });
             }),
             Visibility::Hidden => {}
