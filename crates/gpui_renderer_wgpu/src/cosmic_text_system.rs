@@ -2383,6 +2383,29 @@ mod tests {
         Ok(())
     }
 
+    #[test]
+    fn marked_letters_start_at_their_own_left_edge() -> Result<()> {
+        let (text_system, font_id) = hebrew_text_system()?;
+        let layout_line = |text: &str| {
+            let runs = [FontRun {
+                len: text.len(),
+                font_id,
+            }];
+            text_system.layout_line(text, gpui::px(16.), &runs)
+        };
+        // A mark must not move the edge of its letter when the letter reads against the line.
+        let marked = [
+            layout_line("a \u{5d1}\u{5b8}\u{5d1}").x_for_index(2),
+            layout_line("\u{5d0} x\u{301} \u{5d0}").x_for_index(3),
+        ];
+        let plain = [
+            layout_line("a \u{5d1}\u{5d1}").x_for_index(2),
+            layout_line("\u{5d0} x \u{5d0}").x_for_index(3),
+        ];
+        assert_eq!(marked, plain);
+        Ok(())
+    }
+
     fn hebrew_text_system() -> Result<(CosmicTextSystem, FontId)> {
         let text_system = text_system()?;
         text_system.add_fonts(vec![Cow::Borrowed(NOTO_HEBREW)])?;
