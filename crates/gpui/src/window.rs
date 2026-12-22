@@ -3946,6 +3946,7 @@ impl Window {
 
         let previous_focus_path = self.rendered_frame.focus_path();
         let previous_window_active = self.rendered_frame.window_active;
+        let focus_at_draw_start = self.focus;
         self.rendered_frame.focus = None;
 
         #[cfg(any(feature = "inspector", debug_assertions))]
@@ -4067,6 +4068,9 @@ impl Window {
             self.sprite_atlas.as_ref(),
             &self.rendered_frame.painted_images,
         );
+        // Elements may move focus after the focused one was already prepainted.
+        let focus_missed_by_frame =
+            self.focus != focus_at_draw_start && self.focus != self.rendered_frame.focus;
         let focus_before_listeners =
             self.dispatch_focus_events(previous_focus_path, previous_window_active, cx);
 
@@ -4075,11 +4079,11 @@ impl Window {
         self.reset_cursor_style(cx);
         self.refreshing = false;
         self.invalidator.set_phase(DrawPhase::None);
-        // Focus listeners may move focus (e.g. a dock forwarding focus to its active
-        // panel). `Window::focus` suppresses `refresh` while a draw is in progress, so
+        // Elements and focus listeners may move focus (e.g. a dock forwarding focus to
+        // its active panel). `Window::focus` suppresses `refresh` while a draw is in progress, so
         // schedule another frame here to render the new focus state and dispatch the
         // resulting focus events.
-        if self.focus != focus_before_listeners {
+        if focus_missed_by_frame || self.focus != focus_before_listeners {
             self.refresh();
         }
         self.needs_present.set(true);
