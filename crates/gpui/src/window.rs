@@ -839,6 +839,7 @@ pub(crate) struct DeferredDraw {
     current_view: EntityId,
     priority: usize,
     parent_node: DispatchNodeId,
+    a11y_focus_inherited: bool,
     element_id_stack: ElementIdStack,
     text_style_stack: Vec<TextStyleRefinement>,
     content_mask: Option<ContentMask<Pixels>>,
@@ -4483,6 +4484,7 @@ impl Window {
                             .clone_from(&deferred_draw.element_id_stack);
                         self.text_style_stack
                             .clone_from(&deferred_draw.text_style_stack);
+                        self.a11y.nodes.focus_inherited = deferred_draw.a11y_focus_inherited;
                         (
                             deferred_draw.parent_node,
                             deferred_draw.current_view,
@@ -4517,6 +4519,7 @@ impl Window {
                     deferred_draw.prepaint_layouts = prepaint_layouts;
                     deferred_draw.accessed_entities = accessed_entities;
                     deferred_draw.element = Some(element);
+                    self.a11y.nodes.focus_inherited = false;
                     self.element_id_stack.clear();
                     self.text_style_stack.clear();
                 } else {
@@ -5194,6 +5197,7 @@ impl Window {
         let draw_id = self.rendered_frame.deferred_draws.insert(DeferredDraw {
             current_view: self.current_view(),
             parent_node,
+            a11y_focus_inherited: self.a11y.nodes.focus_contains_current(),
             element_id_stack: self.element_id_stack.clone(),
             text_style_stack: self.text_style_stack.clone(),
             content_mask,

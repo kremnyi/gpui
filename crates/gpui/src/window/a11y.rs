@@ -527,6 +527,9 @@ pub(crate) struct A11yNodeBuilder {
     /// pattern, which allows a focused container to act as if a descendant is
     /// focused.
     active_descendant: Option<NodeId>,
+    /// Deferred elements are prepainted with only the root on the stack. This
+    /// records that the focused node contained the element which deferred them.
+    pub(crate) focus_inherited: bool,
     #[cfg(debug_assertions)]
     node_info: FxHashMap<NodeId, debug::NodeDebugInfo>,
 }
@@ -540,6 +543,7 @@ impl A11yNodeBuilder {
             seen_ids: FxHashSet::default(),
             focus: None,
             active_descendant: None,
+            focus_inherited: false,
             #[cfg(debug_assertions)]
             node_info: FxHashMap::default(),
         }
@@ -642,6 +646,7 @@ impl A11yNodeBuilder {
         self.nodes_stack.push(root_node);
         self.focus = None;
         self.active_descendant = None;
+        self.focus_inherited = false;
     }
 
     /// Returns whether a node with the given ID has been pushed in this frame.
@@ -662,7 +667,16 @@ impl A11yNodeBuilder {
         // The current node is on top of the stack; everything below it is an
         // ancestor.
         let ancestor_count = self.ids_stack.len().saturating_sub(1);
-        self.ids_stack[..ancestor_count].contains(&focus)
+        self.focus_inherited || self.ids_stack[..ancestor_count].contains(&focus)
+    }
+
+    /// Returns whether the focused node is the current node or one of its
+    /// ancestors.
+    pub(crate) fn focus_contains_current(&self) -> bool {
+        self.focus_inherited
+            || self
+                .focus
+                .is_some_and(|focus| self.ids_stack.contains(&focus))
     }
 
     pub(crate) fn set_active_descendant(&mut self, id: NodeId) {
