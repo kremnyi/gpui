@@ -1657,10 +1657,11 @@ fn open_target(target: impl AsRef<OsStr>) -> Result<()> {
 }
 
 fn open_target_in_explorer(target: &Path) -> Result<()> {
-    let (dir, dir_item, file_item) = parse_reveal_target(target)?;
-    let highlight = [file_item as *const _];
-    unsafe { SHOpenFolderAndSelectItems(dir_item as _, Some(&highlight), 0) }.or_else(|err| {
-        if err.code().0 == ERROR_FILE_NOT_FOUND.0 as i32 {
+    let (dir, item) = parse_reveal_target(target)?;
+    // SAFETY: With no child array, the shell selects this absolute item in its parent.
+    // The item stays alive until the call returns.
+    unsafe { SHOpenFolderAndSelectItems(item.0, None, 0) }.or_else(|err| {
+        if err.code() == ERROR_FILE_NOT_FOUND.to_hresult() {
             // On some systems, the above call mysteriously fails with "file not
             // found" even though the file is there.  In these cases, ShellExecute()
             // seems to work as a fallback (although it won't select the file).
@@ -1684,25 +1685,22 @@ fn shell_path(path: &Path) -> Result<PathBuf> {
     Ok(std::path::absolute(path)?)
 }
 
-/// Returns the folder of `target` and the shell items that reveal it, without opening a window.
-fn parse_reveal_target(target: &Path) -> Result<(PathBuf, *mut ITEMIDLIST, *mut ITEMIDLIST)> {
+struct ShellItemIdList(*mut ITEMIDLIST);
+
+impl Drop for ShellItemIdList {
+    fn drop(&mut self) {
+        // SAFETY: ParseDisplayName allocated this list with the COM task allocator.
+        unsafe { CoTaskMemFree(Some(self.0.cast())) };
+    }
+}
+
+fn parse_reveal_target(target: &Path) -> Result<(PathBuf, ShellItemIdList)> {
     let target = shell_path(target)?;
     let dir = target.parent().context("No parent folder found")?;
+    // SAFETY: The returned interface is owned by the caller.
     let desktop = unsafe { SHGetDesktopFolder()? };
-
-    let mut dir_item = std::ptr::null_mut();
-    unsafe {
-        desktop.ParseDisplayName(
-            HWND::default(),
-            None,
-            &HSTRING::from(dir),
-            None,
-            &mut dir_item,
-            std::ptr::null_mut(),
-        )?;
-    }
-
     let mut file_item = std::ptr::null_mut();
+    // SAFETY: The path lives through the call and file_item receives the allocated list.
     unsafe {
         desktop.ParseDisplayName(
             HWND::default(),
@@ -1714,7 +1712,8 @@ fn parse_reveal_target(target: &Path) -> Result<(PathBuf, *mut ITEMIDLIST, *mut 
         )?;
     }
 
-    Ok((dir.to_path_buf(), dir_item, file_item))
+    anyhow::ensure!(!file_item.is_null(), "Missing shell item for target");
+    Ok((dir.to_path_buf(), ShellItemIdList(file_item)))
 }
 
 fn load_icon() -> Result<HICON> {
