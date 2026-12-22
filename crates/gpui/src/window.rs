@@ -5647,11 +5647,12 @@ impl Window {
             round_half_toward_zero(glyph_origin.y.0 * SUBPIXEL_VARIANTS_Y as f32)
                 / SUBPIXEL_VARIANTS_Y as f32,
         );
+        // Variants shift a glyph right and down, so negative origins round down too.
+        let integer_origin = quantized_origin.map(|c| ScaledPixels(c.floor()));
         let subpixel_variant = Point::new(
-            (quantized_origin.x.fract() * SUBPIXEL_VARIANTS_X as f32) as u8,
-            (quantized_origin.y.fract() * SUBPIXEL_VARIANTS_Y as f32) as u8,
+            ((quantized_origin.x - integer_origin.x.0) * SUBPIXEL_VARIANTS_X as f32) as u8,
+            ((quantized_origin.y - integer_origin.y.0) * SUBPIXEL_VARIANTS_Y as f32) as u8,
         );
-        let integer_origin = quantized_origin.map(|c| ScaledPixels(c.trunc()));
         let params = RenderGlyphParams {
             font_id: state.font_id,
             glyph_id,
