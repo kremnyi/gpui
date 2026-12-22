@@ -742,6 +742,59 @@ mod tests {
         assert!(painted > 0 && painted < 20, "{painted} tiles");
     }
 
+    /// A chart much wider than its clip uploads only the curves of the tiles
+    /// that are left, and those tiles still find their own curves.
+    #[test]
+    fn clipped_path_keeps_only_visible_curves() {
+        let points: Vec<Point<Pixels>> = (0..4000)
+            .map(|i| point(px(i as f32 * 10.), px(if i % 2 == 0 { 0. } else { 100. })))
+            .collect();
+        let mut builder = PathBuilder::fill();
+        builder.add_polygon(&points, true);
+        let path = builder.build().unwrap();
+
+        let all = path.bin(1.);
+        let mut visible = path.bin(1.);
+        visible.retain_visible(Bounds {
+            origin: point(ScaledPixels(1000.), ScaledPixels(0.)),
+            size: size(ScaledPixels(400.), ScaledPixels(100.)),
+        });
+        assert!(!visible.tiles().is_empty());
+        for tile in visible.tiles() {
+            let original = all
+                .tiles()
+                .iter()
+                .find(|original| original.reference == tile.reference)
+                .unwrap();
+            let list = |tiles: &PathTiles, tile: &PathTile| {
+                let start = tile.curve_start as usize;
+                tiles.curves()[start..start + tile.curve_count as usize].to_vec()
+            };
+            assert_eq!(list(&visible, tile), list(&all, original));
+        }
+        let listed: u32 = visible.tiles().iter().map(|tile| tile.curve_count).sum();
+        assert_eq!(
+            visible.curves().len(),
+            listed as usize,
+            "of {} curves in the whole path",
+            all.curves().len()
+        );
+    }
+
+    /// A tile inside a large shape lists no curves, but renderers can't bind an
+    /// empty curve buffer.
+    #[test]
+    fn clip_inside_a_shape_leaves_a_curve_to_bind() {
+        let mut tiles = square(0., 0., 1000., 1000.).bin(1.);
+        tiles.retain_visible(Bounds {
+            origin: point(ScaledPixels(400.), ScaledPixels(400.)),
+            size: size(ScaledPixels(100.), ScaledPixels(100.)),
+        });
+        assert_eq!(tiles.tiles().len(), 1);
+        assert_eq!(tiles.tiles()[0].curve_count, 0);
+        assert!(!tiles.curves().is_empty());
+    }
+
     /// A path whose size overflows, at some scale or at any, is skipped.
     #[test]
     fn overflowing_paths_are_skipped() {
