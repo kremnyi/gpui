@@ -1,8 +1,8 @@
 use crate::{
     AnyElement, AnyImageCache, App, Bounds, DefiniteLength, Element, ElementId, Entity,
-    GlobalElementId, Hitbox, ImageCache, ImageSource, InspectorElementId, InteractiveElement,
-    Interactivity, LayoutId, Length, ObjectFit, Pixels, Stateful, StatefulInteractiveElement,
-    StyleRefinement, Styled, Task, Window, element::ElementBox, px,
+    GlobalElementId, Hitbox, ImageCache, ImageId, ImageSource, InspectorElementId,
+    InteractiveElement, Interactivity, LayoutId, Length, ObjectFit, Pixels, Stateful,
+    StatefulInteractiveElement, StyleRefinement, Styled, Task, Window, element::ElementBox, px,
 };
 use gpui_scheduler::Instant;
 use gpui_util::ResultExt;
@@ -153,6 +153,8 @@ impl DerefMut for Stateful<Img> {
 /// The image state between frames
 #[derive(Default)]
 struct ImgState {
+    /// The image that `frame_index` and `last_frame_time` belong to.
+    image_id: Option<ImageId>,
     frame_index: usize,
     last_frame_time: Option<Instant>,
     started_loading: Option<(Instant, Task<()>)>,
@@ -221,10 +223,13 @@ impl Element for Img {
                     match self.source.use_data(cache, window, cx) {
                         Some(Ok(data)) => {
                             let frame_count = data.frame_count();
-                            let max_frame_index = frame_count.saturating_sub(1);
 
                             if let Some(state) = &mut state {
-                                state.frame_index = state.frame_index.min(max_frame_index);
+                                if state.image_id != Some(data.id) {
+                                    state.image_id = Some(data.id);
+                                    state.frame_index = 0;
+                                    state.last_frame_time = None;
+                                }
                                 if frame_count > 1 && !cx.reduce_motion() {
                                     if window.is_window_active() {
                                         let current_time = cx.background_executor().now();
@@ -1055,6 +1060,43 @@ mod tests {
                 .into_any_element()
         });
         window.update(|window, _| assert!(window.has_image_frame_atlas_entry(still.id, 0)));
+    }
+
+    #[gpui::test]
+    fn replaced_animation_starts_at_its_first_frame(cx: &mut TestAppContext) {
+        struct View(Arc<RenderImage>);
+
+        impl Render for View {
+            fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+                img(ImageSource::Render(self.0.clone())).id(TEST_IMG_ID)
+            }
+        }
+
+        let delay = Duration::from_millis(100);
+        let animation = || {
+            Arc::new(RenderImage::from_frames([0, 1, 2].map(|shade| {
+                crate::ImageFrame::from_bgra(1, 1, vec![shade, 0, 0, 255], delay).expect("frame")
+            })))
+        };
+        let (first, second) = (animation(), animation());
+        let (view, window) = cx.add_window_view(|_, _| View(first.clone()));
+        window.update(|window, _| window.activate_window());
+        window.update(|window, cx| window.draw(cx).clear(cx));
+        window.background_executor.advance_clock(delay);
+        window.update(|window, cx| {
+            window.draw(cx).clear(cx);
+            assert!(window.has_image_frame_atlas_entry(first.id, 1));
+        });
+
+        view.update(window, |view, cx| {
+            view.0 = second.clone();
+            cx.notify();
+        });
+        window.update(|window, cx| {
+            window.draw(cx).clear(cx);
+            assert!(window.has_image_frame_atlas_entry(second.id, 0));
+            assert!(!window.has_image_frame_atlas_entry(second.id, 1));
+        });
     }
 
     fn record_frame_index(observed: Arc<std::sync::atomic::AtomicUsize>) -> impl IntoElement {

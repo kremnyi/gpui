@@ -224,6 +224,24 @@ mod image_tests {
     }
 
     #[test]
+    fn test_webp_with_truncated_exif_still_decodes() {
+        let pixels =
+            DynamicImage::ImageRgba8(RgbaImage::from_pixel(2, 1, image::Rgba([10, 20, 30, 255])));
+        let simple = encode_image(pixels, image::ImageFormat::WebP);
+        let mut bytes = simple[..12].to_vec();
+        // Extended header of a 2x1 canvas with an EXIF chunk, before the image data.
+        bytes.extend_from_slice(b"VP8X\x0a\0\0\0\x08\0\0\0\x01\0\0\0\0\0");
+        bytes.extend_from_slice(&simple[12..]);
+        // The EXIF chunk declares 64 bytes, but the file ends after four.
+        bytes.extend_from_slice(b"EXIF\x40\0\0\0II*\0");
+        let riff_size = bytes.len() as u32 - 8 + 60;
+        bytes[4..8].copy_from_slice(&riff_size.to_le_bytes());
+
+        let image = decode(&bytes, 8, 0).expect("the pixels are intact");
+        assert_eq!(image.as_bytes(0).unwrap(), [30, 20, 10, 255].repeat(2));
+    }
+
+    #[test]
     fn test_animated_webp_over_limit_is_rejected() {
         // The limit applies to one 1x1 frame, not to the two frames together. An animation
         // ignores the limit for still images, whatever its value.
