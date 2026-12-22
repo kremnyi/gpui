@@ -7,6 +7,9 @@ use std::{
     rc::Rc,
 };
 
+/// Clears that must leave chunks unused before the arena releases them.
+const CHUNK_SHRINK_CLEARS: u32 = 64;
+
 struct ArenaElement {
     value: *mut u8,
     drop: unsafe fn(*mut u8),
@@ -85,6 +88,10 @@ pub(crate) struct Arena {
     current_chunk_index: usize,
     chunk_size: NonZeroUsize,
     scope_depth: usize,
+    /// Consecutive clears that left chunks unused.
+    low_usage_clears: u32,
+    /// The most chunks used by any of those clears.
+    low_usage_peak: usize,
 }
 
 impl Drop for Arena {
@@ -103,6 +110,8 @@ impl Arena {
             current_chunk_index: 0,
             chunk_size,
             scope_depth: 0,
+            low_usage_clears: 0,
+            low_usage_peak: 0,
         }
     }
 
@@ -159,7 +168,24 @@ impl Arena {
         for chunk_index in 0..=self.current_chunk_index {
             self.chunks[chunk_index].reset();
         }
+        self.release_idle_chunks();
         self.current_chunk_index = 0;
+    }
+
+    fn release_idle_chunks(&mut self) {
+        let used = self.current_chunk_index + 1;
+        if used == self.chunks.len() {
+            self.low_usage_clears = 0;
+            self.low_usage_peak = 0;
+            return;
+        }
+        self.low_usage_peak = self.low_usage_peak.max(used);
+        self.low_usage_clears += 1;
+        if self.low_usage_clears == CHUNK_SHRINK_CLEARS {
+            self.chunks.truncate(self.low_usage_peak);
+            self.low_usage_clears = 0;
+            self.low_usage_peak = 0;
+        }
     }
 
     #[inline(always)]
