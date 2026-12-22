@@ -13365,6 +13365,62 @@ mod tests {
     }
 
     #[gpui::test]
+    fn nested_cached_view_keeps_line_layouts_after_its_parent_was_reused(cx: &mut TestAppContext) {
+        fn shape(text: &'static str, window: &Window) {
+            let run = window.text_style().to_run(text.len());
+            window
+                .text_system()
+                .shape_line(text.into(), px(16.), &[run], None);
+        }
+
+        let text_system = std::sync::Arc::new(
+            crate::text_system::font_resolution_tests::CountingTextSystem::new(1),
+        );
+        let mut cx = TestAppContext::build_with_text_system(
+            cx.dispatcher.clone(),
+            None,
+            text_system.clone(),
+        );
+        let views: Rc<RefCell<Vec<crate::Entity<FnView>>>> = Rc::default();
+        let (root, window_cx) = cx.add_window_view({
+            let views = views.clone();
+            move |_, cx| {
+                let child = fn_view(cx, |_, _| {
+                    canvas(
+                        |_, window, _| shape("prepaint", window),
+                        |_, _, window, _| shape("paint", window),
+                    )
+                    .size_full()
+                    .into_any_element()
+                });
+                let parent = fn_view(cx, {
+                    let child = child.clone();
+                    move |_, _| cached_box(&child, 20.)
+                });
+                *views.borrow_mut() = vec![parent.clone(), child];
+                FnView(Box::new(move |_, _| cached_box(&parent, 40.)))
+            }
+        });
+        window_cx.run_until_parked();
+        let shaped_lines = || {
+            text_system
+                .layout_line_calls
+                .load(std::sync::atomic::Ordering::SeqCst)
+        };
+        let initial = shaped_lines();
+        assert_eq!(initial, 2);
+
+        // Reuse the parent, then only the child, then draw the child again.
+        let views = views.take();
+        for view in [&root, &views[0], &views[1]] {
+            view.update(window_cx, |_, cx| cx.notify());
+            window_cx.run_until_parked();
+        }
+        assert_eq!(shaped_lines(), initial);
+        cx.quit();
+    }
+
+    #[gpui::test]
     fn dispatch_queries_during_render_and_prepaint_see_committed_frame(cx: &mut TestAppContext) {
         let (root, win_cx) = cx.add_window_view(|_, _| {
             FnView(Box::new(|window, _| {

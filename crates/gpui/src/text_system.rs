@@ -1623,6 +1623,7 @@ pub(crate) mod font_resolution_tests {
         pub(crate) font_metrics_calls: AtomicUsize,
         pub(crate) raster_bounds_calls: AtomicUsize,
         pub(crate) rasterize_calls: AtomicUsize,
+        pub(crate) layout_line_calls: AtomicUsize,
         returned_font_id: AtomicUsize,
     }
 
@@ -1633,6 +1634,7 @@ pub(crate) mod font_resolution_tests {
                 font_metrics_calls: AtomicUsize::new(0),
                 raster_bounds_calls: AtomicUsize::new(0),
                 rasterize_calls: AtomicUsize::new(0),
+                layout_line_calls: AtomicUsize::new(0),
                 returned_font_id: AtomicUsize::new(initial_font_id),
             }
         }
@@ -1688,6 +1690,7 @@ pub(crate) mod font_resolution_tests {
             ))
         }
         fn layout_line(&self, text: &str, font_size: Pixels, runs: &[FontRun]) -> LineLayout {
+            self.layout_line_calls.fetch_add(1, Ordering::SeqCst);
             NoopTextSystem::new().layout_line(text, font_size, runs)
         }
         fn recommended_rendering_mode(
