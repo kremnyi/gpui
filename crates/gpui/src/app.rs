@@ -3989,6 +3989,26 @@ mod test {
     }
 
     #[gpui::test]
+    async fn spawn_in_updates_an_entity_without_a_window(cx: &mut TestAppContext) {
+        struct Model;
+        let window = cx.add_window(|_, _| Empty);
+        let model = cx.new(|_| Model);
+        let task = window
+            .update(cx, |_, window, cx| {
+                model.update(cx, |_, cx| {
+                    cx.spawn_in(window, async move |this, cx| {
+                        let weak = this.update_in(cx, |_, window, _| window.window_handle())?;
+                        let entity = this.upgrade().unwrap();
+                        let strong = entity.update_in(cx, |_, window, _| window.window_handle())?;
+                        anyhow::Ok([weak, strong])
+                    })
+                })
+            })
+            .unwrap();
+        assert_eq!(task.await.unwrap(), [window.into(); 2]);
+    }
+
+    #[gpui::test]
     fn entity_creation_survives_window_close_before_delivery(cx: &mut TestAppContext) {
         struct Created;
         let window = cx.add_window(|_, _| Empty);
