@@ -11824,6 +11824,48 @@ mod tests {
     }
 
     #[gpui::test]
+    fn tap_carries_the_held_modifiers(cx: &mut TestAppContext) {
+        use crate::Modifiers;
+
+        struct TapTarget {
+            clicks: Rc<RefCell<Vec<Modifiers>>>,
+        }
+
+        impl Render for TapTarget {
+            fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+                let clicks = self.clicks.clone();
+                div()
+                    .id("target")
+                    .size_full()
+                    .on_click(move |event, _, _| clicks.borrow_mut().push(event.modifiers()))
+            }
+        }
+
+        let clicks = Rc::new(RefCell::new(Vec::new()));
+        let window = cx.add_window({
+            let clicks = clicks.clone();
+            move |_, _| TapTarget { clicks }
+        });
+        for modifiers in [Modifiers::shift(), Modifiers::default()] {
+            window
+                .update(cx, |_, window, cx| {
+                    window.dispatch_event(
+                        crate::ModifiersChangedEvent {
+                            modifiers,
+                            capslock: crate::Capslock::default(),
+                        }
+                        .to_platform_input(),
+                        cx,
+                    );
+                })
+                .unwrap();
+            dispatch_touch(window, cx, TouchId(1), TouchPhase::Started, 10.);
+            dispatch_touch(window, cx, TouchId(1), TouchPhase::Ended, 10.);
+        }
+        assert_eq!(*clicks.borrow(), [Modifiers::shift(), Modifiers::default()]);
+    }
+
+    #[gpui::test]
     fn back_gesture_is_claimed_by_the_innermost_listener(cx: &mut TestAppContext) {
         let claims = Rc::new(RefCell::new(Vec::new()));
         let window = cx.add_window({
