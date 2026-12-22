@@ -2558,6 +2558,37 @@ mod tests {
         Ok(())
     }
 
+    #[test]
+    fn instance_buffers_shrink_after_sustained_low_usage() -> Result<()> {
+        let mut renderer = MetalRenderer::new_headless(Default::default())?;
+        let viewport = size(DevicePixels(8), DevicePixels(8));
+        let quads = |count: usize| {
+            let mut scene = Scene::default();
+            for _ in 0..count {
+                scene.insert_primitive(solid(0., 0., 8., 8., gpui::red().opacity(0.5)));
+            }
+            scene.finish();
+            scene
+        };
+        let capacity = |renderer: &MetalRenderer| renderer.instance_buffer_pool.lock().buffer_size;
+
+        let count = 1024 * 1024 / mem::size_of::<gpui::Quad>();
+        renderer.render_scene_to_image(&quads(count), viewport)?;
+        assert_eq!(capacity(&renderer), 1024 * 1024);
+
+        // One larger frame starts the count again.
+        for low_frames in [40, 63] {
+            renderer.render_scene_to_image(&quads(count / 2), viewport)?;
+            for _ in 0..low_frames {
+                renderer.render_scene_to_image(&quads(1), viewport)?;
+            }
+            assert_eq!(capacity(&renderer), 1024 * 1024);
+        }
+        renderer.render_scene_to_image(&quads(1), viewport)?;
+        assert_eq!(capacity(&renderer), 64 * 1024);
+        Ok(())
+    }
+
     #[cfg(feature = "bench-support")]
     #[test]
     fn headless_renderer_times_each_rendered_frame_on_the_gpu() -> Result<()> {
