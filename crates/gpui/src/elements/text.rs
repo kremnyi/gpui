@@ -1980,6 +1980,7 @@ mod tests {
     struct LinkView {
         source: &'static str,
         ranges: Vec<Range<usize>>,
+        overflow: Option<TextOverflow>,
         layout: TextLayout,
         clicks: Rc<RefCell<Vec<usize>>>,
         hovers: Rc<RefCell<Vec<Option<usize>>>>,
@@ -1991,7 +1992,16 @@ mod tests {
             self.layout = text.layout().clone();
             let clicks = self.clicks.clone();
             let hovers = self.hovers.clone();
-            div().child(
+            let mut container = div();
+            if let Some(overflow) = self.overflow.clone() {
+                container = container
+                    .w(px(80.))
+                    .text_size(px(20.))
+                    .overflow_hidden()
+                    .whitespace_nowrap()
+                    .text_overflow(overflow);
+            }
+            container.child(
                 InteractiveText::new("links", text)
                     .on_hover(move |index, _, _, _| hovers.borrow_mut().push(index))
                     .on_click(self.ranges.clone(), move |index, _, _| {
@@ -2070,6 +2080,43 @@ mod tests {
         cx.simulate_mouse_down(after.at(middle), MouseButton::Left, Default::default());
         cx.simulate_mouse_up(after.at(end), MouseButton::Left, Default::default());
         assert_eq!(*after.clicks.borrow(), [1, 1]);
+    }
+
+    #[crate::test]
+    fn interactive_text_clicks_links_in_truncated_text(cx: &mut TestAppContext) {
+        for (overflow, source, link, shown) in [
+            (
+                TextOverflow::Truncate("…".into()),
+                "abcdefghijkl\ngo on",
+                "on",
+                "abcde…\ngo on",
+            ),
+            (
+                TextOverflow::TruncateStart("…".into()),
+                "abcdefghijkl",
+                "kl",
+                "…hijkl",
+            ),
+            (
+                TextOverflow::TruncateMiddle("…".into()),
+                "abcdefghijkl",
+                "l",
+                "abc…l",
+            ),
+        ] {
+            let start = source.find(link).unwrap();
+            let (view, cx) = cx.add_window_view(|_, _| LinkView {
+                source,
+                ranges: vec![start..start + link.len()],
+                overflow: Some(overflow),
+                ..Default::default()
+            });
+            let links = view.read_with(cx, |links, _| links.clone());
+            assert_eq!(links.layout.text(), shown);
+            let position = links.at(shown.rfind(link).unwrap());
+            cx.simulate_click(position, Default::default());
+            assert_eq!(*links.clicks.borrow(), [0], "{shown}");
+        }
     }
 
     #[crate::test]
