@@ -150,6 +150,7 @@ pub(crate) struct FrameRecordsCheckpoint {
 
 /// Cap on pooled non-root [`FrameRecord`]s retained for buffer capacity reuse across frames.
 const MAX_RECORD_POOL: usize = 2048;
+const RECORD_POOL_SWEEP_INTERVAL: u64 = 64;
 
 /// All [`FrameRecord`]s alive for a window's persistent [`super::Frame`].
 pub(crate) struct FrameRecords {
@@ -436,6 +437,16 @@ impl FrameRecords {
     pub(crate) fn begin_frame(&mut self) -> FrameRecordId {
         let prev_root = self.root;
         self.frame_generation = self.frame_generation.wrapping_add(1).max(1);
+        // LIFO reuse can leave large buffers at the bottom of the pool indefinitely.
+        if self
+            .frame_generation
+            .is_multiple_of(RECORD_POOL_SWEEP_INTERVAL)
+        {
+            self.record_pool.retain(|record| {
+                self.frame_generation.wrapping_sub(record.last_used_frame)
+                    <= RECORD_POOL_SWEEP_INTERVAL
+            });
+        }
         let mut root_record = self.root_pool.take().unwrap_or_default();
         root_record.last_used_frame = self.frame_generation;
         root_record.painted = false;
