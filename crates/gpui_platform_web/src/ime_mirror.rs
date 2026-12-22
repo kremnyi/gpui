@@ -17,7 +17,7 @@
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
-use gpui::{Autocapitalize, TextInputAction, TextInputConfiguration};
+use gpui::{Autocapitalize, FocusId, TextInputAction, TextInputConfiguration};
 use wasm_bindgen::JsCast;
 
 use crate::window::WebWindowInner;
@@ -81,6 +81,9 @@ pub(crate) struct ImeMirror {
     /// selection has moved; a rejected import means no import is coming,
     /// so the next sync must reassert the app's state instead of waiting.
     selection_import_rejected: Cell<bool>,
+    /// The input field whose handler was installed last. GPUI reports no focus
+    /// change when the focus moves from one text input directly to another.
+    input_field: Cell<Option<FocusId>>,
 }
 
 impl ImeMirror {
@@ -129,6 +132,7 @@ impl ImeMirror {
             window_hint: Cell::new(0),
             sync_scheduled: Cell::new(false),
             selection_import_rejected: Cell::new(false),
+            input_field: Cell::new(None),
         };
         // Until an input handler asks otherwise, the element is an IME
         // conduit, not a form field: browser-side text assistance would
@@ -267,6 +271,11 @@ impl ImeMirror {
         self.selection.set((selection_start, selection_end));
     }
 
+    /// Records the field that IME edits go to, and returns whether it changed.
+    pub(crate) fn set_input_field(&self, field: Option<FocusId>) -> bool {
+        self.input_field.replace(field) != field
+    }
+
     /// Records that an element selection move could not be imported, so
     /// the next sync reasserts the app's state rather than deferring to an
     /// import that is no longer coming.
@@ -355,10 +364,11 @@ impl ImeMirror {
                 .with_input_handler(|handler| handler.selected_text_range(false))
                 .flatten();
             let Some(selection) = selection else {
-                if !mirror.text.borrow().is_empty() {
+                // The element can hold text that was typed while nothing took it.
+                if !mirror.element.value().is_empty() {
                     mirror.element.set_value("");
-                    mirror.text.borrow_mut().clear();
                 }
+                mirror.text.borrow_mut().clear();
                 mirror.selection.set((0, 0));
                 return;
             };
