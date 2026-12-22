@@ -1726,7 +1726,7 @@ impl accesskit::ActionHandler for A11yActionHandler {
 #[implement(IDropTarget)]
 struct WindowsDragDropHandler(
     Rc<WindowsWindowInner>,
-    /// The answer to the drag over the window: `DROPEFFECT_NONE` unless it carries files.
+    /// The answer to the drag over the window: `DROPEFFECT_NONE` unless the source offers files for copying.
     Cell<DROPEFFECT>,
 );
 
@@ -1763,7 +1763,8 @@ impl IDropTarget_Impl for WindowsDragDropHandler_Impl {
             };
             let cursor_position = POINT { x: pt.x, y: pt.y };
             self.1.set(DROPEFFECT_NONE);
-            if idata_obj.QueryGetData(&config as _) == S_OK
+            if (*pdweffect & DROPEFFECT_COPY) != DROPEFFECT_NONE
+                && idata_obj.QueryGetData(&config as _) == S_OK
                 && let Some(mut idata) = idata_obj.GetData(&config as _).log_err()
                 && !idata.u.hGlobal.is_invalid()
             {
