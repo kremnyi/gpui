@@ -709,6 +709,14 @@ mod tests {
         assert_is_superset("foo || bar || baz", "bar", true);
         assert_is_superset("foo || bar || baz", "quux", false);
 
+        assert_is_superset("foo || bar", "bar || foo", true);
+        assert_is_superset("foo || bar || baz", "baz || foo", true);
+        assert_is_superset("foo || bar", "foo || baz", false);
+        assert_is_superset("foo || bar", "(foo || bar) && baz", true);
+        assert_is_superset("foo && bar", "bar && foo", true);
+        assert_is_superset("foo && bar", "bar && baz && foo", true);
+        assert_is_superset("foo && bar", "bar && baz", false);
+
         #[track_caller]
         fn assert_is_superset(a: &str, b: &str, result: bool) {
             let a = KeyBindingContextPredicate::parse(a).unwrap();
