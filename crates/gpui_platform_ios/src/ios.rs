@@ -4,6 +4,7 @@ mod application;
 mod bidi;
 mod display;
 mod events;
+mod pasteboard;
 mod platform;
 mod text_input;
 mod window;

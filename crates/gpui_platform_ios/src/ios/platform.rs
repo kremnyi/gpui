@@ -8,7 +8,7 @@
 //! - Touch-based input instead of mouse
 //! - System keyboard handling differs significantly
 
-use super::{CallbackSlot, application::IosApplicationState};
+use super::{CallbackSlot, application::IosApplicationState, pasteboard};
 use super::{IosDisplay, IosWindow};
 use anyhow::anyhow;
 use block2::RcBlock;
@@ -386,17 +386,11 @@ impl Platform for IosPlatform {
     }
 
     fn write_to_clipboard(&self, item: ClipboardItem) {
-        let pasteboard = UIPasteboard::generalPasteboard();
-        if let Some(text) = item.text() {
-            unsafe { pasteboard.setString(Some(&NSString::from_str(&text))) };
-        }
+        pasteboard::write(&UIPasteboard::generalPasteboard(), &item);
     }
 
     fn read_from_clipboard(&self) -> Option<ClipboardItem> {
-        let pasteboard = UIPasteboard::generalPasteboard();
-        Some(ClipboardItem::new_string(
-            unsafe { pasteboard.string() }?.to_string(),
-        ))
+        pasteboard::read(&UIPasteboard::generalPasteboard())
     }
 
     fn write_credentials(&self, url: &str, username: &str, password: &[u8]) -> Task<Result<()>> {
