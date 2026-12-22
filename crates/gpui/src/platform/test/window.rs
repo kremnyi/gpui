@@ -1129,6 +1129,18 @@ mod tests {
     use std::{cell::Cell, rc::Rc};
 
     #[gpui::test]
+    fn window_management_requests_do_not_panic(cx: &mut TestAppContext) {
+        let cx = cx.add_empty_window();
+
+        cx.update(|window, cx| {
+            window.minimize_window();
+            window.start_window_move();
+            window.show_window_menu(point(px(1.), px(1.)));
+            cx.reveal_path(std::path::Path::new("file.txt"));
+        });
+    }
+
+    #[gpui::test]
     async fn maximized_window_opens_and_restores(cx: &mut TestAppContext) {
         let bounds = Bounds::new(point(px(10.), px(20.)), size(px(400.), px(300.)));
         let window = cx
