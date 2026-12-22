@@ -6,7 +6,7 @@ use std::{
 
 use bytes::Bytes;
 use futures::AsyncRead;
-use http_body::{Body, Frame};
+use http_body::{Body, Frame, SizeHint};
 use serde::Serialize;
 
 /// Based on the implementation of AsyncBody in
@@ -134,6 +134,20 @@ impl Body for AsyncBody {
     type Data = Bytes;
     type Error = std::io::Error;
 
+    fn is_end_stream(&self) -> bool {
+        self.size_hint().exact() == Some(0)
+    }
+
+    fn size_hint(&self) -> SizeHint {
+        match &self.0 {
+            Inner::Empty => SizeHint::with_exact(0),
+            Inner::Bytes(cursor) => SizeHint::with_exact(
+                (cursor.get_ref().len() as u64).saturating_sub(cursor.position()),
+            ),
+            Inner::AsyncReader(_) => SizeHint::default(),
+        }
+    }
+
     fn poll_frame(
         mut self: Pin<&mut Self>,
         cx: &mut std::task::Context<'_>,
@@ -148,5 +162,21 @@ impl Body for AsyncBody {
             Poll::Ready(Err(e)) => Poll::Ready(Some(Err(e))),
             Poll::Pending => Poll::Pending,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn in_memory_bodies_report_their_length() {
+        let empty = AsyncBody::empty();
+        assert!(empty.is_end_stream());
+        assert_eq!(empty.size_hint().exact(), Some(0));
+
+        let bytes = AsyncBody::from("hello");
+        assert!(!bytes.is_end_stream());
+        assert_eq!(bytes.size_hint().exact(), Some(5));
     }
 }
