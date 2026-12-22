@@ -1,0 +1,34 @@
+info: component rustfmt is up to date
+info: component clippy is up to date
+crates/gpui_platform_web/src/event_translation.rs
+crates/gpui_platform_web/src/events.rs
+    Checking icu_locale_fallback v2.4.0
+    Checking uuid v1.29.3
+    Checking rgb v0.8.53
+   Compiling pin-project-internal v1.2.0
+   Compiling enumn v0.1.14
+   Compiling strum_macros v0.28.0
+    Checking accesskit v0.25.2
+    Checking resvg v0.51.0
+    Checking icu_segmenter v2.4.0
+    Checking pin-project v1.2.0
+    Checking gpui_scheduler v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_scheduler)
+    Checking swash v0.2.10
+    Checking gpui_http_client v0.3.0 (/home/runner/work/gpui/gpui/crates/http_client)
+    Checking gpui_shared_string v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_shared_string)
+    Checking harfrust v0.5.2
+    Checking strum v0.28.0
+    Checking wasm-bindgen-futures v0.4.80
+    Checking jiff v1.1.1
+    Checking derive_more v2.1.1
+    Checking gpui_refineable v0.3.0 (/home/runner/work/gpui/gpui/crates/refineable)
+   Compiling gpui-macros v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_macros)
+    Checking cosmic-text v0.19.0
+    Checking console_error_panic_hook v0.1.7
+    Checking wgpu-types v31.0.1
+    Checking glow v0.18.0
+    Checking wgpu-naga-bridge v31.0.1
+    Checking wgpu-core-deps-wasm v31.0.1
+    Checking gpui_renderer_wgpu v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_renderer_wgpu)
+    Checking gpui_platform_web v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_platform_web)
+    Finished `dev` profile [unoptimized] target(s) in 1m 02s
