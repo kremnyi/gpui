@@ -6,6 +6,7 @@ use std::{
 
 use calloop::{LoopHandle, PostAction};
 use filedescriptor::{FileDescriptor, Pipe};
+use uuid::Uuid;
 use wayland_client::{Connection, protocol::wl_data_offer::WlDataOffer};
 use wayland_protocols::wp::primary_selection::zv1::client::zwp_primary_selection_offer_v1::ZwpPrimarySelectionOfferV1;
 
@@ -160,7 +161,8 @@ impl Clipboard {
         Self {
             connection,
             loop_handle,
-            self_mime: format!("pid/{}", std::process::id()),
+            // Not the process ID, which two sandboxed apps can share.
+            self_mime: format!("application/x-gpui-clipboard-{}", Uuid::new_v4()),
 
             contents: None,
             primary_contents: None,
@@ -332,6 +334,18 @@ mod tests {
         assert_eq!(Clipboard::mime_types(&image), [png.format.mime_type()]);
         let text = ClipboardItem::new_string("hello".into());
         assert_eq!(Clipboard::mime_types(&text), TEXT_MIME_TYPES);
+    }
+
+    #[test]
+    fn clipboards_with_the_same_process_id_do_not_claim_each_others_offers() {
+        let clipboard = || {
+            let (client, _server) = UnixStream::pair().unwrap();
+            let connection = Connection::from_socket(client).unwrap();
+            let event_loop = calloop::EventLoop::try_new().unwrap();
+            Clipboard::new(connection, event_loop.handle())
+        };
+        // Sandboxed apps have their own process IDs, so two of them can have the same one.
+        assert_ne!(clipboard().self_mime(), clipboard().self_mime());
     }
 
     #[test]
