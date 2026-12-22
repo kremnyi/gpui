@@ -1143,6 +1143,29 @@ mod tests {
     }
 
     #[test]
+    fn test_possible_next_bindings_exclude_chords_shadowed_by_a_shorter_one() {
+        let keymap = Keymap::new(vec![
+            KeyBinding::new("ctrl-k a b", ActionAlpha {}, None),
+            KeyBinding::new("ctrl-k a", ActionBeta {}, None),
+            KeyBinding::new("ctrl-k a c", ActionGamma {}, None),
+            KeyBinding::new("ctrl-k d e", ActionAlpha {}, None),
+            KeyBinding::new("ctrl-k d", ActionBeta {}, None),
+        ]);
+
+        let bindings =
+            keymap.possible_next_bindings_for_input(&[Keystroke::parse("ctrl-k").unwrap()], &[]);
+        assert_eq!(
+            describe_bindings(&bindings),
+            vec![
+                ("ctrl-k d".to_string(), "test_only::ActionBeta"),
+                ("ctrl-k a c".to_string(), "test_only::ActionGamma"),
+                ("ctrl-k a".to_string(), "test_only::ActionBeta"),
+                ("ctrl-k a b".to_string(), "test_only::ActionAlpha"),
+            ]
+        );
+    }
+
+    #[test]
     fn test_possible_next_bindings_keep_user_binding_over_base_keymap_null() {
         const USER: KeyBindingMetaIndex = KeyBindingMetaIndex(0);
         const BASE: KeyBindingMetaIndex = KeyBindingMetaIndex(2);
