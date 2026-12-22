@@ -217,8 +217,11 @@ impl Toasts {
             },
         ))?;
 
-        if let Some(previous) = self.active_toasts.remove(&notification.tag) {
-            notifier.Hide(&previous)?;
+        // Hiding fails for a toast that the user or Windows already removed.
+        if let Some(previous) = self.active_toasts.remove(&notification.tag)
+            && let Err(error) = notifier.Hide(&previous)
+        {
+            log::debug!("the replaced system notification is already gone: {error}");
         }
         notifier.Show(&toast)?;
         self.active_toasts.insert(notification.tag, toast);
