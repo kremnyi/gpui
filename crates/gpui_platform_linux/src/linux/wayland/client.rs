@@ -2246,6 +2246,8 @@ impl Dispatch<wl_keyboard::WlKeyboard, ()> for WaylandClientStatePtr {
                 state.enter_token.take();
                 // Prevent keyboard events from repeating after opening e.g. a file chooser and closing it quickly
                 state.repeat.current_id += 1;
+                // Leaving lifts every key, and the client is not told about later releases.
+                state.modifiers = Modifiers::default();
                 state.restore_cursor_after_hide();
 
                 if let Some(window) = keyboard_focused_window {
