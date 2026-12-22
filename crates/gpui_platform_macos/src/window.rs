@@ -1594,16 +1594,26 @@ impl PlatformWindow for MacWindow {
     }
 
     fn resize(&mut self, size: Size<Pixels>) {
+        let state = self.0.clone();
         let this = self.0.lock();
         let window = this.native_window;
         let closed = this.closed.clone();
         this.foreground_executor
             .spawn(async move {
-                if_window_not_closed(closed, || unsafe {
-                    let _: () = msg_send![window, setContentSize: NSSize {
-                        width: size.width.as_f32() as f64,
-                        height: size.height.as_f32() as f64,
-                    }];
+                if_window_not_closed(closed, || {
+                    {
+                        let this = state.lock();
+                        if this.is_fullscreen() || this.simple_fullscreen_state.is_some() {
+                            return;
+                        }
+                    }
+                    // SAFETY: the window is open, and this is the main thread.
+                    unsafe {
+                        let _: () = msg_send![window, setContentSize: NSSize {
+                            width: size.width.as_f32() as f64,
+                            height: size.height.as_f32() as f64,
+                        }];
+                    }
                 })
             })
             .detach();
