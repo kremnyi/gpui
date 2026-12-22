@@ -1021,15 +1021,7 @@ impl Platform for LinuxPlatform {
         executor.spawn(async move {
             let keyring = oo7::Keyring::new().await?;
             keyring.unlock().await?;
-            keyring
-                .create_item(
-                    &key,
-                    &[(CREDENTIAL_KEY_ATTRIBUTE, &key), ("username", &username)],
-                    password,
-                    true,
-                )
-                .await?;
-            Ok(())
+            write_keyring_item(&keyring, &key, &username, password).await
         })
     }
 
@@ -1062,15 +1054,7 @@ impl Platform for LinuxPlatform {
         executor.spawn(async move {
             let keyring = oo7::Keyring::new().await?;
             keyring.unlock().await?;
-
-            let items = keyring
-                .search_items(&[(CREDENTIAL_KEY_ATTRIBUTE, &key)])
-                .await?;
-            if let Some(item) = items.first() {
-                item.delete().await?;
-            }
-
-            Ok(())
+            delete_keyring_items(&keyring, &key).await
         })
     }
 
@@ -1123,6 +1107,33 @@ impl Platform for LinuxPlatform {
     }
 
     fn add_recent_document(&self, _path: &Path) {}
+}
+
+async fn write_keyring_item(
+    keyring: &oo7::Keyring,
+    key: &str,
+    username: &str,
+    password: Vec<u8>,
+) -> Result<()> {
+    keyring
+        .create_item(
+            key,
+            &[(CREDENTIAL_KEY_ATTRIBUTE, key), ("username", username)],
+            password,
+            true,
+        )
+        .await?;
+    Ok(())
+}
+
+async fn delete_keyring_items(keyring: &oo7::Keyring, key: &str) -> Result<()> {
+    let items = keyring
+        .search_items(&[(CREDENTIAL_KEY_ATTRIBUTE, key)])
+        .await?;
+    if let Some(item) = items.first() {
+        item.delete().await?;
+    }
+    Ok(())
 }
 
 /// Linux appends ` (deleted)` to the path of the running executable once it has been removed, for
@@ -1780,6 +1791,51 @@ mod tests {
             [(PowerMode::LowPower, false), (PowerMode::Balanced, true)]
         );
         Ok(())
+    }
+
+    #[test]
+    fn a_credential_key_holds_one_username() -> anyhow::Result<()> {
+        let path = env::temp_dir().join(format!("gpui-credentials-{}", uuid::Uuid::new_v4()));
+        let result = async_io::block_on(async {
+            let keyring =
+                oo7::Keyring::sandboxed_with_path(&path, oo7::Secret::blob([7; 64])).await?;
+            for key in ["https://a.example", "https://b.example"] {
+                write_keyring_item(&keyring, key, "first", b"old".to_vec()).await?;
+            }
+            write_keyring_item(&keyring, "https://a.example", "second", b"new".to_vec()).await?;
+
+            let items = keyring
+                .search_items(&[(CREDENTIAL_KEY_ATTRIBUTE, "https://a.example")])
+                .await?;
+            assert_eq!(items.len(), 1);
+            assert_eq!(items[0].attributes().await?["username"], "second");
+            assert_eq!(items[0].secret().await?.as_bytes(), b"new");
+
+            // Earlier versions could leave several usernames under one key.
+            for username in ["first", "second"] {
+                keyring
+                    .create_item(
+                        "https://a.example",
+                        &[
+                            (CREDENTIAL_KEY_ATTRIBUTE, "https://a.example"),
+                            ("username", username),
+                        ],
+                        "old",
+                        true,
+                    )
+                    .await?;
+            }
+            delete_keyring_items(&keyring, "https://a.example").await?;
+            let remaining = keyring.items().await?;
+            assert_eq!(remaining.len(), 1);
+            assert_eq!(
+                remaining[0].attributes().await?[CREDENTIAL_KEY_ATTRIBUTE],
+                "https://b.example"
+            );
+            anyhow::Ok(())
+        });
+        std::fs::remove_file(&path).ok();
+        result
     }
 
     #[cfg(any(feature = "wayland", feature = "x11"))]
