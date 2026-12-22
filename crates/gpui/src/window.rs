@@ -12106,6 +12106,46 @@ mod tests {
     }
 
     #[gpui::test]
+    fn test_glyphs_left_of_the_window_keep_their_subpixel_offset(cx: &mut TestAppContext) {
+        let mut cx = TestAppContext::build_with_text_system(
+            cx.dispatcher.clone(),
+            None,
+            std::sync::Arc::new(
+                crate::text_system::font_resolution_tests::CountingTextSystem::new(1),
+            ),
+        );
+        test_paint_at_scales(&mut cx, |window| {
+            let scale = window.scale_factor();
+            for variant in 0..4 {
+                window.clear_painted_scene();
+                for device_x in [2., -6.] {
+                    let x = device_x + variant as f32 / 4.;
+                    window
+                        .paint_glyph(
+                            point(px(x / scale), px(20.)),
+                            crate::FontId(1),
+                            crate::GlyphId(1),
+                            px(16.),
+                            crate::black(),
+                        )
+                        .unwrap();
+                }
+                let sprites = &window.flatten_painted_scene().monochrome_sprites;
+                let [inside, outside] = sprites.as_slice() else {
+                    panic!("expected two glyphs, got {sprites:?}");
+                };
+                assert_eq!(outside.tile, inside.tile, "variant {variant}");
+                assert_eq!(
+                    outside.bounds.origin.x + ScaledPixels(8.),
+                    inside.bounds.origin.x,
+                    "variant {variant}"
+                );
+            }
+        });
+        cx.quit();
+    }
+
+    #[gpui::test]
     fn test_empty_content_masks_remain_empty_when_snapped(cx: &mut TestAppContext) {
         test_paint_at_scales(cx, |window| {
             let viewport = ContentMask {

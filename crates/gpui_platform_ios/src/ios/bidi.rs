@@ -74,7 +74,13 @@ fn visual_step_once(text: &str, offset_utf16: usize, is_left: bool) -> Option<us
         paragraph_bounds_utf16(text, offset_utf16.min(total_utf16));
 
     if paragraph.is_empty() {
-        return step_across_paragraph(text, para_start_utf16, para_end_utf16, total_utf16, !is_left);
+        return step_across_paragraph(
+            text,
+            para_start_utf16,
+            para_end_utf16,
+            total_utf16,
+            !is_left,
+        );
     }
 
     let bidi = BidiInfo::new(paragraph, None);
@@ -82,7 +88,13 @@ fn visual_step_once(text: &str, offset_utf16: usize, is_left: bool) -> Option<us
     let para_is_rtl = para.level.is_rtl();
     let boundaries = unique_visual_boundaries(paragraph, para_start_utf16, para_end_utf16, &bidi);
     if boundaries.is_empty() {
-        return step_across_paragraph(text, para_start_utf16, para_end_utf16, total_utf16, !is_left);
+        return step_across_paragraph(
+            text,
+            para_start_utf16,
+            para_end_utf16,
+            total_utf16,
+            !is_left,
+        );
     }
 
     let pos = boundaries
