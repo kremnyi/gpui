@@ -841,6 +841,7 @@ pub(crate) struct DeferredDraw {
     parent_node: DispatchNodeId,
     element_id_stack: ElementIdStack,
     text_style_stack: Vec<TextStyleRefinement>,
+    image_cache_stack: Vec<AnyImageCache>,
     content_mask: Option<ContentMask<Pixels>>,
     rem_size: Pixels,
     element: Option<AnyElement>,
@@ -4483,6 +4484,8 @@ impl Window {
                             .clone_from(&deferred_draw.element_id_stack);
                         self.text_style_stack
                             .clone_from(&deferred_draw.text_style_stack);
+                        self.image_cache_stack
+                            .clone_from(&deferred_draw.image_cache_stack);
                         (
                             deferred_draw.parent_node,
                             deferred_draw.current_view,
@@ -4519,6 +4522,7 @@ impl Window {
                     deferred_draw.element = Some(element);
                     self.element_id_stack.clear();
                     self.text_style_stack.clear();
+                    self.image_cache_stack.clear();
                 } else {
                     let deferred_draw = &self.rendered_frame.deferred_draws[draw_id];
                     let record_id = deferred_draw
@@ -4560,7 +4564,9 @@ impl Window {
 
             if let Some(mut element) = element {
                 let (parent_node, current_view, content_mask, rem_size) = {
-                    let deferred_draw = &self.rendered_frame.deferred_draws[draw_id];
+                    let deferred_draw = &mut self.rendered_frame.deferred_draws[draw_id];
+                    // Taken, not cloned, so the frame doesn't keep the caches alive.
+                    self.image_cache_stack = mem::take(&mut deferred_draw.image_cache_stack);
                     self.element_id_stack
                         .clone_from(&deferred_draw.element_id_stack);
                     self.text_style_stack
@@ -4597,6 +4603,7 @@ impl Window {
                 deferred_draw.paint_layouts = paint_layouts;
                 self.element_id_stack.clear();
                 self.text_style_stack.clear();
+                self.image_cache_stack.clear();
             } else {
                 let (mut prepaint_layouts, mut paint_layouts) = {
                     let deferred_draw = &self.rendered_frame.deferred_draws[draw_id];
@@ -5196,6 +5203,7 @@ impl Window {
             parent_node,
             element_id_stack: self.element_id_stack.clone(),
             text_style_stack: self.text_style_stack.clone(),
+            image_cache_stack: self.image_cache_stack.clone(),
             content_mask,
             rem_size: self.rem_size(),
             priority,
