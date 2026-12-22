@@ -697,8 +697,16 @@ impl X11Client {
                                 .log_err()
                                 .unwrap_or_else(WindowButtonLayout::linux_default);
                             client.with_common(|common| common.button_layout = layout);
-                            for window in client.0.borrow_mut().windows.values_mut() {
-                                window.window.set_button_layout();
+                            // Observers run inside the callback and can use the client.
+                            let windows = client
+                                .0
+                                .borrow()
+                                .windows
+                                .values()
+                                .map(|window| window.window.clone())
+                                .collect::<Vec<_>>();
+                            for window in windows {
+                                window.set_button_layout();
                             }
                         }
                         XDPEvent::CursorTheme(_) | XDPEvent::CursorSize(_) => {
