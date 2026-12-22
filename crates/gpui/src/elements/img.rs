@@ -408,15 +408,13 @@ impl Element for Img {
             |style, window, cx| {
                 let cache = window.resolve_image_cache(self.image_cache.as_ref());
                 if let Some(Ok(data)) = source.use_data(cache, window, cx) {
-                    // A custom source can return a different image than it did during layout.
-                    let Some(last_frame) = data.frame_count().checked_sub(1) else {
+                    if data.frame_count() == 0 {
                         return;
-                    };
-                    let frame_index = layout_state.frame_index.min(last_frame);
+                    }
                     let new_bounds = self
                         .style
                         .object_fit
-                        .get_bounds(bounds, data.size(frame_index));
+                        .get_bounds(bounds, data.size(layout_state.frame_index));
                     let corner_radii = style.corner_radii.to_pixels(window.rem_size());
                     window
                         .paint_image(
@@ -424,7 +422,7 @@ impl Element for Img {
                             new_bounds,
                             corner_radii,
                             data,
-                            frame_index,
+                            layout_state.frame_index,
                             self.style.grayscale,
                         )
                         .log_err();
@@ -1023,38 +1021,6 @@ mod tests {
                 .id(TEST_IMG_ID)
                 .into_any_element()
         });
-    }
-
-    #[gpui::test]
-    fn image_source_can_change_between_layout_and_paint(cx: &mut TestAppContext) {
-        let window = cx.add_empty_window();
-        let animation = test_image(5);
-        let still = test_image(1);
-        window.draw(point(px(0.), px(0.)), size(px(100.), px(100.)), |_, _| {
-            div()
-                .child(img(animation.clone()).id(TEST_IMG_ID))
-                .child(seed_frame_index(1))
-                .into_any_element()
-        });
-
-        let source = ImageSource::Custom(Arc::new({
-            let still = still.clone();
-            move |window, _| {
-                Some(Ok(if window.invalidator.is_paint() {
-                    still.clone()
-                } else {
-                    animation.clone()
-                }))
-            }
-        }));
-        window.draw(point(px(0.), px(0.)), size(px(100.), px(100.)), |_, _| {
-            img(source)
-                .id(TEST_IMG_ID)
-                .size(px(24.))
-                .object_fit(ObjectFit::Fill)
-                .into_any_element()
-        });
-        window.update(|window, _| assert!(window.has_image_frame_atlas_entry(still.id, 0)));
     }
 
     fn record_frame_index(observed: Arc<std::sync::atomic::AtomicUsize>) -> impl IntoElement {

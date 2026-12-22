@@ -4,7 +4,7 @@ use itertools::Itertools;
 use smallvec::SmallVec;
 use windows::{
     Win32::{
-        Foundation::{E_ACCESSDENIED, PROPERTYKEY},
+        Foundation::PROPERTYKEY,
         System::Com::{CLSCTX_INPROC_SERVER, CoCreateInstance, StructuredStorage::PROPVARIANT},
         UI::{
             Controls::INFOTIPSIZE,
@@ -185,14 +185,7 @@ fn add_recent_folders(
         }
 
         if tasks.GetCount().unwrap_or(0) > 0 {
-            match list.AppendCategory(&HSTRING::from("Recent Folders"), &tasks) {
-                // Windows refuses categories while the user has recently opened items turned off,
-                // but still accepts the dock menu.
-                Err(error) if error.code() == E_ACCESSDENIED => {
-                    log::info!("Windows refused the recent folders in the jump list: {error}");
-                }
-                result => result?,
-            }
+            list.AppendCategory(&HSTRING::from("Recent Folders"), &tasks)?;
         }
         Ok(())
     }
@@ -234,12 +227,7 @@ fn create_shell_link(
 mod tests {
     use std::path::PathBuf;
 
-    use gpui::SharedString;
-    use smallvec::smallvec;
-    use windows::Win32::System::{
-        Com::COINIT_APARTMENTTHREADED,
-        Registry::{HKEY, HKEY_CURRENT_USER, KEY_ALL_ACCESS, RegLoadAppKeyW, RegOverridePredefKey},
-    };
+    use windows::Win32::System::Com::COINIT_APARTMENTTHREADED;
     use windows::core::HSTRING;
 
     use super::{recent_folder_arguments, update_jump_list};
@@ -249,56 +237,6 @@ mod tests {
     fn jump_list_without_dock_menu_is_committed() -> anyhow::Result<()> {
         let _com = ComApartment::new(COINIT_APARTMENTTHREADED)?;
         update_jump_list(&[], &[])?;
-        Ok(())
-    }
-
-    #[test]
-    #[allow(clippy::disallowed_methods)]
-    fn jump_list_is_committed_while_recent_items_are_off() -> anyhow::Result<()> {
-        const HIVE_ENV: &str = "GPUI_JUMP_LIST_HIVE";
-        const COMPLETED: &str = "The jump list was committed";
-
-        if let Some(hive) = std::env::var_os(HIVE_ENV) {
-            // Give this process its own `HKEY_CURRENT_USER`, so the user's setting isn't touched.
-            let mut key = HKEY::default();
-            unsafe {
-                RegLoadAppKeyW(&HSTRING::from(hive), &mut key, KEY_ALL_ACCESS.0, 0, None).ok()?;
-                RegOverridePredefKey(HKEY_CURRENT_USER, Some(key)).ok()?;
-            }
-            windows_registry::CURRENT_USER
-                .create(r"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced")?
-                .set_u32("Start_TrackDocs", 0)?;
-
-            let _com = ComApartment::new(COINIT_APARTMENTTHREADED)?;
-            update_jump_list(
-                &[smallvec![PathBuf::from(r"C:\App Data")]],
-                &[SharedString::from("New Window")],
-            )?;
-            println!("{COMPLETED}");
-            return Ok(());
-        }
-
-        let directory = std::env::temp_dir().join(format!("gpui-jump-list-{}", std::process::id()));
-        std::fs::create_dir_all(&directory)?;
-        let output = gpui_util::new_std_command(std::env::current_exe()?)
-            .args([
-                "--exact",
-                "destination_list::tests::jump_list_is_committed_while_recent_items_are_off",
-                "--nocapture",
-            ])
-            .env(HIVE_ENV, directory.join("user.dat"))
-            .output();
-        std::fs::remove_dir_all(&directory)?;
-        let output = output?;
-
-        // libtest also exits successfully when the exact filter matches no tests.
-        let stdout = String::from_utf8_lossy(&output.stdout);
-        assert!(
-            output.status.success() && stdout.contains(COMPLETED),
-            "child test did not complete (status {:?})\nstdout:\n{stdout}\nstderr:\n{}",
-            output.status,
-            String::from_utf8_lossy(&output.stderr),
-        );
         Ok(())
     }
 

@@ -56,7 +56,7 @@ impl SystemNotificationState {
             builder.action(&transport_id, &action.label);
             action_ids.insert(transport_id, action.id.clone());
         }
-        let mut built = builder.finalize();
+        let built = builder.finalize();
 
         let sender = self.response_sender.clone();
         let tag = notification.tag.clone();
@@ -66,9 +66,6 @@ impl SystemNotificationState {
             .dedicated()
             .name("system-notification")
             .spawn(move |_| async move {
-                // Without an answer, `show` fails for the same reason and logs it.
-                let capabilities = notify_rust::get_capabilities().unwrap_or_default();
-                built.body = plain_body(&built.body, &capabilities);
                 match built.show() {
                 Ok(handle) => handle.wait_for_action(|action| {
                     let action_id = match action {
@@ -128,18 +125,6 @@ impl SystemNotificationState {
     }
 }
 
-/// Escapes `body` for servers that read it as markup, so that they show it as written.
-/// <https://specifications.freedesktop.org/notification/latest/markup.html>
-fn plain_body(body: &str, capabilities: &[String]) -> String {
-    if capabilities.iter().any(|name| name == "body-markup") {
-        body.replace('&', "&amp;")
-            .replace('<', "&lt;")
-            .replace('>', "&gt;")
-    } else {
-        body.to_owned()
-    }
-}
-
 fn response_action_id(
     transport_id: &str,
     action_ids: &FxHashMap<String, SharedString>,
@@ -154,19 +139,6 @@ fn response_action_id(
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn body_is_escaped_only_for_servers_that_read_markup() {
-        let body = "Tom &amp; Jerry <b>S01</b> <new";
-        let plain = "body".to_string();
-        let markup = "body-markup".to_string();
-
-        assert_eq!(
-            plain_body(body, &[plain.clone(), markup]),
-            "Tom &amp;amp; Jerry &lt;b&gt;S01&lt;/b&gt; &lt;new"
-        );
-        assert_eq!(plain_body(body, &[plain]), body);
-    }
 
     #[test]
     fn caller_action_ids_do_not_collide_with_transport_action_ids() {
