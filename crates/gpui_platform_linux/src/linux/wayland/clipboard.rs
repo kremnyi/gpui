@@ -325,6 +325,18 @@ mod tests {
     }
 
     #[test]
+    fn clipboards_with_the_same_process_id_do_not_claim_each_others_offers() {
+        let clipboard = || {
+            let (client, _server) = UnixStream::pair().unwrap();
+            let connection = Connection::from_socket(client).unwrap();
+            let event_loop = calloop::EventLoop::try_new().unwrap();
+            Clipboard::new(connection, event_loop.handle())
+        };
+        // Sandboxed apps have their own process IDs, so two of them can have the same one.
+        assert_ne!(clipboard().self_mime(), clipboard().self_mime());
+    }
+
+    #[test]
     fn drags_do_not_push_out_the_clipboard_offer() {
         #[derive(Debug, PartialEq)]
         struct Offer(u32);
