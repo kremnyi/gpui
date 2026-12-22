@@ -441,9 +441,12 @@ impl Interpolate for Rgba {
 
 impl Interpolate for Hsla {
     fn interpolate(from: Self, to: Self, phase: f32) -> Self {
-        let hue_delta = (to.h - from.h + 0.5).rem_euclid(1.0) - 0.5;
+        // The hue of a gray has no meaning, so keep the hue of the other color.
+        let from_hue = if from.s == 0.0 { to.h } else { from.h };
+        let to_hue = if to.s == 0.0 { from_hue } else { to.h };
+        let hue_delta = (to_hue - from_hue + 0.5).rem_euclid(1.0) - 0.5;
         Self {
-            h: (from.h + hue_delta * phase).rem_euclid(1.0),
+            h: (from_hue + hue_delta * phase).rem_euclid(1.0),
             s: f32::interpolate(from.s, to.s, phase),
             l: f32::interpolate(from.l, to.l, phase),
             a: f32::interpolate(from.a, to.a, phase),
@@ -663,6 +666,20 @@ mod tests {
         assert!((result.s - 0.75).abs() < EPSILON);
         assert!((result.l - 0.625).abs() < EPSILON);
         assert!((result.a - 0.75).abs() < EPSILON);
+    }
+
+    #[test]
+    fn hsla_interpolation_ignores_the_hue_of_grays() {
+        let blue = crate::blue();
+        for gray in [crate::white(), crate::transparent_black()] {
+            for color in [
+                AnimationPhase(0.5).interpolate(gray, blue),
+                AnimationPhase(0.5).interpolate(blue, gray),
+            ] {
+                assert!((color.h - blue.h).abs() < EPSILON, "{color:?}");
+                assert!((color.s - blue.s / 2.0).abs() < EPSILON, "{color:?}");
+            }
+        }
     }
 
     #[test]
