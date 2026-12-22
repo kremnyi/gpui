@@ -140,7 +140,7 @@ impl Render for FallbackPromptRenderer {
                     .justify_around()
                     .text_sm()
                     .mb_2()
-                    .child(div().child(detail))
+                    .child(div().overflow_hidden().child(detail))
             }))
             .children(self.actions.iter().enumerate().map(|(ix, action)| {
                 div()
@@ -242,9 +242,35 @@ mod tests {
     use crate::{
         Context, InteractiveElement as _, IntoElement, Modifiers, PromptLevel, Render,
         StatefulInteractiveElement as _, Styled as _, TestAppContext, Window, div,
-        fallback_prompt_renderer, point, px,
+        fallback_prompt_renderer, point, px, white,
     };
     use std::{cell::Cell, rc::Rc};
+
+    #[gpui::test]
+    fn fallback_prompt_wraps_a_long_detail(cx: &mut TestAppContext) {
+        let cx = cx.add_empty_window();
+        let mut prompt_height = |detail: &str| {
+            cx.update(|window, cx| {
+                cx.set_prompt_builder(fallback_prompt_renderer);
+                drop(window.prompt(PromptLevel::Info, "message", Some(detail), &["Ok"], cx));
+                window.draw(cx).clear(cx);
+                window
+                    .rendered_frame
+                    .scene
+                    .quads
+                    .iter()
+                    .find(|quad| quad.background.solid == white())
+                    .expect("the prompt should paint its background")
+                    .bounds
+                    .size
+                    .height
+            })
+        };
+
+        let short = prompt_height("detail");
+        let long = prompt_height(&"detail ".repeat(100));
+        assert!(long > short, "{long:?} <= {short:?}");
+    }
 
     #[gpui::test]
     fn fallback_prompt_keeps_clicks_from_the_window_beneath(cx: &mut TestAppContext) {

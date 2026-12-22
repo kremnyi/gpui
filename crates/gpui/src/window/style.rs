@@ -20,8 +20,11 @@ impl Style {
         cx: &mut App,
         continuation: impl FnOnce(&mut Window, &mut App),
     ) {
+        // A nested `debug_below` must leave the global to the outermost one.
         #[cfg(debug_assertions)]
-        if self.debug_below {
+        let sets_debug_below = self.debug_below && !cx.has_global::<DebugBelow>();
+        #[cfg(debug_assertions)]
+        if sets_debug_below {
             cx.set_global(DebugBelow)
         }
 
@@ -84,7 +87,7 @@ impl Style {
         }
 
         #[cfg(debug_assertions)]
-        if self.debug_below {
+        if sets_debug_below {
             cx.remove_global::<DebugBelow>();
         }
     }
@@ -93,5 +96,33 @@ impl Style {
         self.border_color
             .is_some_and(|color| !color.is_transparent())
             && self.border_widths.any(|length| !length.is_zero())
+    }
+}
+
+#[cfg(all(test, debug_assertions))]
+mod tests {
+    use crate::{TestAppContext, div, point, prelude::*, px, size};
+
+    #[gpui::test]
+    fn nested_debug_below_keeps_outlining_later_siblings(cx: &mut TestAppContext) {
+        let cx = cx.add_empty_window();
+
+        let [single, nested] = [false, true].map(|nested| {
+            cx.draw(point(px(0.), px(0.)), size(px(100.), px(100.)), |_, _| {
+                div()
+                    .size(px(50.))
+                    .debug_below()
+                    .child(
+                        div()
+                            .size(px(10.))
+                            .when(nested, |inner| inner.debug_below()),
+                    )
+                    .child(div().size(px(10.)))
+            });
+            cx.update(|window, _| window.rendered_frame.scene.quads.len())
+        });
+
+        assert_ne!(single, 0);
+        assert_eq!(nested, single);
     }
 }

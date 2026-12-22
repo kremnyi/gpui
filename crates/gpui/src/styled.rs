@@ -631,10 +631,10 @@ pub trait Styled: Sized {
     /// [Docs](https://tailwindcss.com/docs/text-decoration-line#underling-text)
     fn underline(mut self) -> Self {
         let style = self.text_style();
-        style.underline = Some(UnderlineStyle {
-            thickness: px(1.),
-            ..Default::default()
-        });
+        let underline = style.underline.get_or_insert_with(Default::default);
+        if underline.thickness == px(0.) {
+            underline.thickness = px(1.);
+        }
         self
     }
 
@@ -935,8 +935,8 @@ pub trait Styled: Sized {
 #[cfg(test)]
 mod tests {
     use crate::{
-        Context, IntoElement, Modifiers, Render, TestAppContext, VisualTestContext, Window, div,
-        point, prelude::*, px, size,
+        Context, IntoElement, Modifiers, Render, StyleRefinement, TestAppContext,
+        VisualTestContext, Window, div, point, prelude::*, px, red, size,
     };
 
     struct Link;
@@ -954,6 +954,27 @@ mod tests {
 
     fn underline_count(cx: &mut VisualTestContext) -> usize {
         cx.update(|window, _| window.rendered_frame.scene.underlines.len())
+    }
+
+    #[test]
+    fn underline_keeps_the_decoration_set_before_it() {
+        let mut before = StyleRefinement::default()
+            .text_decoration_wavy()
+            .text_decoration_2()
+            .text_decoration_color(red())
+            .underline();
+        let mut after = StyleRefinement::default()
+            .underline()
+            .text_decoration_wavy()
+            .text_decoration_2()
+            .text_decoration_color(red());
+        assert_eq!(before.text_style().underline, after.text_style().underline);
+
+        let mut plain = StyleRefinement::default()
+            .text_decoration_none()
+            .underline();
+        let underline = plain.text_style().underline.unwrap();
+        assert_eq!(underline.thickness, px(1.));
     }
 
     #[gpui::test]
