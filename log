@@ -1,0 +1,98 @@
+    Updating crates.io index
+   Compiling gpui v0.3.0 (D:\a\gpui\gpui\crates\gpui)
+   Compiling gpui_derive_refineable v0.3.0 (D:\a\gpui\gpui\crates\refineable\derive_refineable)
+   Compiling gpui_util v0.3.0 (D:\a\gpui\gpui\crates\gpui_util)
+   Compiling gpui_renderer_d3d11 v0.3.0 (D:\a\gpui\gpui\crates\gpui_renderer_d3d11)
+   Compiling gpui_scheduler v0.3.0 (D:\a\gpui\gpui\crates\gpui_scheduler)
+   Compiling gpui_shared_string v0.3.0 (D:\a\gpui\gpui\crates\gpui_shared_string)
+   Compiling gpui_sum_tree v0.3.0 (D:\a\gpui\gpui\crates\sum_tree)
+   Compiling gpui_http_client v0.3.0 (D:\a\gpui\gpui\crates\http_client)
+   Compiling gpui-macros v0.3.0 (D:\a\gpui\gpui\crates\gpui_macros)
+   Compiling gpui_refineable v0.3.0 (D:\a\gpui\gpui\crates\refineable)
+    Finished `test` profile [unoptimized] target(s) in 36.07s
+────────────
+ Nextest run ID d7bb4455-2a35-4796-8435-3ed57324532d with nextest profile: default
+    Starting 1 test across 1 binary (14 tests skipped)
+        FAIL [   0.313s] (1/1) gpui_renderer_d3d11 tests::replacing_devices_answers_the_requests_made_about_the_old_ones
+  stdout ───
+
+    running 1 test
+    test tests::replacing_devices_answers_the_requests_made_about_the_old_ones ... FAILED
+
+    failures:
+
+    failures:
+        tests::replacing_devices_answers_the_requests_made_about_the_old_ones
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 14 filtered out; finished in 0.30s
+
+  stderr ───
+
+    thread 'tests::replacing_devices_answers_the_requests_made_about_the_old_ones' (5932) panicked at crates\gpui_renderer_d3d11\src\gpui_renderer_d3d11.rs:132:9:
+    assertion failed: !requested.load(Ordering::Acquire)
+    stack backtrace:
+       0: std::panicking::panic_handler
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std\src\panicking.rs:676
+       1: core::panicking::panic_fmt
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core\src\panicking.rs:80
+       2: core::panicking::panic
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core\src\panicking.rs:150
+       3: <gpui::geometry::Bounds<gpui::geometry::DevicePixels>>::intersects
+       4: gpui_renderer_d3d11::tests::replacing_devices_answers_the_requests_made_about_the_old_ones::{closure#0}
+       5: <gpui_renderer_d3d11::tests::replacing_devices_answers_the_requests_made_about_the_old_ones::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+       6: core::ops::function::FnOnce::call_once
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core\src\ops\function.rs:250
+    note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+────────────
+     Summary [   0.315s] 1 test run: 0 passed, 1 failed, 14 skipped
+        FAIL [   0.313s] (1/1) gpui_renderer_d3d11 tests::replacing_devices_answers_the_requests_made_about_the_old_ones
+error: test run failed
+RED exit 100
+   Compiling gpui_renderer_d3d11 v0.3.0 (D:\a\gpui\gpui\crates\gpui_renderer_d3d11)
+    Finished `test` profile [unoptimized] target(s) in 2.70s
+────────────
+ Nextest run ID 9ec4ff19-ae94-4525-8dc9-fc2715ebce38 with nextest profile: default
+    Starting 1 test across 1 binary (14 tests skipped)
+        PASS [   0.021s] (1/1) gpui_renderer_d3d11 tests::replacing_devices_answers_the_requests_made_about_the_old_ones
+────────────
+     Summary [   0.021s] 1 test run: 1 passed, 14 skipped
+    Finished `test` profile [unoptimized] target(s) in 0.44s
+────────────
+ Nextest run ID 11eef192-5076-4051-aa83-c08cd89131bf with nextest profile: default
+    Starting 15 tests across 1 binary
+        PASS [   0.014s] ( 1/15) gpui_renderer_d3d11 damage::tests::another_target_or_a_reset_redraws_everything
+        PASS [   0.015s] ( 2/15) gpui_renderer_d3d11 damage::tests::damage_covers_where_a_primitive_was_and_is
+        PASS [   0.018s] ( 3/15) gpui_renderer_d3d11 damage::tests::distant_changes_expire_separately_for_each_buffer
+        PASS [   0.018s] ( 4/15) gpui_renderer_d3d11 damage::tests::dense_and_fragmented_changes_use_one_bounding_rectangle
+        PASS [   0.015s] ( 5/15) gpui_renderer_d3d11 damage::tests::only_primitives_that_changed_places_are_damaged
+        PASS [   0.015s] ( 6/15) gpui_renderer_d3d11 damage::tests::each_buffer_gets_the_changes_of_the_frames_it_missed
+        PASS [   0.026s] ( 7/15) gpui_renderer_d3d11 directx_atlas::tests::test_oversized_tiles_use_dedicated_exact_size_textures
+        PASS [   0.137s] ( 8/15) gpui_renderer_d3d11 headless::tests::dropping_a_renderer_destroys_its_target_view_without_another_frame
+        PASS [   0.129s] ( 9/15) gpui_renderer_d3d11 headless::tests::headless_renderer_reuses_target_for_same_size
+        PASS [   0.172s] (10/15) gpui_renderer_d3d11 headless::tests::distant_changes_leave_the_gap_untouched
+        PASS [   0.228s] (11/15) gpui_renderer_d3d11 headless::tests::gradients_look_the_same_with_and_without_the_shortcut_for_rectangles
+        PASS [   0.079s] (12/15) gpui_renderer_d3d11 headless::tests::sprites_are_redrawn_when_their_atlas_tile_is_replaced
+        PASS [   0.097s] (13/15) gpui_renderer_d3d11 headless::tests::renderer_restores_rasterizer_after_another_renderer_drops
+        PASS [   0.032s] (14/15) gpui_renderer_d3d11 tests::replacing_devices_answers_the_requests_made_about_the_old_ones
+        PASS [   0.333s] (15/15) gpui_renderer_d3d11 headless::tests::redrawing_changes_matches_redrawing_everything
+────────────
+     Summary [   0.501s] 15 tests run: 15 passed, 0 skipped
+info: component rustfmt is up to date
+info: component clippy is up to date
+crates/gpui_renderer_d3d11/src/gpui_renderer_d3d11.rs
+warning: in the working copy of 'crates/gpui_platform_ios/src/ios/bidi.rs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'crates/gpui_platform_windows/src/gpui_platform_windows.rs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'crates/gpui_platform_windows/src/vsync_cadence.rs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'crates/gpui_renderer_metal/src/metal_renderer.rs', LF will be replaced by CRLF the next time Git touches it
+   Compiling gpui v0.3.0 (D:\a\gpui\gpui\crates\gpui)
+   Compiling gpui_derive_refineable v0.3.0 (D:\a\gpui\gpui\crates\refineable\derive_refineable)
+    Checking gpui_scheduler v0.3.0 (D:\a\gpui\gpui\crates\gpui_scheduler)
+    Checking gpui_util v0.3.0 (D:\a\gpui\gpui\crates\gpui_util)
+   Compiling gpui_renderer_d3d11 v0.3.0 (D:\a\gpui\gpui\crates\gpui_renderer_d3d11)
+    Checking gpui_shared_string v0.3.0 (D:\a\gpui\gpui\crates\gpui_shared_string)
+    Checking gpui_http_client v0.3.0 (D:\a\gpui\gpui\crates\http_client)
+    Checking gpui_sum_tree v0.3.0 (D:\a\gpui\gpui\crates\sum_tree)
+   Compiling gpui-macros v0.3.0 (D:\a\gpui\gpui\crates\gpui_macros)
+    Checking gpui_refineable v0.3.0 (D:\a\gpui\gpui\crates\refineable)
+    Finished `dev` profile [unoptimized] target(s) in 17.17s
