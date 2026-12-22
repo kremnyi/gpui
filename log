@@ -1,0 +1,271 @@
+    Updating crates.io index
+   Compiling bitflags v2.13.2
+   Compiling windows-sys v0.101.0
+   Compiling slab v0.4.12
+   Compiling concurrent-queue v2.5.0
+   Compiling getrandom v0.4.4
+   Compiling fastrand v2.5.0
+   Compiling event-listener v5.4.2
+   Compiling windows-sys v0.61.2
+   Compiling once_cell v1.21.4
+   Compiling futures-util v0.3.34
+   Compiling read-fonts v0.47.0
+   Compiling event-listener-strategy v0.5.4
+   Compiling futures-lite v2.7.0
+   Compiling piper v0.2.5
+   Compiling png v0.18.1
+   Compiling futures-executor v0.3.34
+   Compiling async-channel v2.5.0
+   Compiling gpui v0.3.0 (D:\a\gpui\gpui\crates\gpui)
+   Compiling blocking v1.7.0
+   Compiling anstyle-wincon v3.0.12
+   Compiling futures v0.3.34
+   Compiling anstyle-query v1.1.6
+   Compiling anstream v1.0.1
+   Compiling rand v0.9.5
+   Compiling tiny-skia v0.12.0
+   Compiling gpui_derive_refineable v0.3.0 (D:\a\gpui\gpui\crates\refineable\derive_refineable)
+   Compiling winapi v0.3.9
+   Compiling uuid v1.29.3
+   Compiling strsim v0.11.1
+   Compiling accesskit v0.25.2
+   Compiling clap_lex v1.1.2
+   Compiling gpui_util v0.3.0 (D:\a\gpui\gpui\crates\gpui_util)
+   Compiling clap_builder v4.6.10
+   Compiling gpui_scheduler v0.3.0 (D:\a\gpui\gpui\crates\gpui_scheduler)
+   Compiling gpui_refineable v0.3.0 (D:\a\gpui\gpui\crates\refineable)
+   Compiling gpui_shared_string v0.3.0 (D:\a\gpui\gpui\crates\gpui_shared_string)
+   Compiling image v0.25.10
+   Compiling gpui_http_client v0.3.0 (D:\a\gpui\gpui\crates\http_client)
+   Compiling gpui_sum_tree v0.3.0 (D:\a\gpui\gpui\crates\sum_tree)
+   Compiling winapi-util v0.1.11
+   Compiling gpui-macros v0.3.0 (D:\a\gpui\gpui\crates\gpui_macros)
+   Compiling skrifa v0.50.0
+   Compiling harfrust v0.16.2
+   Compiling clap_derive v4.6.9
+   Compiling usvg v0.51.0
+   Compiling alloca v0.4.0
+   Compiling gpui_renderer_d3d11 v0.3.0 (D:\a\gpui\gpui\crates\gpui_renderer_d3d11)
+   Compiling ciborium-io v0.2.2
+   Compiling rustix v1.1.6
+   Compiling regex-syntax v0.8.12
+   Compiling plotters-backend v0.3.7
+   Compiling plotters-svg v0.3.7
+   Compiling resvg v0.51.0
+   Compiling clap v4.6.10
+   Compiling ciborium-ll v0.2.2
+   Compiling regex-automata v0.4.19
+   Compiling same-file v1.0.6
+   Compiling gpui_platform_windows v0.3.0 (D:\a\gpui\gpui\crates\gpui_platform_windows)
+   Compiling accesskit_consumer v0.39.3
+   Compiling errno v0.3.15
+   Compiling itertools v0.13.0
+   Compiling async-io v2.6.0
+   Compiling cast v0.3.0
+   Compiling accesskit_windows v0.35.3
+   Compiling criterion-plot v0.8.2
+   Compiling page_size v0.6.0
+   Compiling walkdir v2.5.1
+   Compiling regex v1.13.2
+   Compiling ciborium v0.2.2
+   Compiling plotters v0.3.7
+   Compiling polling v3.12.0
+   Compiling tinytemplate v1.2.1
+   Compiling oorandom v11.1.5
+   Compiling anes v0.1.6
+   Compiling criterion v0.8.2
+   Compiling escape8259 v0.5.4
+   Compiling async-process v2.6.0
+   Compiling libtest-mimic v0.8.2
+   Compiling gpui_bench_metrics v0.3.0 (D:\a\gpui\gpui\crates\bench_metrics)
+   Compiling gpui_platform v0.3.0 (D:\a\gpui\gpui\crates\gpui_platform)
+    Finished `test` profile [unoptimized] target(s) in 46.03s
+────────────
+ Nextest run ID d2fc9734-0ec2-4095-8d11-062f58e3d53c with nextest profile: default
+    Starting 1 test across 5 binaries (93 tests skipped)
+        FAIL [   0.143s] (1/1) gpui_platform::text_system shaped_runs_keep_font_ids_across_feature_changes
+  stdout ───
+
+    running 1 test
+    test shaped_runs_keep_font_ids_across_feature_changes ... FAILED
+
+    failures:
+
+    failures:
+        shaped_runs_keep_font_ids_across_feature_changes
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 48 filtered out; finished in 0.13s
+
+  stderr ───
+
+    thread 'shaped_runs_keep_font_ids_across_feature_changes' (2960) panicked at crates\gpui_platform\tests\text_system.rs:2361:5:
+    assertion `left == right` failed
+      left: [FontId(1), FontId(1)]
+     right: [FontId(0), FontId(1)]
+    stack backtrace:
+       0: std::panicking::panic_handler
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std\src\panicking.rs:676
+       1: core::panicking::panic_fmt
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core\src\panicking.rs:80
+       2: core::panicking::assert_failed_inner
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core\src\panicking.rs:452
+       3: core::panicking::assert_failed::<alloc::vec::Vec<gpui::text_system::FontId>, [gpui::text_system::FontId; 2]>
+       4: text_system::main
+       5: text_system::shaped_runs_keep_font_ids_across_feature_changes::{closure#0}
+       6: <text_system::shaped_runs_keep_font_ids_across_feature_changes::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+       7: core::ops::function::FnOnce::call_once
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core\src\ops\function.rs:250
+    note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+────────────
+     Summary [   0.145s] 1 test run: 0 passed, 1 failed, 93 skipped
+        FAIL [   0.143s] (1/1) gpui_platform::text_system shaped_runs_keep_font_ids_across_feature_changes
+error: test run failed
+RED exit 100
+   Compiling gpui_platform_windows v0.3.0 (D:\a\gpui\gpui\crates\gpui_platform_windows)
+   Compiling gpui_platform v0.3.0 (D:\a\gpui\gpui\crates\gpui_platform)
+    Finished `test` profile [unoptimized] target(s) in 6.26s
+────────────
+ Nextest run ID dd9a1bc9-a848-4d0b-86fa-d6701536a117 with nextest profile: default
+    Starting 1 test across 5 binaries (93 tests skipped)
+        PASS [   0.011s] (1/1) gpui_platform::text_system shaped_runs_keep_font_ids_across_feature_changes
+────────────
+     Summary [   0.011s] 1 test run: 1 passed, 93 skipped
+    Finished `test` profile [unoptimized] target(s) in 0.32s
+────────────
+ Nextest run ID 9ab81241-3f8c-471f-84d9-72b85d162977 with nextest profile: default
+    Starting 94 tests across 5 binaries
+        PASS [   0.262s] ( 1/94) gpui_platform::renderer alpha_mode_is_per_sprite_and_precedes_opacity
+        PASS [   0.262s] ( 2/94) gpui_platform::renderer continuous_borders_match_core_animation
+        PASS [   0.263s] ( 3/94) gpui_platform::renderer alpha_mode_leaves_the_corner_curve_alone
+        PASS [   0.055s] ( 4/94) gpui_platform::renderer each_continuous_corner_has_its_own_radius
+        PASS [   0.092s] ( 5/94) gpui_platform::renderer continuous_corners_match_core_animation
+        PASS [   0.100s] ( 6/94) gpui_platform::renderer continuous_corners_shape_images_and_shadows
+        PASS [   0.373s] ( 7/94) gpui_platform::lifecycle closing_only_the_last_window_quits
+        PASS [   0.058s] ( 8/94) gpui_platform::renderer gradient_angle_is_independent_of_aspect_ratio
+        PASS [   0.070s] ( 9/94) gpui_platform::renderer gradient_interpolates_between_stop_positions
+        PASS [   0.062s] (10/94) gpui_platform::renderer gradient_preserves_hard_stop_order
+        PASS [   0.063s] (11/94) gpui_platform::renderer gradients_interpolate_in_their_color_space
+        PASS [   0.063s] (12/94) gpui_platform::renderer images_draw_their_pixels_in_place
+        PASS [   0.078s] (13/94) gpui_platform::renderer images_have_each_requested_size
+        PASS [   0.070s] (14/94) gpui_platform::renderer images_sample_only_inside_their_tile
+        PASS [   0.061s] (15/94) gpui_platform::renderer invalid_sizes_are_rejected
+        PASS [   0.061s] (16/94) gpui_platform::renderer quads_draw_with_distinct_colors
+        PASS [   0.197s] (17/94) gpui_platform::lifecycle explicit_quit_allows_reopening_after_last_close
+        PASS [   0.075s] (18/94) gpui_platform::renderer monochrome_sprites_sample_only_inside_their_tile
+        PASS [   0.049s] (19/94) gpui_platform::renderer removing_a_missing_tile_does_nothing
+        PASS [   0.044s] (20/94) gpui_platform::renderer removing_a_tile_frees_its_space_for_reuse
+        PASS [   0.058s] (21/94) gpui_platform::renderer scaled_premultiplied_sprites_keep_their_edge_color
+        PASS [   0.041s] (22/94) gpui_platform::renderer svg_dimensions_follow_the_atlas_tile
+        PASS [   0.051s] (23/94) gpui_platform::renderer tiles_too_wide_for_a_shared_texture_get_their_own
+        PASS [   0.113s] (24/94) gpui_platform::lifecycle quit_releases_open_windows_and_awaits_observers
+        PASS [   0.019s] (25/94) gpui_platform::text_system adding_fonts_invalidates_cached_line_layouts
+        PASS [   0.056s] (26/94) gpui_platform::renderer underlines_apply_their_color_alpha_once
+        PASS [   0.015s] (27/94) gpui_platform::text_system adding_fonts_resolves_families_that_failed_to_resolve_before
+        PASS [   0.035s] (28/94) gpui_platform::native native::auxiliary_executable::auxiliary_executable_is_beside_the_application
+        PASS [   0.021s] (29/94) gpui_platform::text_system all_font_names_lists_added_families
+        PASS [   0.024s] (30/94) gpui_platform::text_system adding_the_same_fonts_twice_keeps_one_family_and_its_fallbacks
+        PASS [   0.016s] (31/94) gpui_platform::text_system byte_order_marks_shape_no_glyphs
+        PASS [   0.013s] (32/94) gpui_platform::text_system color_glyphs_are_shaped_as_emoji
+        PASS [   0.017s] (33/94) gpui_platform::text_system colr_v1_glyphs_are_drawn
+        PASS [   0.014s] (34/94) gpui_platform::text_system combining_marks_are_positioned_over_their_base
+        PASS [   0.063s] (35/94) gpui_platform::native native::bounds::disconnected_display_does_not_change_bounds
+        PASS [   0.015s] (36/94) gpui_platform::text_system fallback_fonts_are_found_by_their_typographic_family_name
+        PASS [   0.013s] (37/94) gpui_platform::text_system fallback_fonts_follow_a_weight_the_font_lacks
+        PASS [   0.013s] (38/94) gpui_platform::text_system fallback_fonts_shape_characters_only_a_heavier_face_covers
+        PASS [   0.060s] (39/94) gpui_platform::native native::bounds::explicit_size_applies_to_the_initial_frame
+        PASS [   0.023s] (40/94) gpui_platform::text_system fallback_fonts_shape_characters_only_some_of_their_faces_cover
+        PASS [   0.013s] (41/94) gpui_platform::text_system fallback_fonts_shape_characters_the_font_lacks
+        PASS [   0.013s] (42/94) gpui_platform::text_system fallback_fonts_with_a_format_13_cmap_shape_characters_the_font_lacks
+        PASS [   0.014s] (43/94) gpui_platform::text_system fallback_fonts_without_an_m_shape_characters_the_font_lacks
+        PASS [   0.021s] (44/94) gpui_platform::text_system fallback_glyphs_do_not_change_line_ascent_or_descent
+        PASS [   0.070s] (45/94) gpui_platform::native native::bounds::mapped_window_accepts_a_new_frame_size
+        PASS [   0.193s] (46/94) gpui_platform::text_system cached_mixed_script_layouts_match_uncached_ones
+        PASS [   0.014s] (47/94) gpui_platform::text_system features_and_fallbacks_select_their_own_font_id
+        PASS [   0.015s] (48/94) gpui_platform::text_system glyph_indices_stay_within_text_across_font_runs
+        PASS [   0.014s] (49/94) gpui_platform::text_system graphemes_no_font_covers_are_reported
+        PASS [   0.013s] (50/94) gpui_platform::text_system kerning_moves_right_to_left_letters_towards_each_other
+        PASS [   0.013s] (51/94) gpui_platform::text_system layout_line_keeps_indices_and_positions_ordered_across_paragraphs
+        PASS [   0.014s] (52/94) gpui_platform::text_system layout_line_orders_words_by_the_paragraph_direction
+        PASS [   0.013s] (53/94) gpui_platform::text_system layout_line_with_font_run_straddling_a_separator
+        PASS [   0.015s] (54/94) gpui_platform::text_system layout_line_with_mixed_direction_paragraphs
+        PASS [   0.014s] (55/94) gpui_platform::text_system layout_line_with_separators_at_line_edges
+        PASS [   0.014s] (56/94) gpui_platform::text_system ligatures_break_between_font_runs
+        PASS [   0.015s] (57/94) gpui_platform::text_system ligatures_break_between_font_runs_falling_back_to_one_font
+        PASS [   0.012s] (58/94) gpui_platform::text_system missing_weights_and_styles_select_the_face_the_family_has
+        PASS [   0.015s] (59/94) gpui_platform::text_system newly_added_fallback_takes_priority_over_a_cached_one
+        PASS [   0.098s] (60/94) gpui_platform::native native::bounds::resize_updates_viewport_with_and_without_a_titlebar
+        PASS [   0.014s] (61/94) gpui_platform::text_system opentype_features_apply_by_default_or_on_request
+        PASS [   0.013s] (62/94) gpui_platform::text_system plain_glyphs_rasterized_as_emoji_are_drawn_black
+        PASS [   0.013s] (63/94) gpui_platform::text_system proportional_wrapping_and_end_truncation_agree
+        PASS [   0.017s] (64/94) gpui_platform::text_system raster_bounds_place_ink_at_the_scaled_outline
+        PASS [   0.016s] (65/94) gpui_platform::text_system rtl_word_keeps_cluster_order_across_font_changes
+        PASS [   0.013s] (66/94) gpui_platform::text_system shape_text_with_mixed_direction_paragraphs
+        PASS [   0.030s] (67/94) gpui_platform::text_system separators_take_no_space_in_shaped_lines
+        PASS [   0.013s] (68/94) gpui_platform::text_system shaped_runs_keep_font_ids_across_feature_changes
+        PASS [   0.012s] (69/94) gpui_platform::text_system subpixel_variants_move_ink_by_fractions_of_a_device_pixel
+        PASS [   0.029s] (70/94) gpui_platform::text_system shaped_runs_report_direction_for_arabic_digits_hebrew_and_emoji
+        PASS [   0.019s] (71/94) gpui_platform::text_system svg_uses_fonts_registered_on_the_shared_text_system
+        PASS [   0.089s] (72/94) gpui_platform::native native::bounds::set_bounds_round_trips_through_reopening
+        PASS [   0.471s] (73/94) gpui_platform::renderer tiny_tile_churn_does_not_overlap_a_live_tile
+        PASS [   0.018s] (74/94) gpui_platform::text_system tab_stops_use_the_initial_font
+        PASS [   0.013s] (75/94) gpui_platform::text_system typographic_bounds_follow_the_outline_not_the_advance
+        PASS [   0.022s] (76/94) gpui_platform::text_system tabs_advance_to_the_next_four_space_stop
+        PASS [   0.014s] (77/94) gpui_platform::text_system variable_font_draws_bold_with_its_bold_instance
+        PASS [   0.015s] (78/94) gpui_platform::text_system wrapped_arabic_stays_inside_its_rows
+        PASS [   0.032s] (79/94) gpui_platform::text_system unicode_shaping_preserves_byte_offsets_and_graphemes
+        PASS [   0.015s] (80/94) gpui_platform::text_system wrapped_hebrew_keeps_the_logical_start_on_the_first_row
+        PASS [   0.018s] (81/94) gpui_platform::text_system wrapped_line_visual_movement_crosses_soft_wraps
+        PASS [   0.064s] (82/94) gpui_platform::native native::bounds::small_frame_uses_the_platform_viewport
+        PASS [   0.064s] (83/94) gpui_platform::native native::bounds::successive_resize_bursts_apply_the_last_request
+        PASS [   0.057s] (84/94) gpui_platform::native native::bounds::windowed_bounds_describe_the_open_frame
+        PASS [   0.060s] (85/94) gpui_platform::native native::state::fullscreen_restores_windowed_bounds
+        PASS [   0.098s] (86/94) gpui_platform::native native::state::minimization::activation_restores_a_minimized_window_and_resumes_frames
+        PASS [   0.059s] (87/94) gpui_platform::native native::state::minimization::closing_a_minimized_window_releases_its_root
+        PASS [   0.074s] (88/94) gpui_platform::native native::state::zoom_twice_restores_the_windowed_frame
+        PASS [   0.053s] (89/94) gpui_platform::native native::window::closing_discards_pending_frame_callbacks
+        PASS [   0.073s] (90/94) gpui_platform::native native::window::closing_during_resize_does_not_target_a_replacement
+        PASS [   0.074s] (91/94) gpui_platform::native native::window::closing_one_window_keeps_the_other_usable
+        PASS [   0.061s] (92/94) gpui_platform::native native::window::closing_releases_the_root_and_window_text_system
+        PASS [   0.162s] (93/94) gpui_platform::native native::window::refresh_in_a_frame_redraws_before_the_follow_up
+        PASS [   0.056s] (94/94) gpui_platform::native native::window::window_title_round_trip
+────────────
+     Summary [   2.058s] 94 tests run: 94 passed, 0 skipped
+info: component rustfmt is up to date
+info: component clippy is up to date
+crates/gpui_platform/tests/text_system.rs
+crates/gpui_platform_windows/src/direct_write.rs
+warning: in the working copy of 'crates/gpui_platform_ios/src/ios/bidi.rs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'crates/gpui_platform_windows/src/gpui_platform_windows.rs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'crates/gpui_platform_windows/src/vsync_cadence.rs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'crates/gpui_renderer_metal/src/metal_renderer.rs', LF will be replaced by CRLF the next time Git touches it
+    Checking winapi v0.3.9
+    Checking accesskit_consumer v0.39.3
+    Checking errno v0.3.15
+    Checking itertools v0.13.0
+    Checking cast v0.3.0
+    Checking static_assertions v1.1.0
+    Checking regex v1.13.2
+    Checking page_size v0.6.0
+    Checking rustix v1.1.6
+    Checking walkdir v2.5.1
+    Checking ciborium v0.2.2
+    Checking alloca v0.4.0
+    Checking plotters v0.3.7
+    Checking tinytemplate v1.2.1
+    Checking polling v3.12.0
+    Checking criterion-plot v0.8.2
+    Checking windows-registry v0.6.1
+    Checking dunce v1.0.5
+    Checking anes v0.1.6
+    Checking oorandom v11.1.5
+    Checking unicode-properties v0.1.3
+    Checking async-io v2.6.0
+    Checking criterion v0.8.2
+    Checking escape8259 v0.5.4
+    Checking libtest-mimic v0.8.2
+    Checking async-process v2.6.0
+    Checking accesskit_windows v0.35.3
+    Checking gpui_bench_metrics v0.3.0 (D:\a\gpui\gpui\crates\bench_metrics)
+    Checking gpui_platform v0.3.0 (D:\a\gpui\gpui\crates\gpui_platform)
+    Finished `dev` profile [unoptimized] target(s) in 56.02s
