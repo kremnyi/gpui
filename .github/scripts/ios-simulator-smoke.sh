@@ -90,6 +90,6 @@ ps -ww -p "$pid" -o stat= -o comm= | awk -v executable="$app_executable" '
 xcrun simctl io "$device" screenshot "$diagnostics/example.png" || echo 'Could not capture screenshot' >&2
 
 export CARGO_TARGET_AARCH64_APPLE_IOS_SIM_RUNNER="xcrun simctl spawn $device"
-cargo test --locked -p gpui_platform_ios --target "$target" --lib --test text_input \
+cargo test --locked -p gpui_platform_ios --target "$target" --lib --test text_input --test touch_modifiers \
     --no-fail-fast | tee "$diagnostics/tests.log"
 grep -Fxq 'UIKit text input native protocol smoke test passed' "$diagnostics/tests.log"
