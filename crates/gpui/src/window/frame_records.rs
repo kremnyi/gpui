@@ -20,13 +20,19 @@ use crate::{
     element::PathHash,
     key_dispatch::DispatchNodeId,
     scene::{OpenLayer, PaintOperation, Primitive, SpriteAnimation},
+    text_system::LineLayoutIndex,
 };
 use gpui_util::collections::{FxBuildHasher, FxHashSet};
 use slotmap::{SlotMap, SparseSecondaryMap, new_key_type};
 
 type SparseMap<V> = SparseSecondaryMap<FrameRecordId, V, FxBuildHasher>;
 use smallvec::SmallVec;
-use std::{cell::Cell, mem, ops::ControlFlow, rc::Rc};
+use std::{
+    cell::Cell,
+    mem,
+    ops::{ControlFlow, Range},
+    rc::Rc,
+};
 
 new_key_type! {
     /// Generational identifier for a [`FrameRecord`] within a [`FrameRecords`] store.
@@ -115,6 +121,12 @@ pub(crate) struct OuterGroupBinding {
     was_hovered: bool,
 }
 
+/// Lines requested from the text system, as a range within one frame's requests.
+struct RecordedLineLayouts {
+    generation: u64,
+    range: Range<LineLayoutIndex>,
+}
+
 /// Hot per-subtree frame output owned by a cached view, deferred draw, or window root.
 #[derive(Default)]
 pub(crate) struct FrameRecord {
@@ -127,6 +139,9 @@ pub(crate) struct FrameRecord {
     pub(crate) layout_scopes: Vec<PathHash>,
     pub(crate) prepaint_children: Vec<Child>,
     pub(crate) paint_children: Vec<Child>,
+    /// The lines laid out by this record and its descendants, once for prepaint and once
+    /// for paint.
+    line_layouts: SmallVec<[RecordedLineLayouts; 2]>,
     last_used_frame: u64,
     painted: bool,
     /// True if this record or a descendant holds an [`OuterGroupBinding`].
@@ -234,8 +249,56 @@ impl FrameRecords {
         self.current == self.root
     }
 
-    pub(crate) fn generation(&self) -> u64 {
-        self.frame_generation
+    pub(crate) fn push_line_layouts(&mut self, id: FrameRecordId, range: Range<LineLayoutIndex>) {
+        let generation = self.frame_generation;
+        if let Some(record) = self.records.get_mut(id) {
+            record
+                .line_layouts
+                .push(RecordedLineLayouts { generation, range });
+        }
+    }
+
+    /// Returns the lines of `id` that can be replayed from the previous frame.
+    pub(crate) fn previous_line_layouts(
+        &self,
+        id: FrameRecordId,
+    ) -> SmallVec<[Range<LineLayoutIndex>; 2]> {
+        self.records.get(id).map_or_else(SmallVec::new, |record| {
+            record
+                .line_layouts
+                .iter()
+                .filter(|layouts| layouts.generation == self.frame_generation.wrapping_sub(1))
+                .map(|layouts| layouts.range.clone())
+                .collect()
+        })
+    }
+
+    /// Updates the lines of `id` and its descendants after `from` was replayed as `to`, so
+    /// that a descendant can still replay its own lines when `id` is drawn again.
+    pub(crate) fn move_line_layouts(
+        &mut self,
+        id: FrameRecordId,
+        from: &Range<LineLayoutIndex>,
+        to: &Range<LineLayoutIndex>,
+    ) {
+        let Some(record) = self.records.get_mut(id) else {
+            return;
+        };
+        for layouts in &mut record.line_layouts {
+            if layouts.generation == self.frame_generation.wrapping_sub(1)
+                && let Some(range) = LineLayoutIndex::moved_range(&layouts.range, from, to)
+            {
+                *layouts = RecordedLineLayouts {
+                    generation: self.frame_generation,
+                    range,
+                };
+            }
+        }
+        let mut child_ix = 0;
+        while let Some(child) = self.paint_child(id, child_ix) {
+            self.move_line_layouts(child.record, from, to);
+            child_ix += 1;
+        }
     }
 
     #[inline]
@@ -547,6 +610,7 @@ impl FrameRecords {
         record.layout_scopes.clear();
         record.prepaint_children.clear();
         record.paint_children.clear();
+        record.line_layouts.clear();
         record.painted = false;
         record.has_outer_groups = false;
         if is_root {
