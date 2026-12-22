@@ -11568,6 +11568,42 @@ mod tests {
     }
 
     #[gpui::test]
+    fn closing_a_window_ends_the_drag_inside_it(cx: &mut TestAppContext) {
+        let local = start_drag(cx, std::env::temp_dir().join("closed-window-drag"), false);
+        cx.update_window(local.window, |_, window, _| window.remove_window())
+            .unwrap();
+        assert!(!cx.update(|cx| cx.has_active_drag()));
+    }
+
+    #[gpui::test]
+    fn closing_a_window_ends_the_file_drag_over_it(cx: &mut TestAppContext) {
+        let hovered = cx.add_window(|_, _| Empty);
+        let other = cx.add_window(|_, _| Empty);
+        let enter_and_close = |entered: AnyWindowHandle,
+                               closed: AnyWindowHandle,
+                               cx: &mut TestAppContext| {
+            cx.update_window(entered, |_, window, cx| {
+                window.dispatch_event(
+                    FileDropEvent::Entered {
+                        position: point(px(10.), px(10.)),
+                        paths: ExternalPaths([PathBuf::from("/tmp/file")].into_iter().collect()),
+                    }
+                    .to_platform_input(),
+                    cx,
+                );
+            })
+            .unwrap();
+            cx.update_window(closed, |_, window, _| window.remove_window())
+                .unwrap();
+            cx.update(|cx| cx.has_active_drag())
+        };
+        assert!(enter_and_close(hovered.into(), other.into(), cx));
+        cx.update_window(hovered.into(), |_, window, _| window.remove_window())
+            .unwrap();
+        assert!(!cx.update(|cx| cx.has_active_drag()));
+    }
+
+    #[gpui::test]
     fn drag_survives_a_click_of_another_button(cx: &mut TestAppContext) {
         let path = std::env::temp_dir().join("drag-with-second-button");
         let drag = start_drag(cx, path.clone(), false);
