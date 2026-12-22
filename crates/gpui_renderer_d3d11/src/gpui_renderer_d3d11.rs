@@ -112,6 +112,8 @@ impl D3D11Session {
 
     fn replace_devices(&mut self, create: impl FnOnce() -> Result<DirectXDevices>) -> Result<()> {
         self.devices = create()?;
+        // Until the windows get the new devices, only resizes on the old ones can fail.
+        self.invalidate_devices.store(false, Ordering::Release);
         Ok(())
     }
 }
