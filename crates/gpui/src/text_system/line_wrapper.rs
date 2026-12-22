@@ -1,5 +1,8 @@
-use crate::{FontId, Pixels, SharedString, TextRun, TextSystem, WrappedLine, px};
+use crate::{
+    FontId, LineWrapperHandle, Pixels, SharedString, TextRun, TextSystem, WrappedLine, px,
+};
 use gpui_util::collections::FxHashMap;
+use smallvec::SmallVec;
 use std::{borrow::Cow, iter, ops::Range, sync::Arc};
 use unicode_segmentation::UnicodeSegmentation;
 
@@ -49,6 +52,23 @@ impl Default for CharWidthCache {
             ascii: [None; 128],
             other: FxHashMap::default(),
         }
+    }
+}
+
+/// Measures characters of styled text whose runs don't use the wrapper's own font.
+#[derive(Default)]
+struct RunFonts {
+    /// One wrapper for each font other than the wrapper's own.
+    wrappers: SmallVec<[LineWrapperHandle; 1]>,
+    /// The end of each run and the index of its wrapper, or `None` for the wrapper's own font.
+    runs: SmallVec<[(usize, Option<usize>); 1]>,
+}
+
+impl RunFonts {
+    fn char_width(&mut self, ix: usize, character: char) -> Option<Pixels> {
+        let run_ix = self.runs.partition_point(|&(end, _)| end <= ix);
+        let wrapper_ix = self.runs.get(run_ix)?.1?;
+        Some(self.wrappers[wrapper_ix].width_for_char(character))
     }
 }
 
@@ -126,6 +146,17 @@ impl LineWrapper {
         fragments: &'a [LineFragment],
         wrap_width: Pixels,
         indent_adjustment: IndentAdjustment,
+    ) -> impl Iterator<Item = Boundary> + 'a {
+        self.wrap_line_with_widths(fragments, wrap_width, indent_adjustment, |_, _| None)
+    }
+
+    /// `run_width` can replace the width of the character at a byte index.
+    fn wrap_line_with_widths<'a>(
+        &'a mut self,
+        fragments: &'a [LineFragment],
+        wrap_width: Pixels,
+        indent_adjustment: IndentAdjustment,
+        mut run_width: impl FnMut(usize, char) -> Option<Pixels> + 'a,
     ) -> impl Iterator<Item = Boundary> + 'a {
         let mut width = px(0.);
         let mut first_non_whitespace_ix = None;
@@ -247,7 +278,7 @@ impl LineWrapper {
                             first_non_whitespace_ix = Some(ix);
                         }
 
-                        width_for_char(c)
+                        run_width(ix, c).unwrap_or_else(|| width_for_char(c))
                     }
                     WrapBoundaryCandidate::Element {
                         width: element_width,
@@ -276,11 +307,28 @@ impl LineWrapper {
         truncation_affix: &str,
         truncate_from: TruncateFrom,
     ) -> Option<Range<usize>> {
+        self.truncation_range_in_fonts(
+            line,
+            0,
+            truncate_width,
+            truncation_affix,
+            &mut RunFonts::default(),
+            truncate_from,
+        )
+    }
+
+    /// `line` starts at byte `line_start` of the text that `fonts` describes.
+    fn truncation_range_in_fonts(
+        &mut self,
+        line: &str,
+        line_start: usize,
+        truncate_width: Pixels,
+        truncation_affix: &str,
+        fonts: &mut RunFonts,
+        truncate_from: TruncateFrom,
+    ) -> Option<Range<usize>> {
         let mut width = px(0.);
-        let suffix_width = truncation_affix
-            .chars()
-            .map(|c| self.width_for_char(c))
-            .fold(px(0.0), |a, x| a + x);
+        let suffix_width = self.affix_width(truncation_affix, fonts);
         let mut truncate_ix = 0;
 
         match truncate_from {
@@ -291,7 +339,7 @@ impl LineWrapper {
                         truncate_ix = ix + grapheme.len();
                     }
 
-                    width += self.width_for_grapheme(grapheme);
+                    width += self.width_for_grapheme(line_start + ix, grapheme, fonts);
 
                     if width > truncate_width {
                         return Some(0..truncate_ix);
@@ -304,7 +352,7 @@ impl LineWrapper {
                         truncate_ix = ix;
                     }
 
-                    width += self.width_for_grapheme(grapheme);
+                    width += self.width_for_grapheme(line_start + ix, grapheme, fonts);
 
                     if width > truncate_width {
                         return Some(trim_truncation_end(&line[..truncate_ix]).len()..line.len());
@@ -313,8 +361,8 @@ impl LineWrapper {
             }
             TruncateFrom::Middle => {
                 let total_width: Pixels = line
-                    .chars()
-                    .map(|character| self.width_for_char(character))
+                    .grapheme_indices(true)
+                    .map(|(ix, grapheme)| self.width_for_grapheme(line_start + ix, grapheme, fonts))
                     .sum();
                 if total_width <= truncate_width {
                     return None;
@@ -331,7 +379,7 @@ impl LineWrapper {
                 let mut front_width = px(0.);
                 let mut front_end_ix = 0usize;
                 for (ix, grapheme) in line.grapheme_indices(true) {
-                    let grapheme_width = self.width_for_grapheme(grapheme);
+                    let grapheme_width = self.width_for_grapheme(line_start + ix, grapheme, fonts);
                     if front_width + grapheme_width > front_budget {
                         break;
                     }
@@ -342,7 +390,7 @@ impl LineWrapper {
                 let mut back_width = px(0.);
                 let mut back_start_ix = line.len();
                 for (ix, grapheme) in line.grapheme_indices(true).rev() {
-                    let grapheme_width = self.width_for_grapheme(grapheme);
+                    let grapheme_width = self.width_for_grapheme(line_start + ix, grapheme, fonts);
                     if back_width + grapheme_width > back_budget {
                         break;
                     }
@@ -370,9 +418,15 @@ impl LineWrapper {
         runs: &'a [TextRun],
         truncate_from: TruncateFrom,
     ) -> (SharedString, Cow<'a, [TextRun]>) {
-        if let Some(removed) =
-            self.truncation_range(&line, truncate_width, truncation_affix, truncate_from)
-        {
+        let mut fonts = self.run_fonts(runs);
+        if let Some(removed) = self.truncation_range_in_fonts(
+            &line,
+            0,
+            truncate_width,
+            truncation_affix,
+            &mut fonts,
+            truncate_from,
+        ) {
             let result = SharedString::from(format!(
                 "{}{truncation_affix}{}",
                 &line[..removed.start],
@@ -397,16 +451,19 @@ impl LineWrapper {
         truncate_from: TruncateFrom,
     ) -> (SharedString, Cow<'a, [TextRun]>) {
         let mut result = String::from(text);
+        let mut fonts = self.run_fonts(runs);
         let mut runs = Cow::Borrowed(runs);
         let mut line_end = text.len();
         // Go backwards so that the offsets of the earlier lines stay valid.
         for line in lines.iter().rev() {
             let line_start = line_end - line.text.len();
             if line.width() > truncate_width
-                && let Some(removed) = self.truncation_range(
+                && let Some(removed) = self.truncation_range_in_fonts(
                     &line.text,
+                    line_start,
                     truncate_width,
                     truncation_affix,
+                    &mut fonts,
                     truncate_from,
                 )
             {
@@ -461,10 +518,8 @@ impl LineWrapper {
             }
         }
 
-        let affix_width: Pixels = truncation_affix
-            .chars()
-            .map(|c| self.width_for_char(c))
-            .sum();
+        let mut fonts = self.run_fonts(runs);
+        let affix_width = self.affix_width(truncation_affix, &mut fonts);
 
         let mut width = px(0.);
         let mut line = 0usize;
@@ -505,7 +560,7 @@ impl LineWrapper {
             saw_content |= !grapheme.starts_with(' ');
 
             let mut item_start = (ix, width);
-            width += self.width_for_grapheme(grapheme);
+            width += self.width_for_grapheme(ix, grapheme, &mut fonts);
             while let Some((start, x)) = wrapping.next_break(item_start, width, wrap_width) {
                 if line == max_lines - 1 {
                     needs_truncation = true;
@@ -521,7 +576,8 @@ impl LineWrapper {
                     truncate_ix = start;
                     let mut prefix_width = Pixels::ZERO;
                     for (offset, carried) in text[start..ix].grapheme_indices(true) {
-                        prefix_width += self.width_for_grapheme(carried);
+                        prefix_width +=
+                            self.width_for_grapheme(start + offset, carried, &mut fonts);
                         if prefix_width + affix_width > wrap_width {
                             break;
                         }
@@ -575,11 +631,51 @@ impl LineWrapper {
         )
     }
 
-    fn width_for_grapheme(&mut self, grapheme: &str) -> Pixels {
+    fn width_for_grapheme(&mut self, ix: usize, grapheme: &str, fonts: &mut RunFonts) -> Pixels {
         grapheme
             .chars()
-            .map(|character| self.width_for_char(character))
+            .map(|character| {
+                fonts
+                    .char_width(ix, character)
+                    .unwrap_or_else(|| self.width_for_char(character))
+            })
             .sum()
+    }
+
+    fn run_fonts(&self, runs: &[TextRun]) -> RunFonts {
+        let mut fonts = RunFonts::default();
+        let mut end = 0;
+        for run in runs {
+            end += run.len;
+            let font_id = self.text_system.resolve_font(&run.font);
+            let wrapper_ix = (font_id != self.font_id).then(|| {
+                let known = fonts
+                    .wrappers
+                    .iter()
+                    .position(|wrapper| wrapper.font_id == font_id);
+                known.unwrap_or_else(|| {
+                    fonts.wrappers.push(
+                        self.text_system
+                            .line_wrapper(run.font.clone(), self.font_size),
+                    );
+                    fonts.wrappers.len() - 1
+                })
+            });
+            fonts.runs.push((end, wrapper_ix));
+        }
+        fonts
+    }
+
+    /// The affix takes the font of the run at the cut, so make room for the widest one.
+    fn affix_width(&mut self, affix: &str, fonts: &mut RunFonts) -> Pixels {
+        let mut width = Pixels::ZERO;
+        if fonts.runs.is_empty() || fonts.runs.iter().any(|(_, wrapper)| wrapper.is_none()) {
+            width = affix.chars().map(|c| self.width_for_char(c)).sum();
+        }
+        for wrapper in &mut fonts.wrappers {
+            width = width.max(affix.chars().map(|c| wrapper.width_for_char(c)).sum());
+        }
+        width
     }
 
     /// Keeps the longest end of `text` that wraps into `max_lines` rows after the affix.
@@ -598,12 +694,13 @@ impl LineWrapper {
             .nth(max_lines - 1)
             .map_or(0, |(ix, _)| ix + 1);
         let budget = wrap_width * max_lines;
-        let affix_width = self.width_for_grapheme(truncation_affix);
+        let mut fonts = self.run_fonts(runs);
+        let affix_width = self.affix_width(truncation_affix, &mut fonts);
         let mut width = Pixels::ZERO;
         let mut min_cut = text.len();
         for (ix, grapheme) in text[hard_cut..].grapheme_indices(true).rev() {
             if !matches!(grapheme, "\n" | "\r\n") {
-                width += self.width_for_grapheme(grapheme);
+                width += self.width_for_grapheme(hard_cut + ix, grapheme, &mut fonts);
             }
             // Summing fractional advances across rows can overshoot by a
             // fraction of a pixel. Only the final wrap decides exact fits.
@@ -616,7 +713,7 @@ impl LineWrapper {
         }
         if hard_cut == 0
             && width.floor() <= budget
-            && self.wraps_within(&text, wrap_width, max_lines)
+            && self.wraps_within(&text, 0, "", wrap_width, max_lines, &mut fonts)
         {
             return (text, Cow::Borrowed(runs));
         }
@@ -627,9 +724,12 @@ impl LineWrapper {
             .find(|&end| {
                 end > 0
                     && self.wraps_within(
-                        &format!("{truncation_affix}{}", &text[end..]),
+                        &text,
+                        end,
+                        truncation_affix,
                         wrap_width,
                         max_lines,
+                        &mut fonts,
                     )
             })
             .unwrap_or(text.len());
@@ -638,16 +738,43 @@ impl LineWrapper {
         (result, Cow::Owned(runs))
     }
 
-    fn wraps_within(&mut self, text: &str, wrap_width: Pixels, max_lines: usize) -> bool {
+    /// Whether `text`, with everything before `cut` replaced by `affix`, wraps into `max_lines`.
+    fn wraps_within(
+        &mut self,
+        text: &str,
+        cut: usize,
+        affix: &str,
+        wrap_width: Pixels,
+        max_lines: usize,
+        fonts: &mut RunFonts,
+    ) -> bool {
+        let text = format!("{affix}{}", &text[cut..]);
         let mut rows = 0;
-        // str::lines handles CRLF but omits the empty row after a final break.
-        let mut lines = text.lines().chain(text.ends_with('\n').then_some(""));
+        let mut next_line_start = 0;
+        // Splitting inclusively omits the empty row after a final break.
+        let mut lines = text
+            .split_inclusive('\n')
+            .chain(text.ends_with('\n').then_some(""));
         lines.all(|line| {
+            let line_start = next_line_start;
+            next_line_start += line.len();
+            let line = line
+                .strip_suffix("\r\n")
+                .or_else(|| line.strip_suffix('\n'))
+                .unwrap_or(line);
             let soft_breaks = self
-                .wrap_line(
+                .wrap_line_with_widths(
                     &[LineFragment::text(line)],
                     wrap_width,
                     IndentAdjustment::NoIndent,
+                    |ix, character| {
+                        // The affix takes the style of the last character it replaces.
+                        let source_ix = match (line_start + ix).checked_sub(affix.len()) {
+                            Some(kept_ix) => cut + kept_ix,
+                            None => cut.saturating_sub(1),
+                        };
+                        fonts.char_width(source_ix, character)
+                    },
                 )
                 .take(max_lines)
                 .count();
@@ -671,9 +798,10 @@ impl LineWrapper {
         let mut cut = visible.len();
         if let Some(width) = width {
             let row_start = visible.rfind('\n').map_or(0, |ix| ix + 1);
-            let mut row_width: Pixels = affix.chars().map(|c| self.width_for_char(c)).sum();
+            let mut fonts = self.run_fonts(runs);
+            let mut row_width = self.affix_width(affix, &mut fonts);
             for (ix, grapheme) in visible[row_start..].grapheme_indices(true) {
-                row_width += self.width_for_grapheme(grapheme);
+                row_width += self.width_for_grapheme(row_start + ix, grapheme, &mut fonts);
                 if row_width > width {
                     cut = row_start + ix;
                     break;
