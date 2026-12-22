@@ -4,12 +4,12 @@ use gpui::{
     Capslock, ClipboardEntry, ClipboardItem, ClipboardString, DispatchEventResult, GestureTuning,
     Image, ImageFormat, Instant, KeyDownEvent, KeyUpEvent, Keystroke, Modifiers,
     ModifiersChangedEvent, MouseButton, MouseDownEvent, MouseExitEvent, MouseMoveEvent,
-    MouseUpEvent, NavigationDirection, Pixels, PlatformInput, Point, ScrollDelta, ScrollEvent,
-    ScrollSource, TouchEvent, TouchPhase, point, px,
+    MouseUpEvent, NavigationDirection, Pixels, PlatformInput, Point, ScrollEvent, ScrollSource,
+    TouchEvent, TouchPhase, point, px,
 };
 use wasm_bindgen::prelude::*;
 
-use crate::event_translation::{is_modifier_only_key, keystroke_modifiers};
+use crate::event_translation::{is_modifier_only_key, keystroke_modifiers, wheel_delta};
 use crate::ime_mirror::ImeMirror;
 use crate::window::WebWindowInner;
 
@@ -83,40 +83,6 @@ impl Drop for EventListenerHandle {
                 self.closure.as_ref().unchecked_ref(),
             )
             .ok();
-    }
-}
-
-pub(crate) struct ClickState {
-    last_position: Point<Pixels>,
-    last_time: f64,
-    current_count: usize,
-}
-
-impl Default for ClickState {
-    fn default() -> Self {
-        Self {
-            last_position: Point::default(),
-            last_time: 0.0,
-            current_count: 0,
-        }
-    }
-}
-
-impl ClickState {
-    fn register_click(&mut self, position: Point<Pixels>, time: f64) -> usize {
-        let distance = ((f32::from(position.x) - f32::from(self.last_position.x)).powi(2)
-            + (f32::from(position.y) - f32::from(self.last_position.y)).powi(2))
-        .sqrt();
-
-        if (time - self.last_time) < 400.0 && distance < 5.0 {
-            self.current_count += 1;
-        } else {
-            self.current_count = 1;
-        }
-
-        self.last_position = position;
-        self.last_time = time;
-        self.current_count
     }
 }
 
@@ -266,7 +232,10 @@ impl WebWindowInner {
             let time = js_sys::Date::now();
 
             this.pressed_button.set(Some(button));
-            let click_count = this.click_state.borrow_mut().register_click(position, time);
+            let click_count = this
+                .click_state
+                .borrow_mut()
+                .register_click(button, position, time);
 
             {
                 let mut current_state = this.state.borrow_mut();
@@ -638,15 +607,15 @@ impl WebWindowInner {
             let position = mouse_position_in_element(mouse_event);
             let modifiers = modifiers_from_wheel_event(mouse_event, this.is_mac);
 
-            let delta_mode = event.delta_mode();
-            let delta = if delta_mode == 1 {
-                ScrollDelta::Lines(point(-event.delta_x() as f32, -event.delta_y() as f32))
-            } else {
-                ScrollDelta::Pixels(point(
-                    px(-event.delta_x() as f32),
-                    px(-event.delta_y() as f32),
-                ))
-            };
+            // macOS turns the vertical wheel sideways before the browser sees it. Other systems
+            // leave that to the page.
+            let delta = wheel_delta(
+                event.delta_mode(),
+                event.delta_x(),
+                event.delta_y(),
+                modifiers.shift && !this.is_mac,
+                this.state.borrow().bounds.size,
+            );
 
             {
                 let mut current_state = this.state.borrow_mut();

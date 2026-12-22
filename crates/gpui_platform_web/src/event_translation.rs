@@ -1,4 +1,6 @@
-use gpui::{Modifiers, TouchId};
+use gpui::{
+    CursorStyle, Modifiers, MouseButton, Pixels, Point, ScrollDelta, Size, TouchId, point, px,
+};
 use gpui_util::collections::FxHashMap;
 use unicode_segmentation::UnicodeSegmentation;
 
@@ -69,6 +71,92 @@ pub(crate) fn is_modifier_only_key(key: &str) -> bool {
             | "compose"
             | "process"
     )
+}
+
+/// The CSS `cursor` value for a GPUI cursor style.
+pub(crate) fn css_cursor(style: CursorStyle) -> &'static str {
+    match style {
+        CursorStyle::Arrow => "default",
+        CursorStyle::IBeam => "text",
+        CursorStyle::Crosshair => "crosshair",
+        CursorStyle::ClosedHand => "grabbing",
+        CursorStyle::OpenHand => "grab",
+        CursorStyle::PointingHand => "pointer",
+        CursorStyle::ResizeLeft | CursorStyle::ResizeRight | CursorStyle::ResizeLeftRight => {
+            "ew-resize"
+        }
+        CursorStyle::ResizeUp | CursorStyle::ResizeDown | CursorStyle::ResizeUpDown => "ns-resize",
+        CursorStyle::ResizeUpLeftDownRight => "nwse-resize",
+        CursorStyle::ResizeUpRightDownLeft => "nesw-resize",
+        CursorStyle::ResizeColumn => "col-resize",
+        CursorStyle::ResizeRow => "row-resize",
+        CursorStyle::IBeamCursorForVerticalLayout => "vertical-text",
+        CursorStyle::OperationNotAllowed => "not-allowed",
+        CursorStyle::DragLink => "alias",
+        CursorStyle::DragCopy => "copy",
+        CursorStyle::ContextualMenu => "context-menu",
+    }
+}
+
+/// The scroll delta of a wheel event with this DOM `deltaMode` in a window of `page` size.
+/// The DOM and GPUI scroll in opposite directions.
+pub(crate) fn wheel_delta(
+    delta_mode: u32,
+    x: f64,
+    y: f64,
+    sideways: bool,
+    page: Size<Pixels>,
+) -> ScrollDelta {
+    let (x, y) = if sideways && x == 0. { (y, x) } else { (x, y) };
+    let (x, y) = (-x as f32, -y as f32);
+    match delta_mode {
+        1 => ScrollDelta::Lines(point(x, y)),
+        // One screen at a time, a mouse setting on Windows.
+        2 => ScrollDelta::Pixels(point(page.width * x, page.height * y)),
+        _ => ScrollDelta::Pixels(point(px(x), px(y))),
+    }
+}
+
+pub(crate) struct ClickState {
+    last_button: MouseButton,
+    last_position: Point<Pixels>,
+    last_time: f64,
+    pub(crate) current_count: usize,
+}
+
+impl Default for ClickState {
+    fn default() -> Self {
+        Self {
+            last_button: MouseButton::Left,
+            last_position: Point::default(),
+            last_time: 0.0,
+            current_count: 0,
+        }
+    }
+}
+
+impl ClickState {
+    pub(crate) fn register_click(
+        &mut self,
+        button: MouseButton,
+        position: Point<Pixels>,
+        time: f64,
+    ) -> usize {
+        let distance = ((f32::from(position.x) - f32::from(self.last_position.x)).powi(2)
+            + (f32::from(position.y) - f32::from(self.last_position.y)).powi(2))
+        .sqrt();
+
+        if button == self.last_button && (time - self.last_time) < 400.0 && distance < 5.0 {
+            self.current_count += 1;
+        } else {
+            self.current_count = 1;
+        }
+
+        self.last_button = button;
+        self.last_position = position;
+        self.last_time = time;
+        self.current_count
+    }
 }
 
 #[cfg(test)]
@@ -151,5 +239,44 @@ mod tests {
         for key in ["a", "enter", "@"] {
             assert!(!is_modifier_only_key(key), "{key}");
         }
+    }
+
+    #[test]
+    fn diagonal_resize_cursors_follow_their_direction() {
+        assert_eq!(
+            css_cursor(CursorStyle::ResizeUpLeftDownRight),
+            "nwse-resize"
+        );
+        assert_eq!(
+            css_cursor(CursorStyle::ResizeUpRightDownLeft),
+            "nesw-resize"
+        );
+    }
+
+    #[test]
+    fn a_click_with_another_button_starts_a_new_sequence() {
+        let mut clicks = ClickState::default();
+        let position = Point::default();
+        let counts = [MouseButton::Right, MouseButton::Left, MouseButton::Left]
+            .map(|button| clicks.register_click(button, position, 1_000.));
+        assert_eq!(counts, [1, 1, 2]);
+    }
+
+    #[test]
+    fn shift_turns_the_wheel_sideways() {
+        let pixels =
+            |x, y, shift| wheel_delta(0, x, y, shift, Size::default()).pixel_delta(px(20.));
+        assert_eq!(pixels(0., 3., true), point(px(-3.), px(0.)));
+        assert_eq!(pixels(0., 3., false), point(px(0.), px(-3.)));
+        assert_eq!(pixels(1., 3., true), point(px(-1.), px(-3.)));
+    }
+
+    #[test]
+    fn a_page_of_wheel_scrolling_is_the_window_size() {
+        let page = gpui::size(px(800.), px(600.));
+        let pixels = |mode| wheel_delta(mode, 0., 1., false, page).pixel_delta(px(20.));
+        assert_eq!(pixels(0), point(px(0.), px(-1.)));
+        assert_eq!(pixels(1), point(px(0.), px(-20.)));
+        assert_eq!(pixels(2), point(px(0.), px(-600.)));
     }
 }
