@@ -8,7 +8,7 @@ pub(crate) enum BaseDirection {
 }
 
 /// Returns the UAX #9 base writing direction of the paragraph containing
-/// `offset_utf16` inside `text` (bounded by `\n` or `\r`).
+/// `offset_utf16` inside `text` (bounded by Unicode paragraph separators).
 pub(crate) fn paragraph_base_direction(text: &str, offset_utf16: usize) -> BaseDirection {
     let (paragraph, _) = paragraph_slice_and_byte(text, offset_utf16);
     if paragraph.is_empty() {
@@ -28,7 +28,7 @@ pub(crate) fn paragraph_base_direction(text: &str, offset_utf16: usize) -> BaseD
 }
 
 /// Returns the UAX #9 resolved run direction at `offset_utf16` within its
-/// `\n`/`\r`-delimited paragraph. Falls back to `BaseDirection::Natural` for
+/// Unicode paragraph. Falls back to `BaseDirection::Natural` for
 /// empty or neutral-only paragraphs.
 pub(crate) fn run_direction(text: &str, offset_utf16: usize) -> BaseDirection {
     let (paragraph, local_byte) = paragraph_slice_and_byte(text, offset_utf16);
@@ -51,7 +51,7 @@ pub(crate) fn run_direction(text: &str, offset_utf16: usize) -> BaseDirection {
 
 /// Steps visually left (`is_left = true`) or right (`is_left = false`) by
 /// `count` Unicode scalar values inside `text`, using UAX #9 visual run order
-/// within each paragraph and crossing `\n`/`\r` paragraph boundaries.
+/// within each paragraph and crossing Unicode paragraph boundaries.
 /// Each logical boundary appears at most once per paragraph so offset-only
 /// navigation cannot loop at bidi run boundaries.
 /// Returns `None` only when stepping past the ends of `text`.
@@ -74,7 +74,13 @@ fn visual_step_once(text: &str, offset_utf16: usize, is_left: bool) -> Option<us
         paragraph_bounds_utf16(text, offset_utf16.min(total_utf16));
 
     if paragraph.is_empty() {
-        return step_across_paragraph(text, para_start_utf16, para_end_utf16, total_utf16, !is_left);
+        return step_across_paragraph(
+            text,
+            para_start_utf16,
+            para_end_utf16,
+            total_utf16,
+            !is_left,
+        );
     }
 
     let bidi = BidiInfo::new(paragraph, None);
@@ -82,7 +88,13 @@ fn visual_step_once(text: &str, offset_utf16: usize, is_left: bool) -> Option<us
     let para_is_rtl = para.level.is_rtl();
     let boundaries = unique_visual_boundaries(paragraph, para_start_utf16, para_end_utf16, &bidi);
     if boundaries.is_empty() {
-        return step_across_paragraph(text, para_start_utf16, para_end_utf16, total_utf16, !is_left);
+        return step_across_paragraph(
+            text,
+            para_start_utf16,
+            para_end_utf16,
+            total_utf16,
+            !is_left,
+        );
     }
 
     let pos = boundaries
@@ -124,13 +136,17 @@ fn step_across_paragraph(
     }
 }
 
+fn is_paragraph_separator(ch: char) -> bool {
+    unicode_bidi::bidi_class(ch) == unicode_bidi::BidiClass::B
+}
+
 fn next_paragraph_start_utf16(text: &str, para_end_utf16: usize) -> Option<usize> {
     let byte = utf16_to_byte(text, para_end_utf16);
     let rest = &text[byte..];
     if let Some(after) = rest.strip_prefix("\r\n") {
         let _ = after;
         Some(para_end_utf16 + 2)
-    } else if rest.starts_with(['\n', '\r']) {
+    } else if rest.starts_with(is_paragraph_separator) {
         Some(para_end_utf16 + 1)
     } else {
         None
@@ -145,7 +161,7 @@ fn prev_paragraph_end_utf16(text: &str, para_start_utf16: usize) -> Option<usize
     let before = &text[..byte];
     if before.ends_with("\r\n") {
         Some(para_start_utf16 - 2)
-    } else if before.ends_with(['\n', '\r']) {
+    } else if before.ends_with(is_paragraph_separator) {
         Some(para_start_utf16 - 1)
     } else {
         None
@@ -240,18 +256,20 @@ fn unique_visual_boundaries(
 
 fn paragraph_bounds_utf16(text: &str, offset_utf16: usize) -> (&str, usize, usize) {
     let byte_at_offset = utf16_to_byte(text, offset_utf16);
-    let start = text[..byte_at_offset].rfind(['\n', '\r']).map_or(0, |idx| {
-        idx + text[idx..].chars().next().map_or(1, char::len_utf8)
-    });
+    let start = text[..byte_at_offset]
+        .rfind(is_paragraph_separator)
+        .map_or(0, |idx| {
+            idx + text[idx..].chars().next().map_or(1, char::len_utf8)
+        });
     let end = text[byte_at_offset..]
-        .find(['\n', '\r'])
+        .find(is_paragraph_separator)
         .map_or(text.len(), |rel| byte_at_offset + rel);
     let para_start_utf16 = text[..start].encode_utf16().count();
     let para_end_utf16 = para_start_utf16 + text[start..end].encode_utf16().count();
     (&text[start..end], para_start_utf16, para_end_utf16)
 }
 
-/// Extracts the `\n`/`\r`-delimited paragraph surrounding `offset_utf16`,
+/// Extracts the Unicode paragraph surrounding `offset_utf16`,
 /// along with its starting UTF-16 offset in `text` and the byte offset of
 /// `offset_utf16` inside that slice.
 fn paragraph_slice_and_start_utf16(text: &str, offset_utf16: usize) -> (&str, usize, usize) {
@@ -265,17 +283,19 @@ fn paragraph_slice_and_start_utf16(text: &str, offset_utf16: usize) -> (&str, us
         utf16 += ch.len_utf16();
     }
 
-    let start = text[..byte_at_offset].rfind(['\n', '\r']).map_or(0, |idx| {
-        idx + text[idx..].chars().next().map_or(1, char::len_utf8)
-    });
+    let start = text[..byte_at_offset]
+        .rfind(is_paragraph_separator)
+        .map_or(0, |idx| {
+            idx + text[idx..].chars().next().map_or(1, char::len_utf8)
+        });
     let end = text[byte_at_offset..]
-        .find(['\n', '\r'])
+        .find(is_paragraph_separator)
         .map_or(text.len(), |rel| byte_at_offset + rel);
     let para_start_utf16 = text[..start].encode_utf16().count();
     (&text[start..end], para_start_utf16, byte_at_offset - start)
 }
 
-/// Extracts the `\n`/`\r`-delimited paragraph surrounding `offset_utf16`
+/// Extracts the Unicode paragraph surrounding `offset_utf16`
 /// without scanning beyond the paragraph boundaries, along with the byte
 /// offset of `offset_utf16` inside that slice.
 fn paragraph_slice_and_byte(text: &str, offset_utf16: usize) -> (&str, usize) {
