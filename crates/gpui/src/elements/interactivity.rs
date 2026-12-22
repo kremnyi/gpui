@@ -4622,6 +4622,43 @@ mod tests {
         assert_eq!(*hover_transitions.borrow(), [true, false]);
     }
 
+    #[gpui::test]
+    fn hover_listener_ends_when_the_next_element_stops_propagation(cx: &mut TestAppContext) {
+        struct View(Rc<RefCell<Vec<bool>>>, Rc<Cell<usize>>);
+
+        impl Render for View {
+            fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+                let hover_transitions = self.0.clone();
+                let moves = self.1.clone();
+                div()
+                    .flex()
+                    .child(
+                        div()
+                            .id("first")
+                            .size(px(20.))
+                            .on_hover(move |is_hovered, _, cx| {
+                                hover_transitions.borrow_mut().push(*is_hovered);
+                                cx.stop_propagation();
+                            }),
+                    )
+                    .child(div().size(px(20.)).on_mouse_move(move |_, _, cx| {
+                        moves.set(moves.get() + 1);
+                        cx.stop_propagation();
+                    }))
+            }
+        }
+
+        let hover_transitions = Rc::new(RefCell::new(Vec::new()));
+        let moves = Rc::new(Cell::new(0));
+        let (_, cx) = cx.add_window_view(|_, _| View(hover_transitions.clone(), moves.clone()));
+        cx.simulate_mouse_move(point(px(10.), px(10.)), None, Modifiers::none());
+        assert_eq!(*hover_transitions.borrow(), [true]);
+        cx.simulate_mouse_move(point(px(30.), px(10.)), None, Modifiers::none());
+        assert_eq!(*hover_transitions.borrow(), [true, false]);
+        // The end of hover doesn't hide the event from the next element.
+        assert_eq!(moves.get(), 1);
+    }
+
     struct HoverListenerModeLayoutTestView {
         target_left: Pixels,
         hover_transitions: Rc<RefCell<Vec<bool>>>,
