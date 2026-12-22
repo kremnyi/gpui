@@ -28,7 +28,7 @@ pub(crate) fn collect_candidates(
     font_runs: &[FontRun],
     layout: &LineLayout,
 ) -> Vec<Candidate> {
-    let mut font_runs = font_runs.iter().peekable();
+    let mut font_runs = font_runs.iter().filter(|run| run.len != 0).peekable();
     let mut font_run = font_runs.next();
     let mut run_end = font_run.map_or(0, |run| run.len);
     let mut candidates = Vec::new();
