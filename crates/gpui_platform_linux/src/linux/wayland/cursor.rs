@@ -136,6 +136,7 @@ impl Cursor {
         let (width, height) = buffer.dimensions();
         let (hot_x, hot_y) = buffer.hotspot();
 
+        let scale = cursor_buffer_scale((width, height), self.size, scale);
         self.surface.set_buffer_scale(scale);
 
         wl_pointer.set_cursor(
@@ -148,5 +149,37 @@ impl Cursor {
         self.surface.attach(Some(buffer), 0, 0);
         self.surface.damage(0, 0, width as i32, height as i32);
         self.surface.commit();
+    }
+}
+
+/// The buffer scale to draw a cursor image of `dimensions` with on an output of `output_scale`.
+fn cursor_buffer_scale(_dimensions: (u32, u32), _size: u32, output_scale: i32) -> i32 {
+    output_scale
+}
+
+#[cfg(test)]
+mod tests {
+    use super::cursor_buffer_scale;
+
+    #[test]
+    fn buffer_scale_fits_the_nearest_image_of_the_theme() {
+        for (dimensions, output_scale, expected) in [
+            ((24, 24), 1, 1),
+            ((48, 48), 2, 2),
+            // The theme has no larger image than the unscaled one.
+            ((24, 24), 2, 1),
+            ((32, 32), 3, 2),
+            // Not divisible by the output's scale.
+            ((64, 64), 3, 2),
+            // Themes can crop their images.
+            ((14, 32), 2, 2),
+            ((15, 31), 2, 1),
+        ] {
+            assert_eq!(
+                cursor_buffer_scale(dimensions, 24, output_scale),
+                expected,
+                "{dimensions:?} at scale {output_scale}"
+            );
+        }
     }
 }
