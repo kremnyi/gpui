@@ -119,6 +119,7 @@ pub(crate) fn test(args: TokenStream, function: TokenStream) -> TokenStream {
 #[derive(Default)]
 pub(crate) struct TestHarness {
     setup: Tokens,
+    unlock: Tokens,
     teardown: Tokens,
     needs_executor: bool,
 }
@@ -143,7 +144,7 @@ impl TestHarness {
                 let lock = format_ident!("cx_{ix}_lock");
                 self.setup
                     .extend(quote!(let mut #lock = #cx.app.borrow_mut();));
-                self.teardown.extend(quote!(drop(#lock);));
+                self.unlock.extend(quote!(drop(#lock);));
                 quote!(&mut #lock)
             }
             ContextKind::TestApp => quote!(&mut #cx),
@@ -171,6 +172,7 @@ impl TestHarness {
     ) -> Tokens {
         let Self {
             setup,
+            unlock,
             teardown,
             needs_executor,
         } = self;
@@ -194,6 +196,7 @@ impl TestHarness {
             #setup
             #binding #call;
             #drop_executor
+            #unlock
             #teardown
             dispatcher.drain_tasks();
             drop(dispatcher);
