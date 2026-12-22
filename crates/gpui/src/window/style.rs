@@ -20,8 +20,11 @@ impl Style {
         cx: &mut App,
         continuation: impl FnOnce(&mut Window, &mut App),
     ) {
+        // A nested `debug_below` must leave the global to the outermost one.
         #[cfg(debug_assertions)]
-        if self.debug_below {
+        let sets_debug_below = self.debug_below && !cx.has_global::<DebugBelow>();
+        #[cfg(debug_assertions)]
+        if sets_debug_below {
             cx.set_global(DebugBelow)
         }
 
@@ -84,7 +87,7 @@ impl Style {
         }
 
         #[cfg(debug_assertions)]
-        if self.debug_below {
+        if sets_debug_below {
             cx.remove_global::<DebugBelow>();
         }
     }
