@@ -758,4 +758,70 @@ mod tests {
         assert_eq!(returned, [Some(0), Some(1), Some(2), Some(3)]);
         Ok(())
     }
+
+    #[test]
+    fn probe_folder() {
+        use std::cell::Cell;
+        thread_local! {
+            static TICKS: Cell<u32> = const { Cell::new(0) };
+            static SEEN: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
+        }
+        unsafe extern "system" fn click(hwnd: HWND, _: LPARAM) -> BOOL {
+            let mut text = [0u16; 64];
+            let mut class_name = [0u16; 32];
+            let length = unsafe { GetClassNameW(hwnd, &mut class_name) } as usize;
+            if String::from_utf16_lossy(&class_name[..length]) != "Button" { return TRUE; }
+            let length = unsafe { GetWindowTextW(hwnd, &mut text) } as usize;
+            let text = String::from_utf16_lossy(&text[..length]);
+            let enabled = unsafe { windows::Win32::UI::Input::KeyboardAndMouse::IsWindowEnabled(hwnd) }.as_bool();
+            SEEN.with_borrow_mut(|s| s.push(format!("{text} {} {enabled}", unsafe { GetDlgCtrlID(hwnd) })));
+            if unsafe { GetDlgCtrlID(hwnd) } == 1 { unsafe { SendMessageW(hwnd, BM_CLICK, None, None) }; }
+            TRUE
+        }
+        unsafe extern "system" fn visit(hwnd: HWND, l: LPARAM) -> BOOL {
+            let mut class_name = [0u16; 32];
+            let length = unsafe { GetClassNameW(hwnd, &mut class_name) } as usize;
+            if String::from_utf16_lossy(&class_name[..length]) != "#32770" { return TRUE; }
+            if TICKS.get() % 15 == 0 && TICKS.get() < 50 {
+                unsafe {
+                    let _ = windows::Win32::UI::Input::KeyboardAndMouse::SetActiveWindow(hwnd);
+                    let _ = EnumChildWindows(Some(hwnd), Some(click), l);
+                }
+            } else if TICKS.get() > 60 {
+                let _ = unsafe { close_dialog(hwnd, l) };
+            }
+            TRUE
+        }
+        unsafe extern "system" fn tick(_: HWND, _: u32, _: usize, _: u32) {
+            TICKS.set(TICKS.get() + 1);
+            let _ = unsafe { EnumThreadWindows(GetCurrentThreadId(), Some(visit), LPARAM(0)) };
+        }
+        let _apartment = ComApartment::new(COINIT_APARTMENTTHREADED).unwrap();
+        let mut report = String::new();
+        for (folder, force) in [
+            (r"C:\Windows", false),
+            ("::{20D04FE0-3AEA-1069-A2D8-08002B30309D}", false),
+            ("::{20D04FE0-3AEA-1069-A2D8-08002B30309D}", true),
+            ("::{031E4825-7B94-4DC3-B131-E946B44C8DD5}", false),
+            ("::{031E4825-7B94-4DC3-B131-E946B44C8DD5}", true),
+        ] {
+            TICKS.set(0);
+            let r = (|| -> Result<PathBuf> { unsafe {
+                let d: IFileOpenDialog = CoCreateInstance(&FileOpenDialog, None, CLSCTX_ALL)?;
+                let mut o = FOS_FILEMUSTEXIST | FOS_PICKFOLDERS;
+                if force { o |= windows::Win32::UI::Shell::FOS_FORCEFILESYSTEM; }
+                d.SetOptions(o)?;
+                let item: IShellItem = SHCreateItemFromParsingName(&HSTRING::from(folder), None)?;
+                d.SetFolder(&item)?;
+                let timer = SetTimer(None, 0, 100, Some(tick));
+                let shown = d.Show(None);
+                KillTimer(None, timer)?;
+                shown?;
+                let item = d.GetResults()?.GetItemAt(0)?;
+                shell_item_path(&item).context("no path")
+            } })();
+            report += &format!("{folder} {force}: {r:?} ticks {} seen {:?}\n", TICKS.get(), SEEN.take());
+        }
+        panic!("REPORT\n{report}");
+    }
 }
