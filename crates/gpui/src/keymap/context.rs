@@ -317,7 +317,7 @@ impl KeyBindingContextPredicate {
                 for i in 0..contexts.len() - 1 {
                     // [Workspace >  Pane], [Editor]
                     if parent.eval_inner(&contexts[..=i], all_contexts) {
-                        if !child.eval_inner(&contexts[i + 1..], &contexts[i + 1..]) {
+                        if !child.eval_inner(&contexts[i + 1..], &all_contexts[i + 1..]) {
                             return false;
                         }
                         return true;
