@@ -2,7 +2,7 @@ use crate::{
     AnyElement, AnyImageCache, App, Bounds, DefiniteLength, Element, ElementId, Entity,
     GlobalElementId, Hitbox, ImageCache, ImageSource, InspectorElementId, InteractiveElement,
     Interactivity, LayoutId, Length, ObjectFit, Pixels, Stateful, StatefulInteractiveElement,
-    StyleRefinement, Styled, Task, Window, element::ElementBox, px,
+    StyleRefinement, Styled, Task, Window, element::ElementBox, elements::animation::render_at, px,
 };
 use gpui_scheduler::Instant;
 use gpui_util::ResultExt;
@@ -156,6 +156,8 @@ struct ImgState {
     frame_index: usize,
     last_frame_time: Option<Instant>,
     started_loading: Option<(Instant, Task<()>)>,
+    /// The re-render that shows the next frame, and when it is due.
+    next_frame: Option<(Instant, Task<()>)>,
 }
 
 /// The image layout state between frames
@@ -303,12 +305,17 @@ impl Element for Img {
                                 };
                             }
 
-                            if global_id.is_some()
-                                && data.frame_count() > 1
-                                && window.is_window_active()
-                                && !cx.reduce_motion()
+                            if let Some(state) = &mut state
+                                && let Some(last_frame_time) = state.last_frame_time
                             {
-                                window.request_animation_frame();
+                                let frame_duration = data.frame_duration(frame_index);
+                                if frame_duration.is_zero() {
+                                    window.request_animation_frame();
+                                } else if let Some(due) =
+                                    last_frame_time.checked_add(frame_duration)
+                                {
+                                    render_at(&mut state.next_frame, due, window, cx);
+                                }
                             }
                         }
                         Some(_err) => {
@@ -1226,13 +1233,14 @@ mod tests {
             observed: observed.clone(),
         });
         window.update(|window, _| window.activate_window());
+        window.run_until_parked();
         window.update(|window, cx| window.draw(cx).clear(cx));
         assert_eq!(observed.load(Ordering::SeqCst), 0);
 
+        // Move only the clock, so that no timer renders the view during a stall.
         let mut frame_after = |millis| {
-            window
-                .background_executor
-                .advance_clock(Duration::from_millis(millis));
+            let clock = window.dispatcher.scheduler().clock();
+            clock.advance(Duration::from_millis(millis));
             window.update(|window, cx| window.draw(cx).clear(cx));
             observed.load(Ordering::SeqCst)
         };
