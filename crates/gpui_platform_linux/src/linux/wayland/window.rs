@@ -1479,6 +1479,17 @@ impl WaylandWindowStatePtr {
             _ => return,
         }
 
+        drop(state);
+        self.outputs_changed();
+    }
+
+    /// Applies the properties of the outputs that the window is on.
+    fn outputs_changed(&self) {
+        let mut state = self.state.borrow_mut();
+        let scale_source = SurfaceScaleSource::for_surface(
+            state.surface.version(),
+            state.globals.fractional_scale_manager().is_some(),
+        );
         let previous_display = state.display.as_ref().map(|(id, _)| id.clone());
         let scale = state.primary_output_scale();
         let display_changed = state.display.as_ref().map(|(id, _)| id) != previous_display.as_ref();
@@ -1682,7 +1693,7 @@ impl WaylandWindowStatePtr {
     }
 
     /// Updates the window's copy of an output it is on after the compositor
-    /// changes the output's properties, such as its mode.
+    /// changes the output's properties, such as its mode or scale.
     pub(crate) fn handle_output_changed(&self, id: &ObjectId, output: &Output) {
         let mut state = self.state.borrow_mut();
         let Some(entered) = state.outputs.get_mut(id) else {
@@ -1694,6 +1705,8 @@ impl WaylandWindowStatePtr {
         {
             *display = output.clone();
         }
+        drop(state);
+        self.outputs_changed();
     }
 
     fn report_visibility(&self, visibility: WindowVisibility) {
