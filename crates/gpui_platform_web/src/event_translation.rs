@@ -1,4 +1,4 @@
-use gpui::{Modifiers, TouchId};
+use gpui::{Modifiers, Pixels, ScrollDelta, Size, TouchId, point, px};
 use gpui_util::collections::FxHashMap;
 
 #[derive(Default)]
@@ -22,6 +22,18 @@ impl TouchIds {
 
     pub(crate) fn end(&mut self, pointer_id: i32) -> Option<TouchId> {
         self.active.remove(&pointer_id)
+    }
+}
+
+/// The scroll delta of a wheel event with this DOM `deltaMode` in a window of `page` size.
+/// The DOM and GPUI scroll in opposite directions.
+pub(crate) fn wheel_delta(delta_mode: u32, x: f64, y: f64, page: Size<Pixels>) -> ScrollDelta {
+    let (x, y) = (-x as f32, -y as f32);
+    match delta_mode {
+        1 => ScrollDelta::Lines(point(x, y)),
+        // One screen at a time, a mouse setting on Windows.
+        2 => ScrollDelta::Pixels(point(page.width * x, page.height * y)),
+        _ => ScrollDelta::Pixels(point(px(x), px(y))),
     }
 }
 
@@ -77,6 +89,15 @@ mod tests {
         let reused = touch_ids.start(7).expect("reused pointer touch id");
         assert_ne!(reused, first);
         assert_ne!(reused, concurrent);
+    }
+
+    #[test]
+    fn a_page_of_wheel_scrolling_is_the_window_size() {
+        let page = gpui::size(px(800.), px(600.));
+        let pixels = |delta_mode| wheel_delta(delta_mode, 0., 1., page).pixel_delta(px(20.));
+        assert_eq!(pixels(0), point(px(0.), px(-1.)));
+        assert_eq!(pixels(1), point(px(0.), px(-20.)));
+        assert_eq!(pixels(2), point(px(0.), px(-600.)));
     }
 
     #[test]
