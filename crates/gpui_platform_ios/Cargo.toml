@@ -34,6 +34,9 @@ harness = false
 runtime_shaders = ["gpui_renderer_metal/runtime_shaders"]
 
 
+[target.'cfg(not(target_os = "ios"))'.dev-dependencies]
+unicode-bidi.workspace = true
+
 [target.'cfg(target_os = "ios")'.dev-dependencies]
 gpui_platform.workspace = true
 objc2-ui-kit = { workspace = true, features = ["UIConversationContext"] }

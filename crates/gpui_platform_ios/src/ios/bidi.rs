@@ -339,6 +339,19 @@ mod tests {
     }
 
     #[test]
+    fn unicode_paragraph_separators_reset_direction() {
+        for separator in ['\u{2029}', '\u{85}'] {
+            let text = format!("A{separator}אב");
+            assert_eq!(
+                paragraph_base_direction(&text, 2),
+                BaseDirection::RightToLeft
+            );
+            assert_eq!(visual_step_utf16(&text, 1, false, 1), Some(2));
+            assert_eq!(visual_step_utf16(&text, 2, true, 1), Some(3));
+        }
+    }
+
+    #[test]
     fn empty_or_neutral_paragraph_is_natural() {
         assert_eq!(paragraph_base_direction("", 0), BaseDirection::Natural);
         assert_eq!(paragraph_base_direction("...", 1), BaseDirection::Natural);
