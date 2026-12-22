@@ -3,7 +3,10 @@ use crate::{
     Style, Window,
     element::PathHash,
     size,
-    util::{round_half_toward_zero, round_stroke_to_device_pixel, round_to_device_pixel},
+    util::{
+        round_half_toward_zero, round_stroke_to_device_pixel, round_to_device_pixel,
+        scale_to_device_pixels,
+    },
 };
 use gpui_util::collections::{FxHashMap, FxHashSet};
 use slotmap::{DefaultKey, KeyData, SecondaryMap};
@@ -548,7 +551,7 @@ impl TaffyLayoutEngine {
 
         let transform = |v: AvailableSpace| match v {
             AvailableSpace::Definite(pixels) => {
-                AvailableSpace::Definite(Pixels(pixels.0 * scale_factor))
+                AvailableSpace::Definite(Pixels(scale_to_device_pixels(pixels.0, scale_factor)))
             }
             AvailableSpace::MinContent => AvailableSpace::MinContent,
             AvailableSpace::MaxContent => AvailableSpace::MaxContent,
@@ -1280,7 +1283,8 @@ mod tests {
     use crate::{
         AnyElement, AnyWindowHandle, AppContext as _, Context, Element, ElementId, GlobalElementId,
         InspectorElementId, InteractiveElement as _, IntoElement, ParentElement as _, Render,
-        Styled as _, StyledText, TestAppContext, TextAlign, TextLayout, div, point, px,
+        Styled as _, StyledText, TestAppContext, TextAlign, TextLayout, container_query, div,
+        point, px,
         randomized_element_tree::{RandomizedElementTree, RandomizedElementTreeConfig},
         relative, rems,
     };
@@ -1881,6 +1885,38 @@ mod tests {
                 },
             );
         }
+    }
+
+    #[crate::test]
+    fn items_that_fill_a_container_query_do_not_wrap(cx: &mut TestAppContext) {
+        const SCALE: f32 = 1.75;
+        // 62. / SCALE * SCALE is slightly less than 62.
+        let items = frame(|window| {
+            window.set_scale_factor(SCALE);
+            let item = || div().w(px(31. / SCALE)).h(px(4.));
+            div()
+                .child(
+                    container_query(move |_, _, _| {
+                        div()
+                            .flex()
+                            .flex_wrap()
+                            .child(item())
+                            .child(item().debug_selector(|| "second".into()))
+                    })
+                    .w(px(62. / SCALE))
+                    .h(px(40.)),
+                )
+                .into_any_element()
+        });
+        assert_frames_match_uncached_with(
+            cx,
+            vec![items],
+            |_| {},
+            |window| {
+                let bounds = window.rendered_frame.debug_bounds["second"];
+                assert_eq!(bounds.origin, point(px(31. / SCALE), px(0.)));
+            },
+        );
     }
 
     #[test]
