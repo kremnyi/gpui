@@ -30,6 +30,10 @@ pub(crate) struct Clipboard {
     // Internal clipboard
     contents: Option<ClipboardItem>,
     primary_contents: Option<ClipboardItem>,
+    /// Whether `contents` is newer than `current_offer`: the compositor has not yet
+    /// announced a selection since it was written.
+    contents_unannounced: bool,
+    primary_contents_unannounced: bool,
 
     // External clipboard
     cached_read: Option<ClipboardItem>,
@@ -163,6 +167,8 @@ impl Clipboard {
 
             contents: None,
             primary_contents: None,
+            contents_unannounced: false,
+            primary_contents_unannounced: false,
 
             cached_read: None,
             current_offer: None,
@@ -173,14 +179,17 @@ impl Clipboard {
 
     pub(super) fn set(&mut self, item: ClipboardItem) {
         self.contents = Some(item);
+        self.contents_unannounced = true;
     }
 
     pub(super) fn set_primary(&mut self, item: ClipboardItem) {
         self.primary_contents = Some(item);
+        self.primary_contents_unannounced = true;
     }
 
     pub(super) fn set_offer(&mut self, data_offer: Option<DataOffer<WlDataOffer>>) {
         self.cached_read = None;
+        self.contents_unannounced = false;
         self.current_offer = data_offer;
     }
 
@@ -189,6 +198,7 @@ impl Clipboard {
         data_offer: Option<DataOffer<ZwpPrimarySelectionOfferV1>>,
     ) {
         self.cached_primary_read = None;
+        self.primary_contents_unannounced = false;
         self.current_primary_offer = data_offer;
     }
 
@@ -242,6 +252,9 @@ impl Clipboard {
         &mut self,
         preferences: &ClipboardImagePreferences,
     ) -> Option<ClipboardItem> {
+        if self.contents_unannounced {
+            return self.contents.clone();
+        }
         let offer = self.current_offer.as_ref()?;
         if let Some(cached) = self.cached_read.clone() {
             return Some(cached);
@@ -263,6 +276,9 @@ impl Clipboard {
         &mut self,
         preferences: &ClipboardImagePreferences,
     ) -> Option<ClipboardItem> {
+        if self.primary_contents_unannounced {
+            return self.primary_contents.clone();
+        }
         let offer = self.current_primary_offer.as_ref()?;
         if let Some(cached) = self.cached_primary_read.clone() {
             return Some(cached);
