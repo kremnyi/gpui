@@ -769,25 +769,39 @@ impl DispatchTree {
         &mut self.nodes[active_node_id.0]
     }
 
+    /// Returns the node that tracks `target`. When one of the nodes tracking it is inside
+    /// another, this is the inner one, even if it belongs to a reused view and was
+    /// therefore registered before the node around it.
     pub(crate) fn focusable_node_id(&self, target: FocusId) -> Option<DispatchNodeId> {
         self.focusable_node_ids
-            .get(&target)
-            .and_then(|nodes| nodes.last().copied())
+            .get(&target)?
+            .iter()
+            .copied()
+            .reduce(|current, node_id| {
+                if self.node_is_within(current, node_id) {
+                    current
+                } else {
+                    node_id
+                }
+            })
     }
 
     /// Returns whether `focus_id` belongs to `subtree_root` or any of its descendants.
     pub(crate) fn focus_is_within(&self, focus_id: FocusId, subtree_root: DispatchNodeId) -> bool {
-        let Some(nodes) = self.focusable_node_ids.get(&focus_id) else {
-            return false;
-        };
-        for &start in nodes {
-            let mut current = Some(start);
-            while let Some(node_id) = current {
-                if node_id == subtree_root {
-                    return true;
-                }
-                current = self.nodes.get(node_id.0).and_then(|node| node.parent);
+        self.focusable_node_ids.get(&focus_id).is_some_and(|nodes| {
+            nodes
+                .iter()
+                .any(|&node_id| self.node_is_within(node_id, subtree_root))
+        })
+    }
+
+    fn node_is_within(&self, node_id: DispatchNodeId, subtree_root: DispatchNodeId) -> bool {
+        let mut current = Some(node_id);
+        while let Some(node_id) = current {
+            if node_id == subtree_root {
+                return true;
             }
+            current = self.nodes.get(node_id.0).and_then(|node| node.parent);
         }
         false
     }
