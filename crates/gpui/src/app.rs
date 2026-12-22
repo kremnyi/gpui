@@ -346,12 +346,13 @@ impl Application {
         let this = self.0.clone();
         let platform = self.0.borrow().platform.clone();
         platform.run(Box::new(move || {
-            let cx = &mut *this.borrow_mut();
-            // Some platforms only connect to their display server in `run`.
-            cx.displays_changed();
-            #[cfg(gpui_hot_reload)]
-            crate::hot_reload::init(cx);
-            on_finish_launching(cx);
+            this.borrow_mut().update(|cx| {
+                // Some platforms only connect to their display server in `run`.
+                cx.displays_changed();
+                #[cfg(gpui_hot_reload)]
+                crate::hot_reload::init(cx);
+                on_finish_launching(cx);
+            });
         }));
 
         #[cfg(target_family = "wasm")]
@@ -374,12 +375,13 @@ impl Application {
         let this = self.0.clone();
         let platform = self.0.borrow().platform.clone();
         platform.run(Box::new(move || {
-            let cx = &mut *this.borrow_mut();
-            // Some platforms only connect to their display server in `run`.
-            cx.displays_changed();
-            #[cfg(gpui_hot_reload)]
-            crate::hot_reload::init(cx);
-            on_finish_launching(cx);
+            this.borrow_mut().update(|cx| {
+                // Some platforms only connect to their display server in `run`.
+                cx.displays_changed();
+                #[cfg(gpui_hot_reload)]
+                crate::hot_reload::init(cx);
+                on_finish_launching(cx);
+            });
         }));
         ApplicationHandle { app: self.0 }
     }
