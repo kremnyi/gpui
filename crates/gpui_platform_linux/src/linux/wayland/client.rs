@@ -3068,14 +3068,18 @@ impl Dispatch<zwp_pointer_gesture_pinch_v1::ZwpPointerGesturePinchV1, ()>
             zwp_pointer_gesture_pinch_v1::Event::End {
                 serial: _,
                 time: _,
-                cancelled: _,
+                cancelled,
             } => {
                 state.pinch_scale = 1.0;
                 let input = PlatformInput::Pinch(PinchEvent {
                     position: state.mouse_location.unwrap_or(point(px(0.0), px(0.0))),
                     delta: 0.0,
                     modifiers: state.modifiers,
-                    phase: TouchPhase::Ended,
+                    phase: if cancelled == 0 {
+                        TouchPhase::Ended
+                    } else {
+                        TouchPhase::Cancelled
+                    },
                 });
                 drop(state);
                 window.handle_input(input);
