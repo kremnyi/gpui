@@ -417,8 +417,8 @@ impl TaffyLayoutEngine {
     ///
     /// This is applied to window roots before layout so they behave like the
     /// root element on the web, which stretches to fill the initial containing
-    /// block (the viewport) unless given an explicit size. Explicitly styled
-    /// dimensions are preserved.
+    /// block (the viewport) unless given an explicit size. The node's margins are
+    /// kept inside `size`. Explicitly styled dimensions are preserved.
     pub(crate) fn stretch_auto_size_to_fill(
         &mut self,
         id: LayoutId,
@@ -437,13 +437,15 @@ impl TaffyLayoutEngine {
             node.stretched = true;
         }
         let mut style = style.clone();
+        let size = size.map(|length| round_to_device_pixel(length.0, scale_factor));
+        let margin = style.margin.resolve_or_zero(Some(size.width), |_, _| 0.0);
         if stretch_width {
-            style.size.width =
-                taffy::style::Dimension::length(round_to_device_pixel(size.width.0, scale_factor));
+            let width = size.width - margin.left - margin.right;
+            style.size.width = taffy::style::Dimension::length(width.max(0.0));
         }
         if stretch_height {
-            style.size.height =
-                taffy::style::Dimension::length(round_to_device_pixel(size.height.0, scale_factor));
+            let height = size.height - margin.top - margin.bottom;
+            style.size.height = taffy::style::Dimension::length(height.max(0.0));
         }
         self.taffy.set_style(id.0, style).expect(EXPECT_MESSAGE);
     }
@@ -1280,7 +1282,7 @@ mod tests {
         InspectorElementId, InteractiveElement as _, IntoElement, ParentElement as _, Render,
         Styled as _, StyledText, TestAppContext, TextAlign, TextLayout, div, point, px,
         randomized_element_tree::{RandomizedElementTree, RandomizedElementTreeConfig},
-        rems,
+        relative, rems,
     };
     use proptest::prelude::*;
     use std::{cell::Cell, rc::Rc};
@@ -1457,6 +1459,29 @@ mod tests {
                         .into_any_element()
                 }),
             ],
+        );
+    }
+
+    #[crate::test]
+    fn stretched_root_leaves_room_for_its_margin(cx: &mut TestAppContext) {
+        let root = frame(|_| {
+            div()
+                .mt(px(10.))
+                .mr(px(20.))
+                .mb(px(30.))
+                .ml(relative(0.05))
+                .debug_selector(|| "root".into())
+                .into_any_element()
+        });
+        assert_frames_match_uncached_with(
+            cx,
+            vec![root],
+            |_| {},
+            |window| {
+                let bounds = window.rendered_frame.debug_bounds["root"];
+                assert_eq!(bounds.origin, point(px(40.), px(10.)));
+                assert_eq!(bounds.size, size(px(740.), px(560.)));
+            },
         );
     }
 
