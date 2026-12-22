@@ -181,6 +181,29 @@ mod tests {
     }
 
     #[gpui::test]
+    fn canvas_applies_its_text_style_to_both_callbacks(cx: &mut TestAppContext) {
+        let window = cx.add_empty_window();
+        let prepaint_color = Rc::new(Cell::new(None));
+        let paint_color = Rc::new(Cell::new(None));
+
+        window.draw(point(px(0.), px(0.)), size(px(100.), px(100.)), |_, _| {
+            let prepaint_color = prepaint_color.clone();
+            let paint_color = paint_color.clone();
+            canvas(
+                move |_, window, _| prepaint_color.set(Some(window.text_style().color)),
+                move |_, _, window, _| paint_color.set(Some(window.text_style().color)),
+            )
+            .size(px(10.))
+            .text_color(crate::red())
+        });
+
+        assert_eq!(
+            (prepaint_color.get(), paint_color.get()),
+            (Some(crate::red()), Some(crate::red()))
+        );
+    }
+
+    #[gpui::test]
     fn canvas_applies_its_opacity_to_both_callbacks(cx: &mut TestAppContext) {
         let window = cx.add_empty_window();
         let prepaint_opacity = Rc::new(Cell::new(None));
