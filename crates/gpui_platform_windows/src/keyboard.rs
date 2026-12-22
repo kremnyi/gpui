@@ -79,11 +79,9 @@ impl PlatformKeyboardMapper for WindowsKeyboardMapper {
 
         keystroke.key = if shift {
             let Some(shifted_key) = self.vkey_to_shifted.get(&vkey).cloned() else {
-                log::error!(
-                    "Failed to map keystroke {:?} with virtual key '{:?}' to a shifted key",
-                    keystroke,
-                    vkey
-                );
+                // Shift types nothing with this key, so a key press keeps it as a modifier.
+                keystroke.key = key;
+                keystroke.modifiers.shift = true;
                 return KeybindingKeystroke::from_keystroke(keystroke);
             };
             shifted_key
@@ -346,13 +344,14 @@ fn get_keystroke_key(
     scan_code: u32,
     modifiers: &mut Modifiers,
 ) -> Option<String> {
-    if modifiers.shift && need_to_convert_to_shifted_key(vkey) {
-        get_shifted_key(vkey, scan_code).inspect(|_| {
-            modifiers.shift = false;
-        })
-    } else {
-        get_key_from_vkey(vkey)
+    if modifiers.shift
+        && need_to_convert_to_shifted_key(vkey)
+        && let Some(key) = get_shifted_key(vkey, scan_code)
+    {
+        modifiers.shift = false;
+        return Some(key);
     }
+    get_key_from_vkey(vkey)
 }
 
 fn get_key_from_vkey(vkey: VIRTUAL_KEY) -> Option<String> {
