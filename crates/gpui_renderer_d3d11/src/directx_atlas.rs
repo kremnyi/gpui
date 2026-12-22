@@ -531,6 +531,25 @@ mod tests {
     }
 
     #[test]
+    fn short_image_upload_leaves_the_key_free_for_a_retry() -> anyhow::Result<()> {
+        let atlas = create_atlas();
+        let key = make_image_key(1);
+        let size = Size::new(DevicePixels(2), DevicePixels(2));
+        let result = atlas.get_or_insert_with(key.clone(), &mut || {
+            Ok(Some((size, Cow::Borrowed(&[0; 15]))))
+        });
+        assert!(result.is_err());
+
+        let mut built_again = false;
+        let tile = atlas.get_or_insert_with(key, &mut || {
+            built_again = true;
+            Ok(Some((size, Cow::Borrowed(&[0; 16]))))
+        })?;
+        assert!(built_again && tile.is_some());
+        Ok(())
+    }
+
+    #[test]
     fn test_oversized_tiles_use_dedicated_exact_size_textures() {
         let atlas = create_atlas();
 
