@@ -1354,10 +1354,13 @@ impl WaylandConnection {
                             let layout = WindowButtonLayout::parse(&layout_str)
                                 .log_err()
                                 .unwrap_or_else(WindowButtonLayout::linux_default);
-                            let mut client = client.borrow_mut();
-                            client.common.borrow_mut().button_layout = layout;
-
-                            for window in client.windows.values_mut() {
+                            // Observers run inside the callback and can use the client.
+                            let windows = {
+                                let client = client.borrow();
+                                client.common.borrow_mut().button_layout = layout;
+                                client.windows.values().cloned().collect::<Vec<_>>()
+                            };
+                            for window in windows {
                                 window.set_button_layout();
                             }
                         }
