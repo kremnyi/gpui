@@ -1,0 +1,108 @@
+    Updating crates.io index
+   Compiling num-traits v0.2.19
+   Compiling hashbrown v0.17.2
+   Compiling once_cell v1.21.4
+   Compiling byteorder v1.5.1
+   Compiling read-fonts v0.47.0
+   Compiling hash32 v0.3.1
+   Compiling rand v0.9.5
+   Compiling indexmap v2.14.2
+   Compiling euclid v0.22.14
+   Compiling heapless v0.9.4
+   Compiling serde_json v1.0.157
+   Compiling lyon_geom v1.0.20
+   Compiling gpui_derive_refineable v0.3.0 (/home/runner/work/gpui/gpui/crates/refineable/derive_refineable)
+   Compiling gpui v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui)
+   Compiling gpui_scheduler v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_scheduler)
+   Compiling gpui_refineable v0.3.0 (/home/runner/work/gpui/gpui/crates/refineable)
+   Compiling lyon_path v1.0.19
+   Compiling schemars v1.2.3
+   Compiling gpui_http_client v0.3.0 (/home/runner/work/gpui/gpui/crates/http_client)
+   Compiling gpui_sum_tree v0.3.0 (/home/runner/work/gpui/gpui/crates/sum_tree)
+   Compiling etagere v0.3.1
+   Compiling gpui_shared_string v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_shared_string)
+   Compiling hashlink v0.12.2
+   Compiling gpui_util v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_util)
+   Compiling gpui-macros v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_macros)
+   Compiling raw-window-handle v0.6.2
+   Compiling unicode-properties v0.1.3
+   Compiling harfrust v0.16.2
+   Compiling skrifa v0.50.0
+   Compiling usvg v0.51.0
+   Compiling resvg v0.51.0
+   Compiling gpui_platform_web v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_platform_web)
+    Finished `test` profile [unoptimized] target(s) in 20.14s
+────────────
+ Nextest run ID 77a9f518-5d7f-42e3-83b2-7566b0dd84b7 with nextest profile: default
+    Starting 1 test across 1 binary (27 tests skipped)
+        PASS [   0.002s] (1/1) gpui_platform_web event_translation::tests::keys_of_other_scripts_are_named_by_the_us_layout
+────────────
+     Summary [   0.002s] 1 test run: 1 passed, 27 skipped
+    Finished `test` profile [unoptimized] target(s) in 0.10s
+────────────
+ Nextest run ID 937c2747-6ef5-4272-b765-b84c90a52bee with nextest profile: default
+    Starting 28 tests across 1 binary
+        PASS [   0.003s] ( 1/28) gpui_platform_web canvas_fallback::tests::canvas_font_fallback_policy
+        PASS [   0.003s] ( 2/28) gpui_platform_web canvas_fallback::tests::emoji_presentation_is_preserved
+        PASS [   0.004s] ( 3/28) gpui_platform_web canvas_fallback::tests::ascii_is_ineligible_but_keycaps_are_preserved
+        PASS [   0.004s] ( 4/28) gpui_platform_web canvas_fallback::tests::accepts_only_one_whole_extended_grapheme
+        PASS [   0.002s] ( 5/28) gpui_platform_web canvas_fallback::tests::ordinary_cjk_clusters
+        PASS [   0.003s] ( 6/28) gpui_platform_web canvas_fallback::tests::malformed_or_out_of_policy_emoji_stay_on_cosmic
+        PASS [   0.003s] ( 7/28) gpui_platform_web clipboard_image::tests::empty_preferred_image_falls_back_to_the_next_representation
+        PASS [   0.004s] ( 8/28) gpui_platform_web canvas_fallback::tests::unsupported_scripts_and_cjk_forms_stay_on_cosmic
+        PASS [   0.003s] ( 9/28) gpui_platform_web event_translation::tests::browser_pointer_id_reuse_gets_a_new_touch_id
+        PASS [   0.003s] (10/28) gpui_platform_web clipboard_image::tests::preferred_custom_image_uses_the_original_browser_type_key
+        PASS [   0.003s] (11/28) gpui_platform_web event_translation::tests::modifier_keys_are_not_keystrokes
+        PASS [   0.003s] (12/28) gpui_platform_web event_translation::tests::keys_of_other_scripts_are_named_by_the_us_layout
+        PASS [   0.003s] (13/28) gpui_platform_web event_translation::tests::combining_keys_preserve_the_whole_character
+        PASS [   0.004s] (14/28) gpui_platform_web event_translation::tests::non_ascii_keys_type_their_character
+        PASS [   0.003s] (15/28) gpui_platform_web event_translation::tests::shift_is_dropped_only_from_symbol_keys
+        PASS [   0.003s] (16/28) gpui_platform_web glyph_cache::tests::insertion_rechecks_a_previous_miss
+        PASS [   0.003s] (17/28) gpui_platform_web glyph_cache::tests::font_and_presentation_have_distinct_ids
+        PASS [   0.003s] (18/28) gpui_platform_web glyph_cache::tests::warm_lookup_borrows_text_and_preserves_storage
+        PASS [   0.003s] (19/28) gpui_platform_web run_replacements::tests::candidates_keep_graphemes_across_same_font_boundaries
+        PASS [   0.003s] (20/28) gpui_platform_web run_replacements::tests::candidates_handle_nonmonotonic_and_disjoint_source_indices
+        PASS [   0.003s] (21/28) gpui_platform_web run_replacements::tests::candidates_preserve_native_coverage_and_color
+        PASS [   0.004s] (22/28) gpui_platform_web run_replacements::tests::candidates_capture_bounds_without_a_flattened_vector
+        PASS [   0.003s] (23/28) gpui_platform_web run_replacements::tests::no_replacements_preserves_even_empty_runs
+        PASS [   0.003s] (24/28) gpui_platform_web run_replacements::tests::multiple_splits_and_shifts
+        PASS [   0.003s] (25/28) gpui_platform_web run_replacements::tests::splits_reuse_outer_prefix_unaffected_and_emptied_buffers
+        PASS [   0.003s] (26/28) gpui_platform_web run_replacements::tests::whole_run_reuses_both_allocations
+        PASS [   0.003s] (27/28) gpui_platform_web run_replacements::tests::untouched_runs_keep_paint_order_and_allocations_between_replacements
+        PASS [   0.018s] (28/28) gpui_platform_web run_replacements::tests::exhaustive_small_streams_match_reference
+────────────
+     Summary [   0.035s] 28 tests run: 28 passed, 0 skipped
+info: component rustfmt is up to date
+info: component clippy is up to date
+crates/gpui_platform_web/src/event_translation.rs
+crates/gpui_platform_web/src/events.rs
+    Checking byteorder v1.5.1
+    Checking read-fonts v0.47.0
+    Checking hash32 v0.3.1
+    Checking rand v0.9.5
+    Checking indexmap v2.14.2
+    Checking euclid v0.22.14
+    Checking heapless v0.9.4
+    Checking serde_json v1.0.157
+    Checking lyon_geom v1.0.20
+   Compiling gpui_derive_refineable v0.3.0 (/home/runner/work/gpui/gpui/crates/refineable/derive_refineable)
+   Compiling gpui v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui)
+    Checking gpui_scheduler v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_scheduler)
+    Checking schemars v1.2.3
+    Checking gpui_http_client v0.3.0 (/home/runner/work/gpui/gpui/crates/http_client)
+    Checking gpui_refineable v0.3.0 (/home/runner/work/gpui/gpui/crates/refineable)
+    Checking lyon_path v1.0.19
+    Checking gpui_sum_tree v0.3.0 (/home/runner/work/gpui/gpui/crates/sum_tree)
+    Checking etagere v0.3.1
+    Checking gpui_shared_string v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_shared_string)
+    Checking hashlink v0.12.2
+    Checking gpui_util v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_util)
+   Compiling gpui-macros v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_macros)
+    Checking unicode-properties v0.1.3
+    Checking raw-window-handle v0.6.2
+    Checking gpui_platform_web v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_platform_web)
+    Checking skrifa v0.50.0
+    Checking harfrust v0.16.2
+    Checking usvg v0.51.0
+    Checking resvg v0.51.0
+    Finished `dev` profile [unoptimized] target(s) in 13.04s
