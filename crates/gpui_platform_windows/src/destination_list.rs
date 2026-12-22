@@ -1,6 +1,7 @@
 use std::{ffi::OsString, path::PathBuf, sync::Arc};
 
 use itertools::Itertools;
+use parking_lot::Mutex;
 use smallvec::SmallVec;
 use windows::{
     Win32::{
@@ -27,6 +28,14 @@ use crate::platform::encode_arguments;
 #[derive(Default)]
 pub(crate) struct JumpList {
     actions: Vec<Box<dyn Action>>,
+    contents: Arc<Mutex<JumpListContents>>,
+    /// Held while an update builds and commits the native list.
+    committing: Arc<Mutex<()>>,
+}
+
+#[derive(Clone, Default)]
+struct JumpListContents {
+    dock_menus: Vec<SharedString>,
     recent_workspaces: Arc<[SmallVec<[PathBuf; 2]>]>,
 }
 
@@ -41,9 +50,6 @@ impl JumpList {
         menus: Vec<MenuItem>,
         entries: Option<Vec<SmallVec<[PathBuf; 2]>>>,
     ) -> Task<Vec<SmallVec<[PathBuf; 2]>>> {
-        if let Some(entries) = entries {
-            self.recent_workspaces = entries.into();
-        }
         let (names, actions): (Vec<_>, _) = menus
             .into_iter()
             .filter_map(|item| match item {
@@ -55,9 +61,20 @@ impl JumpList {
             })
             .unzip();
         self.actions = actions;
-        let recent_workspaces = self.recent_workspaces.clone();
+        {
+            let mut contents = self.contents.lock();
+            contents.dock_menus = names;
+            if let Some(entries) = entries {
+                contents.recent_workspaces = entries.into();
+            }
+        }
+        let contents = self.contents.clone();
+        let committing = self.committing.clone();
         executor.spawn(async move {
-            update_jump_list(&recent_workspaces, &names)
+            // Updates can run in any order, so each one commits the latest contents.
+            let _committing = committing.lock();
+            let contents = contents.lock().clone();
+            update_jump_list(&contents.recent_workspaces, &contents.dock_menus)
                 .log_err()
                 .unwrap_or_default()
         })
