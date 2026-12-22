@@ -1023,12 +1023,56 @@ mod tests {
         });
     }
 
+    #[gpui::test]
+    fn image_larger_than_the_atlas_limit_is_shrunk_to_fit(cx: &mut TestAppContext) {
+        let (red, clear_blue, green) = ([0, 0, 255, 255], [255, 0, 0, 0], [0, 255, 0, 255]);
+        let pixels = [
+            [red, clear_blue, green, green],
+            [clear_blue, red, green, green],
+        ];
+        let frame = crate::ImageFrame::from_bgra(
+            4,
+            2,
+            pixels.as_flattened().as_flattened().to_vec(),
+            std::time::Duration::ZERO,
+        )
+        .unwrap();
+        let image = Arc::new(RenderImage::from_frames([frame]));
+        let atlas = Rc::new(ImageUploadAtlas {
+            limit: Some(DevicePixels(2)),
+            ..Default::default()
+        });
+        let window = cx.add_empty_window();
+        window.update(|window, cx| {
+            window.sprite_atlas = atlas.clone();
+            window.replace_root(cx, |_, _| AtlasTestView {
+                image: Some(image),
+                frame_index: Rc::new(Cell::new(0)),
+                cached_child: None,
+            });
+            window.draw(cx).clear(cx);
+
+            let sprites = &window.rendered_frame.scene.polychrome_sprites;
+            assert_eq!(sprites.len(), 1);
+            assert_eq!(
+                sprites[0].tile.bounds.size,
+                size(DevicePixels(2), DevicePixels(1))
+            );
+            // Transparent pixels lower the alpha, but don't tint the color.
+            assert_eq!(
+                *atlas.last_pixels.borrow(),
+                [0, 0, 255, 128, 0, 255, 0, 255]
+            );
+        });
+    }
+
     #[derive(Default)]
     struct ImageUploadAtlas {
         atlas: crate::HeadlessAtlas,
         limit: Option<DevicePixels>,
         reject_next: Cell<bool>,
         uploads: RefCell<Vec<(crate::Size<DevicePixels>, bool)>>,
+        last_pixels: RefCell<Vec<u8>>,
     }
 
     impl crate::PlatformAtlas for ImageUploadAtlas {
@@ -1051,6 +1095,7 @@ mod tests {
                 };
                 let covered = bytes.chunks_exact(4).any(|pixel| pixel[3] > 0);
                 self.uploads.borrow_mut().push((size, covered));
+                *self.last_pixels.borrow_mut() = bytes.to_vec();
                 if size.width.max(size.height) > limit || self.reject_next.take() {
                     return Ok(None);
                 }
