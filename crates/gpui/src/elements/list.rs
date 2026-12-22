@@ -1103,6 +1103,7 @@ impl StateInner {
         let mut scroll_anchor = self.scroll_anchor;
         let mut follow_state = self.follow_state;
         let mut measured_items = VecDeque::new();
+        let mut measurements_changed = false;
         let mut item_layouts = VecDeque::new();
         let mut rendered_height = padding.top;
         let mut reveal_space = px(0.);
@@ -1188,6 +1189,7 @@ impl StateInner {
             rendered_height += size.height;
             max_item_width = max_item_width.max(size.width);
             provisional |= !ready;
+            measurements_changed |= !ready || item.size() != Some(size);
             measured_items.push_back(item.with_measurement(size, ready));
             if !ready && visible_height >= available_height {
                 break;
@@ -1220,6 +1222,7 @@ impl StateInner {
                     let ready = self.is_item_ready(item_index, cx);
                     provisional |= !ready;
                     backfill -= element_size.height;
+                    measurements_changed |= !ready || item.size() != Some(element_size);
                     measured_items.push_front(item.with_measurement(element_size, ready));
                     item_layouts.push_front(ItemLayout {
                         index: item_index,
@@ -1282,6 +1285,7 @@ impl StateInner {
 
                     leading_overdraw += size.height;
                     let ready = self.is_item_ready(cursor.start().0, cx);
+                    measurements_changed |= !ready || item.size() != Some(size);
                     measured_items.push_front(item.with_measurement(size, ready));
                     if !ready {
                         break;
@@ -1296,7 +1300,11 @@ impl StateInner {
         if !preserve_anchor || (!provisional && at_bottom) {
             follow_state.start_following();
         }
-        let items = replace_item_range(&self.items, measured_range, measured_items);
+        let items = if measurements_changed {
+            replace_item_range(&self.items, measured_range, measured_items)
+        } else {
+            self.items.clone()
+        };
 
         // If none of the visible items are focused, check if an off-screen item is focused
         // and include it to be rendered after the visible items so keyboard interaction continues
