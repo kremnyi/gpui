@@ -454,6 +454,18 @@ mod tests {
     }
 
     #[gpui::test]
+    fn anchored_stays_on_its_position_at_fractional_scale(cx: &mut TestAppContext) {
+        let cx = cx.add_empty_window();
+        cx.update(|window, _| window.set_scale_factor(1.5));
+        // A whole number of device pixels, as the edge of a laid out trigger is.
+        let position = point(px(101. / 1.5), px(202. / 1.5));
+        cx.draw(point(px(0.), px(0.)), size(px(800.), px(600.)), |_, _| {
+            super::anchored().position(position).child(menu())
+        });
+        assert_eq!(cx.debug_bounds("MENU").unwrap().origin, position);
+    }
+
+    #[gpui::test]
     fn test_anchored_snaps_to_window(cx: &mut TestAppContext) {
         let window = cx.open_window(size(px(800.), px(600.)), |_, _| AnchoredTestView {
             position: point(px(100.), px(500.)),
