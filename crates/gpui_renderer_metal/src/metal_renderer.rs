@@ -746,6 +746,11 @@ impl MetalRenderer {
     ) -> Result<Retained<ProtocolObject<dyn MTLCommandBuffer>>> {
         self.begin_blur_frame();
         self.effects.begin_frame();
+        if scene.surfaces.is_empty() {
+            // Core Video ages out textures only while new ones are created, so it would
+            // keep the last frames of a video that is no longer shown.
+            self.core_video_texture_cache.flush(0);
+        }
         let offscreen = self.offscreen.take();
         let has_offscreen = offscreen.is_some();
         let command_buffer = offscreen
