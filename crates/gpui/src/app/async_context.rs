@@ -259,9 +259,11 @@ impl AsyncApp {
     ) -> R {
         let app = self.app();
         let mut app = app.borrow_mut();
-        app.update(|cx| {
-            cx.default_global::<G>();
-        });
+        if !app.has_global::<G>() {
+            app.update(|cx| {
+                cx.default_global::<G>();
+            });
+        }
         read(app.global(), &app)
     }
 

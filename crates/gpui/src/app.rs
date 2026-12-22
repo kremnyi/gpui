@@ -509,10 +509,12 @@ struct MissingGlyphCallbackSlot {
 impl MissingGlyphCallbackSlot {
     fn replace(&self, callback: MissingGlyphCallback) -> Rc<()> {
         let registration = Rc::new(());
-        self.entry.borrow_mut().replace(MissingGlyphCallbackEntry {
+        // The replaced callback may own its subscription, so release the borrow before dropping it.
+        let replaced = self.entry.replace(Some(MissingGlyphCallbackEntry {
             registration: registration.clone(),
             callback: Some(callback),
-        });
+        }));
+        drop(replaced);
         registration
     }
 
@@ -546,9 +548,9 @@ impl MissingGlyphCallbackSlot {
         let is_current = entry
             .as_ref()
             .is_some_and(|entry| Rc::ptr_eq(&entry.registration, registration));
-        if is_current {
-            entry.take();
-        }
+        let removed = if is_current { entry.take() } else { None };
+        drop(entry);
+        drop(removed);
         is_current
     }
 }
@@ -4470,6 +4472,35 @@ mod test {
     }
 
     #[gpui::test]
+    fn async_app_read_default_global_notifies_only_on_creation(cx: &mut TestAppContext) {
+        #[derive(Default)]
+        struct Counter(usize);
+        impl crate::Global for Counter {}
+
+        let notifications = Rc::new(Cell::new(0));
+        let _subscription = cx.update(|cx| {
+            let notifications = notifications.clone();
+            cx.observe_global::<Counter>(move |_| notifications.set(notifications.get() + 1))
+        });
+        let async_app = cx.to_async();
+
+        assert_eq!(
+            async_app.read_default_global(|counter: &Counter, _| counter.0),
+            0
+        );
+        assert_eq!(notifications.get(), 1);
+
+        async_app.update_global(|counter: &mut Counter, _| counter.0 = 7);
+        assert_eq!(notifications.get(), 2);
+
+        assert_eq!(
+            async_app.read_default_global(|counter: &Counter, _| counter.0),
+            7
+        );
+        assert_eq!(notifications.get(), 2);
+    }
+
+    #[gpui::test]
     fn display_observers_flush_refresh_effect(cx: &mut TestAppContext) {
         let render_count = Rc::new(Cell::new(0));
         let _window = cx.add_window({
@@ -4598,6 +4629,34 @@ mod test {
         });
         cx.run_until_parked();
         assert_eq!(second_observed.borrow().len(), 2);
+    }
+
+    #[gpui::test]
+    fn missing_glyph_callback_can_own_its_subscription(cx: &mut TestAppContext) {
+        let calls = Rc::new(Cell::new(0));
+        let register_once = |cx: &mut TestAppContext| {
+            let slot = Rc::new(RefCell::new(None));
+            let subscription = cx.update(|cx| {
+                let slot = slot.clone();
+                let calls = calls.clone();
+                cx.on_missing_glyphs(move |_, _| {
+                    calls.set(calls.get() + 1);
+                    slot.borrow_mut().take();
+                })
+            });
+            slot.replace(Some(subscription));
+        };
+        register_once(cx);
+        register_once(cx);
+
+        for _ in 0..2 {
+            cx.update(|cx| {
+                cx.text_system()
+                    .report_missing_glyphs_in_test(vec![missing_glyph("once")]);
+            });
+            cx.run_until_parked();
+        }
+        assert_eq!(calls.get(), 1);
     }
 
     #[gpui::test]

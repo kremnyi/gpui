@@ -350,11 +350,18 @@ impl Keymap {
                         .iter()
                         .map(AsKeystroke::as_keystroke),
                 );
-                let (dispatched, _) = self.resolve_bindings_for_input(
-                    &full_input,
-                    context_stack,
-                    bindings_extending_input.iter().copied(),
-                );
+                let resolve = |typed: &[&Keystroke]| {
+                    self.resolve_bindings_for_input(
+                        typed,
+                        context_stack,
+                        bindings_extending_input.iter().copied(),
+                    )
+                };
+                // Another binding that runs on fewer keystrokes ends the input before this one.
+                if !(input.len() + 1..full_input.len()).all(|len| resolve(&full_input[..len]).1) {
+                    return None;
+                }
+                let (dispatched, _) = resolve(&full_input);
                 dispatched
                     .iter()
                     .any(|(dispatched_ix, _)| *dispatched_ix == BindingIndex(ix))
@@ -1156,6 +1163,29 @@ mod tests {
         assert_eq!(
             describe_bindings(&bindings),
             vec![("ctrl-k b".to_string(), "test_only::ActionBeta")]
+        );
+    }
+
+    #[test]
+    fn test_possible_next_bindings_exclude_chords_shadowed_by_a_shorter_one() {
+        let keymap = Keymap::new(vec![
+            KeyBinding::new("ctrl-k a b", ActionAlpha {}, None),
+            KeyBinding::new("ctrl-k a", ActionBeta {}, None),
+            KeyBinding::new("ctrl-k a c", ActionGamma {}, None),
+            KeyBinding::new("ctrl-k d e", ActionAlpha {}, None),
+            KeyBinding::new("ctrl-k d", ActionBeta {}, None),
+        ]);
+
+        let bindings =
+            keymap.possible_next_bindings_for_input(&[Keystroke::parse("ctrl-k").unwrap()], &[]);
+        assert_eq!(
+            describe_bindings(&bindings),
+            vec![
+                ("ctrl-k d".to_string(), "test_only::ActionBeta"),
+                ("ctrl-k a c".to_string(), "test_only::ActionGamma"),
+                ("ctrl-k a".to_string(), "test_only::ActionBeta"),
+                ("ctrl-k a b".to_string(), "test_only::ActionAlpha"),
+            ]
         );
     }
 

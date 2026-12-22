@@ -53,9 +53,17 @@ impl App {
     /// Dispatch an action to the currently active window or global action handlers.
     /// See [`crate::Action`] for more information on how actions work.
     pub fn dispatch_action(&mut self, action: &dyn Action) {
-        if let Some(active_window) = self.active_window() {
+        // The platform can report a window as active until it is dropped, after it closed.
+        if let Some(active_window) = self
+            .active_window()
+            .filter(|window| self.windows.contains_key(window.window_id()))
+        {
             let action = action.boxed_clone();
             let dispatch = move |cx: &mut App| {
+                if !cx.windows.contains_key(active_window.window_id()) {
+                    cx.dispatch_action(action.as_ref());
+                    return;
+                }
                 active_window
                     .update(cx, |_, window, cx| window.dispatch_action(action, cx))
                     .log_err();
@@ -126,6 +134,38 @@ mod tests {
     use std::{cell::Cell, rc::Rc};
 
     actions!(app_actions_test, [Ping]);
+
+    #[gpui::test]
+    fn dispatch_action_reaches_global_listeners_when_the_active_window_closes(
+        cx: &mut TestAppContext,
+    ) {
+        let pings = Rc::new(Cell::new(0));
+        cx.update(|cx| {
+            let pings = pings.clone();
+            cx.on_action(move |_: &Ping, _| pings.set(pings.get() + 1));
+        });
+        let _other_window = cx.add_window(|_, _| gpui::Empty);
+
+        let window = cx.add_window(|_, _| gpui::Empty);
+        window
+            .update(cx, |_, window, cx| {
+                window.activate_window();
+                window.remove_window();
+                cx.dispatch_action(&Ping);
+            })
+            .unwrap();
+        assert_eq!(pings.get(), 1);
+
+        let window = cx.add_window(|_, _| gpui::Empty);
+        let _subscription = cx.read(|cx| cx.on_window_closed(|cx, _| cx.dispatch_action(&Ping)));
+        window
+            .update(cx, |_, window, _| {
+                window.activate_window();
+                window.remove_window();
+            })
+            .unwrap();
+        assert_eq!(pings.get(), 2);
+    }
 
     #[gpui::test]
     fn dispatch_action_from_a_window_listener_reaches_the_window(cx: &mut TestAppContext) {

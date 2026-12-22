@@ -338,7 +338,7 @@ impl Window {
 #[cfg(test)]
 mod tests {
     use crate::{
-        Context, FocusHandle, IntoElement, Render, TestAppContext, Window, div, prelude::*,
+        Context, FocusHandle, IntoElement, Render, TestAppContext, Window, canvas, div, prelude::*,
     };
     use std::{cell::Cell, rc::Rc};
 
@@ -377,6 +377,56 @@ mod tests {
                         .on_action(|_: &Handled, _, _| {}),
                 )
         }
+    }
+
+    struct FocusInPaint {
+        target: FocusHandle,
+        focused_once: Rc<Cell<bool>>,
+    }
+
+    impl Render for FocusInPaint {
+        fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+            let target = self.target.clone();
+            let focused_once = self.focused_once.clone();
+            div().child(div().track_focus(&self.target)).child(canvas(
+                |_, _, _| {},
+                move |_, _, window, cx| {
+                    if !focused_once.replace(true) {
+                        window.focus(&target, cx);
+                    }
+                },
+            ))
+        }
+    }
+
+    #[gpui::test]
+    fn test_focus_moved_while_painting_reaches_listeners(cx: &mut TestAppContext) {
+        let focus_count = Rc::new(Cell::new(0));
+        let focused_once = Rc::new(Cell::new(true));
+        let (view, cx) = cx.add_window_view({
+            let focus_count = focus_count.clone();
+            let focused_once = focused_once.clone();
+            move |window, cx| {
+                let target = cx.focus_handle();
+                cx.on_focus(&target, window, move |_, _, _| {
+                    focus_count.set(focus_count.get() + 1)
+                })
+                .detach();
+                FocusInPaint {
+                    target,
+                    focused_once,
+                }
+            }
+        });
+        cx.update(|window, _| window.activate_window());
+        cx.run_until_parked();
+
+        focused_once.set(false);
+        view.update(cx, |_, cx| cx.notify());
+        // Tests have no frame loop: the next update draws whatever is still dirty.
+        cx.update(|_, _| {});
+
+        assert_eq!(focus_count.get(), 1);
     }
 
     #[gpui::test]
