@@ -468,8 +468,9 @@ where
             "cannot seek backward",
         );
 
-        if !self.did_seek {
-            self.did_seek = true;
+        self.did_seek = true;
+        // Also true before the start, where `prev` leaves the cursor.
+        if self.stack.is_empty() && !self.at_end {
             self.stack
                 .push(StackEntry {
                     tree: self.tree,
