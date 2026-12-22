@@ -306,6 +306,8 @@ pub(crate) struct X11WindowState {
     x_root_window: xproto::Window,
     x_screen_index: usize,
     visual_id: u32,
+    /// The colormap created for this window, unless it uses the screen's.
+    colormap: Option<xproto::Colormap>,
     pub(crate) counter_id: sync::Counter,
     pub(crate) last_sync_counter: Option<sync::Int64>,
     bounds: Bounds<Pixels>,
@@ -536,8 +538,8 @@ impl X11WindowState {
         };
         log::info!("Using {:?}", visual);
 
-        let colormap = if visual.colormap != 0 {
-            visual.colormap
+        let owned_colormap = if visual.colormap != 0 {
+            None
         } else {
             let id = xcb.generate_id()?;
             log::info!("Creating colormap {}", id);
@@ -545,8 +547,9 @@ impl X11WindowState {
                 || format!("X11 CreateColormap failed. id: {}", id),
                 xcb.create_colormap(xproto::ColormapAlloc::NONE, id, visual_set.root, visual.id),
             )?;
-            id
+            Some(id)
         };
+        let colormap = owned_colormap.unwrap_or(visual.colormap);
 
         let win_aux = xproto::CreateWindowAux::new()
             // https://stackoverflow.com/questions/43218127/x11-xlib-xcb-creating-a-window-requires-border-pixel-if-specifying-colormap-wh
@@ -886,6 +889,7 @@ impl X11WindowState {
                 x_root_window: visual_set.root,
                 x_screen_index,
                 visual_id: visual.id,
+                colormap: owned_colormap,
                 bounds: bounds.to_pixels(scale_factor),
                 scale_factor,
                 renderer: Some(renderer),
@@ -946,6 +950,16 @@ impl Drop for X11Window {
                 || "X11 DestroyWindow failure.",
                 self.0.xcb.destroy_window(self.0.x_window),
             )?;
+            check_reply(
+                || "X11 sync DestroyCounter failed.",
+                sync::destroy_counter(&self.0.xcb, state.counter_id),
+            )?;
+            if let Some(colormap) = state.colormap {
+                check_reply(
+                    || "X11 FreeColormap failed.",
+                    self.0.xcb.free_colormap(colormap),
+                )?;
+            }
             xcb_flush(&self.0.xcb);
 
             anyhow::Ok(())
