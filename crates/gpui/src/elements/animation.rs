@@ -1075,6 +1075,14 @@ mod tests {
     }
 
     #[gpui::test]
+    fn test_empty_animation_chain_renders_the_element(cx: &mut TestAppContext) {
+        let (deltas, window) = open_test_window_with_animations(cx, Vec::new());
+
+        assert!(deltas.borrow().is_empty());
+        assert_eq!(simulate_next_frame(&window, cx), 0);
+    }
+
+    #[gpui::test]
     fn test_zero_duration_animation_renders_once(cx: &mut TestAppContext) {
         let instant = || Animation::new(Duration::ZERO);
         for (animation, expected) in [
