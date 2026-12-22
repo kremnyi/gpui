@@ -463,7 +463,11 @@ impl<E: IntoElement + 'static> Element for AnimationElement<E> {
                 animation_ix: 0,
                 wake: None,
             });
-            let last = self.animations.len() - 1;
+            let Some(last) = self.animations.len().checked_sub(1) else {
+                let element = self.element.take().expect("should only be called once");
+                let mut element = element.into_any_element();
+                return (element.request_layout(window, cx), element);
+            };
             let animation_ix = if cx.reduce_motion() {
                 last
             } else {
