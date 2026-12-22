@@ -340,6 +340,25 @@ mod tests {
     }
 
     #[test]
+    fn block_with_timeout_accepts_the_longest_duration() {
+        let foreground = crate::ForegroundExecutor::new(Arc::new(SmokeDispatcher::default()));
+        assert_eq!(
+            foreground
+                .block_with_timeout(Duration::MAX, async { 1 })
+                .ok(),
+            Some(1)
+        );
+    }
+
+    #[gpui::test]
+    fn test_executor_blocks_for_the_longest_duration(cx: &mut crate::TestAppContext) {
+        let result = cx
+            .foreground_executor()
+            .block_with_timeout(Duration::MAX, async { 1 });
+        assert_eq!(result.ok(), Some(1));
+    }
+
+    #[test]
     fn spawn_blocking_uses_a_separate_pool() {
         let foreground = crate::ForegroundExecutor::new(Arc::new(SmokeDispatcher::default()));
         let background = foreground.background_executor();
