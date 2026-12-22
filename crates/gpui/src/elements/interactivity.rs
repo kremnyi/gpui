@@ -4532,6 +4532,54 @@ mod tests {
         assert!(!painted_red.get(), "not redrawn when the pointer left");
     }
 
+    #[gpui::test]
+    fn hover_style_ends_after_the_element_moved_under_the_pointer(cx: &mut TestAppContext) {
+        struct View {
+            left: Pixels,
+            painted_red: Rc<Cell<bool>>,
+        }
+
+        impl Render for View {
+            fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+                let painted_red = self.painted_red.clone();
+                div().size_full().child(
+                    div()
+                        .id("item")
+                        .ml(self.left)
+                        .size(px(10.))
+                        .hover(|style| style.text_color(crate::red()))
+                        .child(canvas(
+                            |_, _, _| {},
+                            move |_, _, window, _| {
+                                painted_red.set(window.text_style().color == crate::red())
+                            },
+                        )),
+                )
+            }
+        }
+
+        let painted_red = Rc::new(Cell::new(false));
+        let (view, cx) = cx.add_window_view(|_, _| View {
+            left: px(20.),
+            painted_red: painted_red.clone(),
+        });
+        cx.simulate_mouse_move(point(px(5.), px(5.)), None, Modifiers::none());
+        assert!(!painted_red.get());
+
+        view.update(cx, |view, cx| {
+            view.left = px(0.);
+            cx.notify();
+        });
+        cx.run_until_parked();
+        assert!(
+            painted_red.get(),
+            "not hovered after moving under the pointer"
+        );
+
+        cx.simulate_mouse_move(point(px(50.), px(50.)), None, Modifiers::none());
+        assert!(!painted_red.get(), "still hovered after the pointer left");
+    }
+
     struct HoverListenerLayoutTestView {
         target_left: Pixels,
         hover_transitions: Rc<RefCell<Vec<bool>>>,
