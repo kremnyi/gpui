@@ -653,7 +653,9 @@ pub trait Styled: Sized {
     ///
     /// This value cascades to its child elements.
     fn text_decoration_none(mut self) -> Self {
-        self.text_style().underline = Some(UnderlineStyle::default());
+        let style = self.text_style();
+        style.underline = Some(UnderlineStyle::default());
+        style.strikethrough = Some(StrikethroughStyle::default());
         self
     }
 
