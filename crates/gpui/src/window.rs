@@ -1280,6 +1280,8 @@ pub struct Window {
     /// Whether the platform window can show subpixel text, read once per frame because some
     /// platforms borrow or lock the window to answer.
     can_use_subpixel_rendering: bool,
+    /// The application's text rendering mode at the start of the last frame.
+    drawn_text_rendering_mode: TextRenderingMode,
     rem_size: Pixels,
     /// The stack of override values for the window's rem size.
     ///
@@ -2470,6 +2472,7 @@ impl Window {
             glyph_cache: WindowGlyphCache::new(),
             text_rendering_mode: cx.text_rendering_mode.clone(),
             can_use_subpixel_rendering,
+            drawn_text_rendering_mode: cx.text_rendering_mode.get(),
             rem_size: px(16.),
             rem_size_override_stack: SmallVec::new(),
             viewport_size: content_size,
@@ -3925,7 +3928,16 @@ impl Window {
         if self.platform_window.prepare_frame() {
             self.refresh();
         }
-        self.can_use_subpixel_rendering = can_use_subpixel_rendering(self.platform_window.as_ref());
+        let can_use_subpixel_rendering = can_use_subpixel_rendering(self.platform_window.as_ref());
+        let text_rendering_mode = self.text_rendering_mode.get();
+        if self.can_use_subpixel_rendering != can_use_subpixel_rendering
+            || self.drawn_text_rendering_mode != text_rendering_mode
+        {
+            // Cached views hold glyphs that were painted for the previous mode.
+            self.refresh();
+        }
+        self.can_use_subpixel_rendering = can_use_subpixel_rendering;
+        self.drawn_text_rendering_mode = text_rendering_mode;
         self.invalidate_entities();
         cx.clear_accessed_entities();
         debug_assert!(self.rendered_entity_stack.is_empty());
