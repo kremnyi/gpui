@@ -3222,6 +3222,9 @@ impl WgpuHeadlessRenderer {
             target.texture.width() == size.width.0 as u32
                 && target.texture.height() == size.height.0 as u32
         });
+        if had_target && damage.is_some_and(|rect| clamp_wgpu_scissor(rect, size).is_none()) {
+            return Ok(());
+        }
         self.ensure_render_target(size)?;
         let effective_damage = if had_target { damage } else { None };
         let view = self
