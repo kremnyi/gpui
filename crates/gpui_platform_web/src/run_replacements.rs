@@ -309,6 +309,13 @@ mod tests {
         assert_eq!(span.end_x, layout.width);
         assert!(span.contiguous);
 
+        let empty_run = FontRun {
+            len: 0,
+            font_id: FontId(8),
+        };
+        let with_empty = [font_runs[0], empty_run, font_runs[1]];
+        assert_eq!(collect_candidates(text, &with_empty, &layout), candidates);
+
         font_runs[1].font_id = FontId(8);
         assert!(collect_candidates(text, &font_runs, &layout).is_empty());
         Ok(())
