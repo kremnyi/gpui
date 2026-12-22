@@ -2848,6 +2848,89 @@ mod tests {
         Ok(())
     }
 
+    #[test]
+    fn surfaces_convert_colors_with_their_own_matrix() -> Result<()> {
+        // SAFETY: These are immutable Core Video constants available on our deployment targets.
+        let (keys, matrix_key, bt_709) = unsafe {
+            (
+                [
+                    kCVPixelBufferIOSurfacePropertiesKey,
+                    kCVPixelBufferMetalCompatibilityKey,
+                ],
+                objc2_core_video::kCVImageBufferYCbCrMatrixKey,
+                objc2_core_video::kCVImageBufferYCbCrMatrix_ITU_R_709_2,
+            )
+        };
+        let attributes = CFDictionary::<_, CFType>::from_slices(
+            &keys,
+            &[
+                &CFDictionary::<CFType, CFType>::empty(),
+                CFBoolean::new(true),
+            ],
+        );
+        let viewport = size(DevicePixels(16), DevicePixels(16));
+        let bounds = Bounds::new(Point::default(), viewport.map(|v| ScaledPixels(v.0 as f32)));
+        let mut renderer = MetalRenderer::new_headless(Default::default())?;
+        for (matrix, expected) in [(None, [202, 48, 101]), (Some(bt_709), [214, 66, 101])] {
+            let mut image_buffer = ptr::null_mut();
+            // SAFETY: The output pointer is writable and the attributes are valid.
+            let status = unsafe {
+                CVPixelBufferCreate(
+                    None,
+                    16,
+                    16,
+                    kCVPixelFormatType_420YpCbCr8BiPlanarFullRange,
+                    Some(attributes.as_opaque()),
+                    ptr::NonNull::from(&mut image_buffer),
+                )
+            };
+            assert_eq!(status, kCVReturnSuccess);
+            let image_buffer = ptr::NonNull::new(image_buffer).context("creating pixel buffer")?;
+            // SAFETY: The successful create call transfers ownership of the buffer. Its planes
+            // are written while it is locked, within the size it reports for each.
+            let image_buffer = unsafe {
+                let image_buffer = CFRetained::from_raw(image_buffer);
+                CVPixelBufferLockBaseAddress(&image_buffer, CVPixelBufferLockFlags::empty());
+                for (plane, value) in [[100, 100], [128, 200]].iter().enumerate() {
+                    let bytes = slice::from_raw_parts_mut(
+                        CVPixelBufferGetBaseAddressOfPlane(&image_buffer, plane).cast::<u8>(),
+                        CVPixelBufferGetBytesPerRowOfPlane(&image_buffer, plane)
+                            * CVPixelBufferGetHeightOfPlane(&image_buffer, plane),
+                    );
+                    for pair in bytes.chunks_exact_mut(2) {
+                        pair.copy_from_slice(value);
+                    }
+                }
+                CVPixelBufferUnlockBaseAddress(&image_buffer, CVPixelBufferLockFlags::empty());
+                if let Some(matrix) = matrix {
+                    image_buffer.set_attachment(
+                        matrix_key,
+                        matrix,
+                        objc2_core_video::CVAttachmentMode::ShouldPropagate,
+                    );
+                }
+                image_buffer
+            };
+            let mut scene = Scene::default();
+            scene.insert_primitive(PaintSurface {
+                order: 0,
+                bounds,
+                content_mask: ContentMask { bounds },
+                image_buffer,
+            });
+            scene.finish();
+            let image = renderer.render_scene_to_image(&scene, viewport)?;
+            let [blue, green, red, _] = image.pixels()[0];
+            for (actual, expected) in [red, green, blue].into_iter().zip(expected) {
+                assert!(
+                    actual.abs_diff(expected) <= 2,
+                    "{red}, {green}, {blue} with {matrix:?}"
+                );
+            }
+        }
+        Ok(())
+    }
+
     const BACKDROP_SHADER: &str = r#"
 #include <metal_stdlib>
 using namespace metal;
