@@ -626,6 +626,7 @@ impl WaylandWindowState {
         parent: Option<WaylandWindowStatePtr>,
     ) -> anyhow::Result<Self> {
         let mut bounds = options.window_bounds.get_bounds();
+        bounds.size = whole_surface_size(bounds.size);
         if matches!(&surface_state, WaylandSurfaceState::LayerShell(_)) {
             // Zero is a protocol request for layer-shell, but not a valid drawable dimension.
             bounds.size = bounds
@@ -1810,6 +1811,7 @@ impl PlatformWindow for WaylandWindow {
     }
 
     fn resize(&mut self, size: Size<Pixels>) {
+        let size = whole_surface_size(size);
         let mut state = self.borrow_mut();
 
         if let WaylandSurfaceState::LayerShell(layer) = &mut state.surface_state {
@@ -2654,6 +2656,12 @@ impl InProgressConfigure {
         }
         Some(outer)
     }
+}
+
+/// Surface sizes are whole numbers in Wayland. A fraction would be drawn into a buffer that
+/// does not match the window geometry and viewport destination, and resampled.
+fn whole_surface_size(size: Size<Pixels>) -> Size<Pixels> {
+    size.map(|length| px(length.as_f32().round()))
 }
 
 fn inset_by_tiling(mut bounds: Bounds<Pixels>, inset: Pixels, tiling: Tiling) -> Bounds<Pixels> {
