@@ -3305,8 +3305,10 @@ impl WgpuHeadlessRenderer {
                 profiler.passes_per_frame.pop();
             }
         }
-        result?;
-        Ok(())
+        if result.is_err() && !had_target {
+            self.render_target = None;
+        }
+        result
     }
 
     /// Copies the current render target back to the CPU. Dimensions come from the
@@ -4352,6 +4354,29 @@ mod tests {
             size: gpui::size(DevicePixels(20), DevicePixels(30)),
         };
         assert_eq!(clamp_wgpu_scissor(partial, viewport), Some((0, 70, 15, 10)));
+    }
+
+    #[cfg(not(target_family = "wasm"))]
+    #[test]
+    fn wgpu_partial_redraw_after_failed_first_frame() -> anyhow::Result<()> {
+        let mut renderer = WgpuHeadlessRenderer::new()?;
+        let viewport = device_size(8, 8);
+        let mut scene = Scene::default();
+        scene.insert_primitive(composite_quad(0., 0., 8., 8.));
+        scene.finish();
+
+        let capacity = renderer.core.instance_data_capacity;
+        let limit = renderer.core.max_instance_data_size;
+        renderer.core.instance_data_capacity = 16;
+        renderer.core.max_instance_data_size = 16;
+        assert!(renderer.render_scene(&scene, viewport).is_err());
+        renderer.core.instance_data_capacity = capacity;
+        renderer.core.max_instance_data_size = limit;
+
+        let damage = Bounds::new(Point::default(), device_size(1, 1));
+        renderer.render_scene_damaged(&scene, viewport, Some(damage))?;
+        assert_eq!(renderer.read_image()?.pixels()[63], [0, 0, 255, 255]);
+        Ok(())
     }
 
     #[cfg(not(target_family = "wasm"))]
