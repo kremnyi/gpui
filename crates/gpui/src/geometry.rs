@@ -4146,6 +4146,17 @@ mod tests {
     }
 
     #[test]
+    fn fractions_survive_serialization() {
+        for fraction in [1. / 3., 2. / 3., 1. / 6., 1. / 12., 0.27, 1e-7, 12345.678] {
+            let length = Length::from(relative(fraction));
+            let json = serde_json::to_string(&length).unwrap();
+            assert_eq!(serde_json::from_str::<Length>(&json).unwrap(), length);
+        }
+        assert_eq!(relative(1. / 3.).to_string(), "33.333334%");
+        assert_eq!(relative(0.27).to_string(), "27%");
+    }
+
+    #[test]
     fn test_pixels_to_i32() {
         for (value, expected) in [
             (12.9, 12),
