@@ -2792,6 +2792,29 @@ mod tests {
     }
 
     #[test]
+    fn held_layout_does_not_pin_peak_map_capacity() {
+        let cache = cache_with_budget(CACHE_BYTE_BUDGET, Arc::default());
+        let runs = [FontRun {
+            len: 4,
+            font_id: FontId(1),
+        }];
+        let shape = |index| cache.layout_line(format!("{index:04}"), px(14.), &runs, None);
+        let held = shape(0);
+        for index in 1..4096 {
+            shape(index);
+        }
+        assert_eq!(cache.state.borrow().current_frame.lines.len(), 4096);
+        for _ in 0..4 {
+            cache.finish_frame();
+        }
+        let state = cache.state.borrow();
+        let lines = &state.previous_frame.lines;
+        assert_eq!(lines.len(), 1);
+        assert!(Arc::ptr_eq(&lines.values().next().unwrap().layout, &held));
+        assert!(lines.capacity() <= 1024, "capacity: {}", lines.capacity());
+    }
+
+    #[test]
     fn layout_buffers_shrink_to_recent_demand_after_a_spike() {
         let system =
             WindowTextSystem::new(Arc::new(TextSystem::new(Arc::new(NoopTextSystem::new()))));
