@@ -470,6 +470,28 @@ pub(crate) type TaskTimings = VecDeque<TaskTiming>;
 #[doc(hidden)]
 pub type GuardedTaskTimings = spin::Mutex<ThreadTimings>;
 
+#[cfg(test)]
+mod statistics_display_tests {
+    use super::*;
+
+    #[test]
+    fn task_statistics_name_the_spawn_line() {
+        let location = std::panic::Location::caller();
+        let line = line!() - 1;
+        let timing = TaskTiming {
+            location,
+            ..TaskTiming::placeholder()
+        };
+        let stats = TaskStatistics {
+            longest_poll_times: [timing; 5],
+            longest_runtimes: [timing; 5],
+            ..Default::default()
+        };
+        let report = stats.to_string();
+        assert!(report.contains(&format!("{}:{line}", file!())), "{report}");
+    }
+}
+
 #[doc(hidden)]
 pub struct GlobalThreadTimings {
     pub thread_id: ThreadId,
