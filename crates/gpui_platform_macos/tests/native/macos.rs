@@ -4,6 +4,7 @@ use block2::RcBlock;
 use futures::{StreamExt, channel::mpsc};
 use gpui::{AppContext, WindowBounds, WindowOptions, WindowVisibility};
 use gpui::{AsyncApp, EmptyView, Window, WindowHandle};
+use gpui::{Menu, MenuItem, SystemMenuType};
 use objc2::{MainThreadMarker, class, msg_send, rc::Retained};
 use objc2_app_kit::{NSApplication, NSCursor, NSView};
 use objc2_foundation::{NSNotification, NSNotificationCenter, NSNotificationName};
@@ -58,6 +59,22 @@ async fn change_and_wait(
 fn runs_on_appkit_main_thread() {
     let main = MainThreadMarker::new().expect("native tests must run on the main thread");
     assert!(NSApplication::sharedApplication(main).isRunning());
+}
+
+#[test]
+async fn services_submenu_is_registered_with_appkit(cx: &mut AsyncApp) {
+    let main = MainThreadMarker::new().expect("menus must be used on the main thread");
+    let services = MenuItem::os_submenu("Services", SystemMenuType::Services);
+    cx.update(|cx| cx.set_menus([Menu::new("App").items([services])]));
+
+    let app = NSApplication::sharedApplication(main);
+    let submenu = app
+        .mainMenu()
+        .and_then(|menu_bar| menu_bar.itemAtIndex(0)?.submenu())
+        .and_then(|menu| menu.itemAtIndex(0)?.submenu())
+        .expect("the Services submenu is in the menu bar");
+    let registered = app.servicesMenu().expect("a Services menu is registered");
+    assert!(std::ptr::eq(&*registered, &*submenu));
 }
 
 #[test]
