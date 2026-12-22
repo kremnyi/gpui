@@ -456,6 +456,20 @@ fn variable_font_ignores_inverted_weight_bounds() -> Result<()> {
 }
 
 #[test]
+fn macron_rises_over_a_capital_letter() -> Result<()> {
+    let system = text_system_with_ibm_plex()?;
+    let mark_y = |text: &str| -> Result<Pixels> {
+        let layout = layout_text(&*system, text)?;
+        let mut glyphs = layout.runs.iter().flat_map(|run| run.glyphs.iter());
+        let base = glyphs.next().context("missing base")?;
+        let mark = glyphs.next().context("missing macron")?;
+        Ok(mark.position.y - base.position.y)
+    };
+    assert!(mark_y("V\u{0304}")? < mark_y("v\u{0304}")?);
+    Ok(())
+}
+
+#[test]
 fn combining_marks_are_positioned_over_their_base() -> Result<()> {
     let text_system = text_system_with_ibm_plex()?;
     let layout = layout_text(&*text_system, "v\u{0304}v")?;
