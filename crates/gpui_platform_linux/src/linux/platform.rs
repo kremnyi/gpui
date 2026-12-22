@@ -668,7 +668,16 @@ impl Platform for LinuxPlatform {
     }
 
     fn quit(&self) {
-        self.with_common(|common| common.signal.stop());
+        let signal = self.with_common(|common| common.signal.clone());
+        if self.event_loop.borrow().is_some() {
+            // `EventLoop::run` clears a stop requested before it starts, as when the app quits
+            // while launching, so request it from the loop's first iteration.
+            self.foreground_executor()
+                .spawn(async move { signal.stop() })
+                .detach();
+        } else {
+            signal.stop();
+        }
     }
 
     fn set_initial_windowing(&self, request: WindowingRequest) {
