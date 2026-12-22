@@ -43,7 +43,11 @@ mod wrapper;
 pub use platform::WindowsPlatform;
 
 // `cfg(test)` here doesn't build `gpui_renderer_d3d11`'s headless renderer; only its features do.
-#[cfg(all(target_os = "windows", feature = "d3d11", feature = "headless-renderer"))]
+#[cfg(all(
+    target_os = "windows",
+    feature = "d3d11",
+    feature = "headless-renderer"
+))]
 pub use gpui_renderer_d3d11::D3D11HeadlessRenderer;
 
 /// Returns a new DirectWrite text system, without a [`WindowsPlatform`].

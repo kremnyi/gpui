@@ -473,6 +473,26 @@ mod tests {
         }
     }
 
+    #[crate::test]
+    fn monochrome_svg_thinner_than_a_mask_pixel_still_paints(cx: &mut TestAppContext) {
+        struct Divider;
+
+        impl Render for Divider {
+            fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+                svg()
+                    .data(br#"<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1"><rect width="1000" height="1"/></svg>"#)
+                    .w(px(100.))
+                    .h(px(1.))
+                    .text_color(red())
+            }
+        }
+
+        let (_, window) = cx.add_window_view(|_, _| Divider);
+        window.update(|window, _| {
+            assert_eq!(window.rendered_frame.scene.monochrome_sprites.len(), 1);
+        });
+    }
+
     const SQUARE_SVG: &[u8] =
         br#"<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><rect width="8" height="16"/></svg>"#;
 
