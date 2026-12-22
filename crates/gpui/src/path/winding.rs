@@ -87,14 +87,28 @@ impl PathTiles {
         &self.curves
     }
 
-    /// Drops the tiles that lie entirely outside `mask`.
+    /// Drops the tiles that lie entirely outside `mask`, along with their curves.
     pub(crate) fn retain_visible(&mut self, mask: Bounds<ScaledPixels>) {
-        self.tiles.retain(|tile| {
-            tile.top_left.x < mask.right().0
+        let curves = &mut self.curves;
+        let mut kept = 0;
+        // Tiles are in the order of their curve lists, so the lists only move down.
+        self.tiles.retain_mut(|tile| {
+            let visible = tile.top_left.x < mask.right().0
                 && tile.top_left.y < mask.bottom().0
                 && tile.bottom_right.x > mask.origin.x.0
-                && tile.bottom_right.y > mask.origin.y.0
+                && tile.bottom_right.y > mask.origin.y.0;
+            if visible {
+                let start = tile.curve_start as usize;
+                let count = tile.curve_count as usize;
+                if start != kept {
+                    curves.copy_within(start..start + count, kept);
+                    tile.curve_start = kept as u32;
+                }
+                kept += count;
+            }
+            visible
         });
+        curves.truncate(kept);
     }
 }
 
@@ -740,6 +754,45 @@ mod tests {
         scene.finish();
         let painted: usize = scene.paths.iter().map(PaintedPath::tile_count).sum();
         assert!(painted > 0 && painted < 20, "{painted} tiles");
+    }
+
+    /// A chart much wider than its clip uploads only the curves of the tiles
+    /// that are left, and those tiles still find their own curves.
+    #[test]
+    fn clipped_path_keeps_only_visible_curves() {
+        let points: Vec<Point<Pixels>> = (0..4000)
+            .map(|i| point(px(i as f32 * 10.), px(if i % 2 == 0 { 0. } else { 100. })))
+            .collect();
+        let mut builder = PathBuilder::fill();
+        builder.add_polygon(&points, true);
+        let path = builder.build().unwrap();
+
+        let all = path.bin(1.);
+        let mut visible = path.bin(1.);
+        visible.retain_visible(Bounds {
+            origin: point(ScaledPixels(1000.), ScaledPixels(0.)),
+            size: size(ScaledPixels(400.), ScaledPixels(100.)),
+        });
+        assert!(!visible.tiles().is_empty());
+        for tile in visible.tiles() {
+            let original = all
+                .tiles()
+                .iter()
+                .find(|original| original.reference == tile.reference)
+                .unwrap();
+            let list = |tiles: &PathTiles, tile: &PathTile| {
+                let start = tile.curve_start as usize;
+                tiles.curves()[start..start + tile.curve_count as usize].to_vec()
+            };
+            assert_eq!(list(&visible, tile), list(&all, original));
+        }
+        let listed: u32 = visible.tiles().iter().map(|tile| tile.curve_count).sum();
+        assert_eq!(
+            visible.curves().len(),
+            listed as usize,
+            "of {} curves in the whole path",
+            all.curves().len()
+        );
     }
 
     /// A path whose size overflows, at some scale or at any, is skipped.
