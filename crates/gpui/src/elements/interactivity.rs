@@ -4387,6 +4387,43 @@ mod tests {
         assert_eq!(*drops.borrow(), [("first", 7), ("second", 7)]);
     }
 
+    #[gpui::test]
+    fn drag_preview_disappears_after_a_rejected_drop(cx: &mut TestAppContext) {
+        struct Preview;
+
+        impl Render for Preview {
+            fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+                div().size(px(10.)).debug_selector(|| "preview".into())
+            }
+        }
+
+        struct View;
+
+        impl Render for View {
+            fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+                div()
+                    .id("slot")
+                    .size(px(50.))
+                    .on_drag((), |_, _, _, cx| cx.new(|_| Preview))
+                    .can_drop(|_, _, _| false)
+                    .on_drop(|_: &(), _, _| panic!("the drop was rejected"))
+            }
+        }
+
+        let (_, cx) = cx.add_window_view(|_, _| View);
+        let target = point(px(30.), px(30.));
+        cx.simulate_mouse_down(
+            point(px(10.), px(10.)),
+            MouseButton::Left,
+            Modifiers::none(),
+        );
+        cx.simulate_mouse_move(target, Some(MouseButton::Left), Modifiers::none());
+        assert!(cx.debug_bounds("preview").is_some());
+
+        cx.simulate_mouse_up(target, MouseButton::Left, Modifiers::none());
+        assert!(cx.debug_bounds("preview").is_none());
+    }
+
     struct GroupHoverTestView {
         render_count: Rc<Cell<usize>>,
         anonymous_paint_count: Rc<Cell<usize>>,
