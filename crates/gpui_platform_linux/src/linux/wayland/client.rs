@@ -1,7 +1,6 @@
 use std::{
     cell::{RefCell, RefMut},
     fs::File,
-    hash::Hash,
     mem,
     ops::Range,
     os::{
@@ -334,11 +333,11 @@ impl Globals {
     }
 }
 
-#[derive(Default, Debug, Clone, PartialEq, Eq, Hash)]
+#[derive(Default, Debug, Clone, PartialEq)]
 struct InProgressOutput {
     name: Option<String>,
     scale: Option<i32>,
-    position: Option<Point<DevicePixels>>,
+    position: Option<Point<Pixels>>,
     size: Option<Size<DevicePixels>>,
     /// Whether the output is turned by 90 or 270 degrees.
     on_its_side: bool,
@@ -363,7 +362,7 @@ impl InProgressOutput {
                 transform,
                 ..
             } => {
-                self.position = Some(point(DevicePixels(x), DevicePixels(y)));
+                self.position = Some(point(px(x as f32), px(y as f32)));
                 self.on_its_side = matches!(
                     transform,
                     WEnum::Value(
@@ -410,7 +409,8 @@ impl InProgressOutput {
             Some(Output {
                 name: self.name.clone(),
                 scale,
-                bounds: Bounds::new(position, size),
+                position,
+                size,
                 subpixel: self.subpixel,
                 refresh_interval: self.refresh_interval,
             })
@@ -420,13 +420,21 @@ impl InProgressOutput {
     }
 }
 
-#[derive(Debug, Clone, Eq, PartialEq, Hash)]
+#[derive(Debug, Clone, PartialEq)]
 pub(crate) struct Output {
     pub(super) name: Option<String>,
     pub(super) scale: i32,
-    pub(super) bounds: Bounds<DevicePixels>,
+    /// In the compositor's logical coordinates, which the scale does not apply to.
+    position: Point<Pixels>,
+    size: Size<DevicePixels>,
     pub(super) subpixel: Option<wl_output::Subpixel>,
     pub(super) refresh_interval: Option<Duration>,
+}
+
+impl Output {
+    pub(super) fn bounds(&self, scale: f32) -> Bounds<Pixels> {
+        Bounds::new(self.position, self.size.to_pixels(scale))
+    }
 }
 
 pub(crate) struct WaylandClientState {
@@ -1467,7 +1475,7 @@ impl WaylandConnection {
                 Rc::new(WaylandDisplay {
                     id: id.clone(),
                     name: output.name.clone(),
-                    bounds: output.bounds.to_pixels(output.scale as f32),
+                    bounds: output.bounds(output.scale as f32),
                     refresh_interval: output.refresh_interval,
                 }) as Rc<dyn PlatformDisplay>
             })
@@ -3599,7 +3607,6 @@ mod tests {
             output
                 .handle_event(wl_output::Event::Done)
                 .expect("a complete output")
-                .bounds
                 .size
         };
         let upright = size(DevicePixels(2560), DevicePixels(1440));
