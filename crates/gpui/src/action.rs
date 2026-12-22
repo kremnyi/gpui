@@ -352,12 +352,20 @@ impl ActionRegistry {
             .get(name)
             .ok_or_else(|| ActionBuildError::NotFound { name: name.into() })?
             .build;
-        (build_action)(params.unwrap_or_else(|| json!({}))).map_err(|e| {
+        let action = (build_action)(params.unwrap_or_else(|| json!({}))).map_err(|e| {
             ActionBuildError::BuildError {
                 name: name.into(),
                 error: e,
             }
-        })
+        })?;
+
+        // Bindings are compared by the current action name.
+        if let Some(Unbind(target)) = action.as_any().downcast_ref::<Unbind>()
+            && let Some(&current_name) = self.deprecated_aliases.get(target.as_ref())
+        {
+            return Ok(Box::new(Unbind(current_name.into())));
+        }
+        Ok(action)
     }
 
     pub(crate) fn all_action_names(&self) -> &[&'static str] {
