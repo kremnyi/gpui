@@ -17,7 +17,7 @@ use smallvec::SmallVec;
 use std::{
     cell::{RefCell, RefMut},
     collections::BTreeMap,
-    ops::Deref,
+    ops::{Deref, Range},
     path::PathBuf,
     rc::{Rc, Weak},
     time::{Duration, Instant},
@@ -1725,8 +1725,8 @@ impl X11Client {
             XimCallbackEvent::XimCommitEvent(window, text) => {
                 self.xim_handle_commit(window, text);
             }
-            XimCallbackEvent::XimPreeditEvent(window, text) => {
-                self.xim_handle_preedit(window, text);
+            XimCallbackEvent::XimPreeditEvent(window, text, caret) => {
+                self.xim_handle_preedit(window, text, caret);
             }
         };
     }
@@ -1774,7 +1774,12 @@ impl X11Client {
         Some(())
     }
 
-    fn xim_handle_preedit(&self, window: xproto::Window, text: String) -> Option<()> {
+    fn xim_handle_preedit(
+        &self,
+        window: xproto::Window,
+        text: String,
+        caret: Option<Range<usize>>,
+    ) -> Option<()> {
         let Some(window) = self.get_window(window) else {
             log::error!("bug: Failed to get window for XIM preedit");
             return None;
@@ -1784,7 +1789,7 @@ impl X11Client {
         let (mut ximc, xim_handler) = state.take_xim()?;
         state.composing = !text.is_empty();
         drop(state);
-        window.handle_ime(ImeInput::SetMarkedText(text, None));
+        window.handle_ime(ImeInput::SetMarkedText(text, caret));
 
         if let Some(scaled_area) = window.get_ime_area() {
             let ic_attributes = ximc

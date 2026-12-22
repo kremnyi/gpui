@@ -1,11 +1,11 @@
-use std::default::Default;
+use std::{default::Default, ops::Range};
 
 use x11rb::protocol::{Event, xproto};
 use xim::{AHashMap, AttributeName, Client, ClientError, ClientHandler, InputStyle};
 
 pub(crate) enum XimCallbackEvent {
     XimXEvent(x11rb::protocol::Event),
-    XimPreeditEvent(xproto::Window, String),
+    XimPreeditEvent(xproto::Window, String, Option<Range<usize>>),
     XimCommitEvent(xproto::Window, String),
 }
 
@@ -118,7 +118,7 @@ impl<C: Client<XEvent = xproto::KeyPressEvent>> ClientHandler<C> for XimHandler 
         _client: &mut C,
         _input_method_id: u16,
         _input_context_id: u16,
-        _caret: i32,
+        caret: i32,
         _chg_first: i32,
         _chg_len: i32,
         _status: xim::PreeditDrawStatus,
@@ -135,9 +135,17 @@ impl<C: Client<XEvent = xproto::KeyPressEvent>> ClientHandler<C> for XimHandler 
         self.last_callback_event = Some(XimCallbackEvent::XimPreeditEvent(
             self.window,
             String::from(preedit_string),
+            preedit_caret(preedit_string, caret),
         ));
         Ok(())
     }
+}
+
+/// XIM counts the caret in characters, input handlers count in UTF-16 code units.
+fn preedit_caret(text: &str, caret: i32) -> Option<Range<usize>> {
+    let caret = usize::try_from(caret).ok()?;
+    let offset = text.chars().take(caret).map(char::len_utf16).sum();
+    Some(offset..offset)
 }
 
 #[cfg(test)]
@@ -151,5 +159,13 @@ mod tests {
         assert_eq!(handler.replace_input_context(2), Some(1));
         assert_eq!(handler.replace_input_context(3), Some(2));
         assert_eq!(handler.ic_id, 3);
+    }
+
+    #[test]
+    fn preedit_caret_is_converted_from_characters_to_utf16() {
+        assert_eq!(preedit_caret("にほん", 1), Some(1..1));
+        assert_eq!(preedit_caret("𠮷野", 1), Some(2..2));
+        assert_eq!(preedit_caret("ni", 5), Some(2..2));
+        assert_eq!(preedit_caret("ni", -1), None);
     }
 }
