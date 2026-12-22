@@ -304,7 +304,7 @@ impl Scene {
     }
 
     pub fn insert_primitive(&mut self, primitive: impl Into<Primitive>) {
-        self.try_insert_primitive(Cow::Owned(primitive.into()));
+        self.try_insert_primitive(Cow::Owned(primitive.into()), None);
     }
 
     pub(crate) fn record_culled_primitive(&mut self) {
@@ -312,12 +312,22 @@ impl Scene {
     }
 
     /// Returns whether the primitive was kept, rather than clipped away.
-    fn try_insert_primitive(&mut self, primitive: Cow<'_, Primitive>) -> bool {
+    ///
+    /// `animated_bounds` is the area an animated primitive moves through, which
+    /// decides its visibility and draw order in place of its current bounds.
+    fn try_insert_primitive(
+        &mut self,
+        primitive: Cow<'_, Primitive>,
+        animated_bounds: Option<Bounds<ScaledPixels>>,
+    ) -> bool {
         if self.composite.recording {
             return self.try_insert_recorded_primitive(primitive);
         }
 
-        let clipped_bounds = primitive.clipped_bounds();
+        let clipped_bounds = match animated_bounds {
+            Some(bounds) => bounds.intersect(&primitive.content_mask().bounds),
+            None => primitive.clipped_bounds(),
+        };
         if clipped_bounds.is_empty() {
             self.record_culled_primitive();
             return false;
@@ -450,7 +460,7 @@ impl Scene {
         while let [operation, rest @ ..] = operations {
             match operation {
                 PaintOperation::Primitive(primitive) => {
-                    self.try_insert_primitive(Cow::Borrowed(primitive));
+                    self.try_insert_primitive(Cow::Borrowed(primitive), None);
                     operations = rest;
                 }
                 PaintOperation::AnimatedSprite(sprite, animation) => {
@@ -504,7 +514,12 @@ impl Scene {
     ) {
         sprite.animation = SpriteAnimationId(self.animations.len() as u32);
         animation.base_color = sprite.color;
-        if self.try_insert_primitive(Cow::Owned(sprite.into())) {
+        let animated_bounds = animation.transformation.swept_bounds(
+            sprite.bounds,
+            animation.center,
+            animation.scale_factor,
+        );
+        if self.try_insert_primitive(Cow::Owned(sprite.into()), Some(animated_bounds)) {
             self.animations.push(animation);
         }
     }

@@ -421,6 +421,39 @@ impl TimedTransformation {
         self.min_frame_interval
     }
 
+    /// Bounds that contain `bounds` at every point of the animation around `center`.
+    pub(crate) fn swept_bounds(
+        &self,
+        bounds: Bounds<ScaledPixels>,
+        center: Point<Pixels>,
+        scale_factor: f32,
+    ) -> Bounds<ScaledPixels> {
+        let (from, to) = (self.from, self.to);
+        let center = center.scale(scale_factor);
+        // Every easing stays between `from` and `to`, so the largest scale and
+        // the two translations bound what is in between, however each is eased.
+        let reach = |near: ScaledPixels, far: ScaledPixels, from: f32, to: f32| {
+            near.0.abs().max(far.0.abs()) * from.abs().max(to.abs())
+        };
+        let near = bounds.origin - center;
+        let far = bounds.bottom_right() - center;
+        let x = reach(near.x, far.x, from.scale.width, to.scale.width);
+        let y = reach(near.y, far.y, from.scale.height, to.scale.height);
+        let reach = if from.rotate == to.rotate {
+            let (sin, cos) = from.rotate.0.sin_cos();
+            point(
+                ScaledPixels(x * cos.abs() + y * sin.abs()),
+                ScaledPixels(x * sin.abs() + y * cos.abs()),
+            )
+        } else {
+            let radius = ScaledPixels(x.hypot(y));
+            point(radius, radius)
+        };
+        let start = center + from.translate.scale(scale_factor);
+        let end = center + to.translate.scale(scale_factor);
+        Bounds::from_corners(start.min(&end) - reach, start.max(&end) + reach)
+    }
+
     /// The transformation `elapsed` time after the animation clock started.
     pub(crate) fn at(&self, elapsed: Duration) -> Transformation {
         let period_nanos = self.period.as_nanos();
