@@ -38,12 +38,16 @@ impl LocalExecutor {
     /// Routes local tasks through the scheduler's queue for an existing session.
     pub fn for_session(scheduler: Arc<dyn Scheduler>, session_id: SessionId) -> Self {
         let weak = Arc::downgrade(&scheduler);
+        let session_thread = thread::current().id();
         Self {
             session_id,
             scheduler,
             dispatch: Arc::new(move |runnable, policy| {
                 if let Some(scheduler) = weak.upgrade() {
                     scheduler.schedule_local(session_id, runnable, policy);
+                } else if thread::current().id() != session_thread {
+                    // The future may be `!Send`, so leak it rather than drop it here.
+                    std::mem::forget(runnable);
                 }
             }),
             not_send: PhantomData,
