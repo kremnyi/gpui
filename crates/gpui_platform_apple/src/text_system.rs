@@ -315,16 +315,14 @@ impl PlatformTextSystem for AppleTextSystem {
     ) -> Option<FontId> {
         let lock = self.state.upgradable_read();
         let font = lock.fonts.get(font_id.0)?.font.native_font();
-        let name = font.get_string_by_name_key(CTFontNameSpecifier::PostScript);
+        // A face can have several IDs for different feature and fallback settings.
+        let excluded_names = std::iter::once(&font_id)
+            .chain(excluded)
+            .filter_map(|id| lock.fonts.get(id.0)?.font.postscript_name())
+            .collect::<SmallVec<[_; 4]>>();
         let (fallback, fallback_name) = find_fallback(&font, character, |candidate| {
             let candidate = candidate.get_string_by_name_key(CTFontNameSpecifier::PostScript)?;
-            if name.as_deref() == Some(&candidate)
-                || candidate == LAST_RESORT_POSTSCRIPT_NAME
-                || lock
-                    .font_ids_by_postscript_name
-                    .get(&candidate)
-                    .is_some_and(|id| *id == font_id || excluded.contains(id))
-            {
+            if candidate == LAST_RESORT_POSTSCRIPT_NAME || excluded_names.contains(&candidate) {
                 return None;
             }
             Some(candidate)
