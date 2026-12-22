@@ -980,7 +980,7 @@ impl AppleTextSystemState {
                 }
                 glyphs.push(ShapedGlyph {
                     id: GlyphId(glyph_id as u32),
-                    position: point(position.x as f32, position.y as f32).map(px),
+                    position: point(position.x as f32, -position.y as f32).map(px),
                     index: utf8_ix,
                     is_emoji: self.is_color_glyph(font_id, GlyphId(glyph_id.into())),
                 });
