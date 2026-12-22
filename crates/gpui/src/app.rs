@@ -4315,6 +4315,25 @@ mod test {
     }
 
     #[gpui::test]
+    fn launch_callback_flushes_effects(cx: &mut TestAppContext) {
+        struct Settings;
+        impl crate::Global for Settings {}
+
+        let observed = Rc::new(Cell::new(0));
+        let platform = crate::TestPlatform::new(cx.foreground_executor().clone());
+        let _app = crate::Application::with_platform(platform).run_embedded({
+            let observed = observed.clone();
+            move |cx| {
+                cx.observe_global::<Settings>(move |_| observed.set(observed.get() + 1))
+                    .detach();
+                cx.set_global(Settings);
+            }
+        });
+
+        assert_eq!(observed.get(), 1);
+    }
+
+    #[gpui::test]
     fn application_handle_update_flushes_refresh_effect(cx: &mut TestAppContext) {
         let render_count = Rc::new(Cell::new(0));
         let _window = cx.add_window({
