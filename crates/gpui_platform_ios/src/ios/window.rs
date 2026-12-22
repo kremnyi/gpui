@@ -14,11 +14,12 @@ use super::text_input::TextInputView;
 use super::{CallbackSlot, IosDisplay, platform::IosPlatformState};
 use gpui::{
     AnyWindowHandle, BackGestureEvent, BackGesturePhase, Bounds, Capslock, Corners, DevicePixels,
-    DispatchEventResult, DisplayId, Edges, GpuSpecs, Modifiers, Pixels, PlatformAtlas,
-    PlatformDisplay, PlatformInput, PlatformInputHandler, PlatformWindow, Point, PromptButton,
-    PromptLevel, RequestFrameOptions, Scene, Size, TextInputConfiguration, TextInputStateChange,
-    TouchEvent, TouchId, TouchPhase, WindowAppearance, WindowBackgroundAppearance, WindowBounds,
-    WindowInsets, WindowParams, WindowVisibility, px, size,
+    DispatchEventResult, DisplayId, Edges, GpuSpecs, Modifiers, ModifiersChangedEvent, Pixels,
+    PlatformAtlas, PlatformDisplay, PlatformInput, PlatformInputHandler, PlatformWindow, Point,
+    PromptButton, PromptLevel, RequestFrameOptions, Scene, Size, TextInputConfiguration,
+    TextInputStateChange, TouchEvent, TouchId, TouchPhase, WindowAppearance,
+    WindowBackgroundAppearance, WindowBounds, WindowInsets, WindowParams, WindowVisibility, px,
+    size,
 };
 use gpui_platform_apple::main_thread_marker;
 use gpui_renderer_metal::{Context as MetalContext, MetalRenderer};
@@ -519,7 +520,10 @@ impl IosWindowState {
     }
 
     /// Delivers a UIKit touch through GPUI's platform-neutral touch API.
-    fn handle_touch(&self, touch: &UITouch, _event: Option<&UIEvent>) {
+    fn handle_touch(&self, touch: &UITouch, event: Option<&UIEvent>) {
+        if let Some(event) = event {
+            self.update_modifiers(modifiers(event.modifierFlags()));
+        }
         // Only the newest sample is delivered; UIKit's coalesced samples are
         // not replayed.
         let id = touch_id(touch);
@@ -541,6 +545,19 @@ impl IosWindowState {
         self.handle_keyboard_dismiss_touch(&event);
         self.input_callback
             .with(|callback| callback(PlatformInput::Touch(event)));
+    }
+
+    /// Reports modifiers that changed since the last event, which touch events don't carry.
+    fn update_modifiers(&self, modifiers: Modifiers) {
+        if self.modifiers.replace(modifiers) == modifiers {
+            return;
+        }
+        self.input_callback.with(|callback| {
+            callback(PlatformInput::ModifiersChanged(ModifiersChangedEvent {
+                modifiers,
+                capslock: Capslock { on: false },
+            }))
+        });
     }
 
     /// Delivers one step of a trackpad or mouse-wheel scroll gesture.

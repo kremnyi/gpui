@@ -115,7 +115,7 @@ pub(super) fn scroll_event(
     })
 }
 
-fn modifiers(flags: UIKeyModifierFlags) -> Modifiers {
+pub(super) fn modifiers(flags: UIKeyModifierFlags) -> Modifiers {
     Modifiers {
         control: flags.contains(UIKeyModifierFlags::Control),
         alt: flags.contains(UIKeyModifierFlags::Alternate),
