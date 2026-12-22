@@ -1,0 +1,1233 @@
+    Updating crates.io index
+    Updating git repository `https://github.com/zed-industries/xim-rs.git`
+    Updating git repository `https://github.com/zed-industries/font-kit`
+    Updating git repository `https://github.com/zed-industries/wasm_thread`
+ Downloading crates ...
+  Downloaded adler2 v2.0.1
+  Downloaded const_format_proc_macros v0.2.37
+  Downloaded accesskit v0.25.2
+  Downloaded accesskit_consumer v0.39.3
+  Downloaded aho-corasick v1.1.5
+  Downloaded allocator-api2 v0.2.22
+  Downloaded anstyle-parse v1.0.1
+  Downloaded aligned v0.4.3
+  Downloaded anstream v1.0.1
+  Downloaded anstyle-query v1.1.6
+  Downloaded anstyle-wincon v3.0.12
+  Downloaded anyhow v1.0.105
+  Downloaded autocfg v1.5.1
+  Downloaded async-process v2.6.0
+  Downloaded alloca v0.4.0
+  Downloaded anstyle v1.0.15
+  Downloaded ar_archive_writer v0.5.5
+  Downloaded arrayvec v0.7.9
+  Downloaded async-task v4.8.0
+  Downloaded lock_api v0.4.14
+  Downloaded atomic v0.5.3
+  Downloaded atomic-waker v1.1.2
+  Downloaded av1-grain v0.2.5
+  Downloaded bit-set v0.11.1
+  Downloaded bitstream-io v4.10.0
+  Downloaded borsh v1.9.0
+  Downloaded bytemuck v1.25.2
+  Downloaded cast v0.3.0
+  Downloaded lyon_extra v1.1.0
+  Downloaded aligned-vec v0.6.4
+  Downloaded as-slice v0.2.1
+  Downloaded async-tungstenite v0.33.0
+  Downloaded avif-serialize v0.8.9
+  Downloaded backtrace v0.3.77
+  Downloaded bit-vec v0.10.2
+  Downloaded bit_field v0.10.4
+  Downloaded borsh-derive v1.9.0
+  Downloaded cfg_aliases v0.2.2
+  Downloaded embed-resource v3.0.12
+  Downloaded libloading v0.8.9
+  Downloaded libtest-mimic v0.8.2
+  Downloaded linebender_resource_handle v0.1.1
+  Downloaded longest-increasing-subsequence v0.1.0
+  Downloaded loop9 v0.1.5
+  Downloaded macro_rules_attribute v0.2.3
+  Downloaded macro_rules_attribute-proc_macro v0.2.3
+  Downloaded memmap2 v0.9.12
+  Downloaded miniz_oxide v0.8.9
+  Downloaded accesskit_windows v0.35.3
+  Downloaded anes v0.1.6
+  Downloaded arg_enum_proc_macro v0.3.4
+  Downloaded arrayref v0.3.9
+  Downloaded av-scenechange v0.14.1
+  Downloaded bitflags v2.13.2
+  Downloaded block-buffer v0.10.4
+  Downloaded blocking v1.7.0
+  Downloaded byteorder v1.5.1
+  Downloaded cfg-if v1.0.5
+  Downloaded ciborium-io v0.2.2
+  Downloaded ciborium-ll v0.2.2
+  Downloaded clap_lex v1.1.2
+  Downloaded concurrent-queue v2.5.0
+  Downloaded libm v0.2.16
+  Downloaded memchr v2.8.4
+  Downloaded postage v0.5.0
+  Downloaded potential_utf v0.1.6
+  Downloaded presser v0.3.1
+  Downloaded quick-error v1.2.3
+  Downloaded rand v0.9.5
+  Downloaded async-channel v2.5.0
+  Downloaded built v0.8.1
+  Downloaded ciborium v0.2.2
+  Downloaded clap_derive v4.6.9
+  Downloaded colorchoice v1.0.6
+  Downloaded core_maths v0.1.1
+  Downloaded cpufeatures v0.3.1
+  Downloaded crypto-common v0.1.7
+  Downloaded dioxus-cli-config v0.7.10
+  Downloaded document-features v0.2.12
+  Downloaded dyn-clone v1.0.20
+  Downloaded equator-macro v0.4.2
+  Downloaded libc v0.2.191
+  Downloaded litemap v0.8.3
+  Downloaded litrs v1.1.0
+  Downloaded lock_api v0.5.0
+  Downloaded log v0.4.35
+  Downloaded lyon_geom v1.0.20
+  Downloaded lyon_path v1.0.19
+  Downloaded maybe-rayon v0.1.1
+  Downloaded multiversion-macros v0.8.1
+  Downloaded naga-types v31.0.1
+  Downloaded num-traits v0.2.19
+  Downloaded once_cell_polyfill v1.70.2
+  Downloaded page_size v0.6.0
+  Downloaded pollster v0.2.5
+  Downloaded pollster v1.0.3
+  Downloaded ppv-lite86 v0.2.21
+  Downloaded proc-macro-crate v3.5.0
+  Downloaded profiling v1.0.18
+  Downloaded quick-error v2.0.1
+  Downloaded vswhom v0.1.0
+  Downloaded zerofrom v0.1.8
+  Downloaded byteorder-lite v0.1.0
+  Downloaded chacha20 v0.10.2
+  Downloaded clap v4.6.10
+  Downloaded color_quant v1.1.0
+  Downloaded core_detect v1.0.0
+  Downloaded cpufeatures v0.2.17
+  Downloaded dioxus-core-types v0.7.10
+  Downloaded dioxus-devtools-types v0.7.10
+  Downloaded dunce v1.0.5
+  Downloaded env_filter v2.1.0
+  Downloaded equator v0.4.2
+  Downloaded errno v0.3.15
+  Downloaded futures-macro v0.3.34
+  Downloaded futures-sink v0.3.34
+  Downloaded futures-task v0.3.34
+  Downloaded is_terminal_polyfill v1.70.2
+  Downloaded itoa v1.0.19
+  Downloaded jiff-static v1.1.1
+  Downloaded num_cpus v1.17.0
+  Downloaded parking v2.2.1
+  Downloaded pathfinder_geometry v0.5.1
+  Downloaded pathfinder_simd v0.5.7
+  Downloaded pico-args v0.5.0
+  Downloaded plotters-backend v0.3.7
+  Downloaded polycool v0.4.0
+  Downloaded profiling-procmacros v1.0.18
+  Downloaded psm v0.1.32
+  Downloaded rand_core v0.10.1
+  Downloaded utf8_iter v1.1.0
+  Downloaded utf8parse v0.2.2
+  Downloaded wasm-bindgen-macro v0.2.130
+  Downloaded wasm-bindgen-shared v0.2.130
+  Downloaded web-time v1.1.0
+  Downloaded which v8.0.7
+  Downloaded winapi-util v0.1.11
+  Downloaded windows-collections v0.3.2
+  Downloaded writeable v0.6.4
+  Downloaded zerofrom-derive v0.1.8
+  Downloaded async-io v2.6.0
+  Downloaded bytemuck_derive v1.12.1
+  Downloaded bytes v1.12.2
+  Downloaded codespan-reporting v0.13.1
+  Downloaded convert_case v0.10.0
+  Downloaded convert_case v0.11.0
+  Downloaded crc32fast v1.5.6
+  Downloaded criterion-plot v0.8.2
+  Downloaded crossbeam-deque v0.8.8
+  Downloaded crossbeam-epoch v0.9.21
+  Downloaded crossbeam-queue v0.3.14
+  Downloaded crossbeam-utils v0.8.23
+  Downloaded data-encoding v2.11.1
+  Downloaded data-url v0.3.2
+  Downloaded digest v0.10.7
+  Downloaded displaydoc v0.2.7
+  Downloaded dwrote v0.11.5
+  Downloaded either v1.19.0
+  Downloaded enumn v0.1.14
+  Downloaded env_logger v0.11.13
+  Downloaded equivalent v1.0.3
+  Downloaded escape8259 v0.5.4
+  Downloaded futures-io v0.3.34
+  Downloaded futures-lite v2.7.0
+  Downloaded generational-box v0.7.10
+  Downloaded generic-array v0.14.7
+  Downloaded getrandom v0.3.4
+  Downloaded imagesize v0.15.0
+  Downloaded imgref v1.12.3
+  Downloaded inventory v0.3.25
+  Downloaded jiff-tzdb v1.0.0
+  Downloaded jiff-tzdb-platform v1.0.0
+  Downloaded lazy_static v1.5.1
+  Downloaded new_debug_unreachable v1.0.6
+  Downloaded noop_proc_macro v0.3.0
+  Downloaded num-derive v0.4.2
+  Downloaded num-rational v0.4.2
+  Downloaded paste v1.0.15
+  Downloaded pastey v0.1.1
+  Downloaded percent-encoding v2.3.2
+  Downloaded plotters-svg v0.3.7
+  Downloaded proptest-macro v0.6.0
+  Downloaded quote v1.0.47
+  Downloaded rand_chacha v0.9.0
+  Downloaded rand_core v0.9.5
+  Downloaded rand_xorshift v0.5.0
+  Downloaded range-alloc v0.1.5
+  Downloaded ravif v0.13.0
+  Downloaded raw-window-handle v0.6.2
+  Downloaded ref-cast v1.0.27
+  Downloaded ref-cast-impl v1.0.27
+  Downloaded renderdoc-sys v1.1.0
+  Downloaded unarray v0.1.4
+  Downloaded unicode-linebreak v0.1.5
+  Downloaded unicode-vo v0.1.0
+  Downloaded unicode-xid v0.2.6
+  Downloaded utf-8 v0.7.6
+  Downloaded wait-timeout v0.2.1
+  Downloaded waker-fn v1.2.0
+  Downloaded wgpu-naga-bridge v31.0.1
+  Downloaded wgpu-sync v31.0.1
+  Downloaded windows-core v0.62.2
+  Downloaded zerotrie v0.2.5
+  Downloaded zerovec-derive v0.11.7
+  Downloaded base64 v0.23.1
+  Downloaded bumpalo v3.20.4
+  Downloaded cc v1.13.0
+  Downloaded const_format v0.2.37
+  Downloaded derive_more v2.1.1
+  Downloaded derive_more-impl v2.1.1
+  Downloaded image-webp v0.2.5
+  Downloaded indexmap v2.14.2
+  Downloaded itertools v0.13.0
+  Downloaded jobserver v0.1.35
+  Downloaded khronos-egl v6.0.0
+  Downloaded konst_macro_rules v0.2.19
+  Downloaded lebe v0.5.3
+  Downloaded multiversion v0.8.1
+  Downloaded no_std_io2 v0.9.4
+  Downloaded num-integer v0.1.47
+  Downloaded once_cell v1.21.4
+  Downloaded oorandom v11.1.5
+  Downloaded ordered-float v5.5.1
+  Downloaded parking_lot v0.12.5
+  Downloaded parking_lot v0.13.0
+  Downloaded parking_lot_core v0.9.12
+  Downloaded parking_lot_core v0.10.0
+  Downloaded pastey v0.2.3
+  Downloaded pin-project v1.2.0
+  Downloaded pin-project-internal v1.2.0
+  Downloaded pin-project-lite v0.2.19
+  Downloaded piper v0.2.5
+  Downloaded pkg-config v0.3.34
+  Downloaded polling v3.12.0
+  Downloaded qoi v0.4.1
+  Downloaded rangemap v1.9.0
+  Downloaded rayon-core v1.13.0
+  Downloaded rgb v0.8.53
+  Downloaded tungstenite v0.28.0
+  Downloaded unicode-bidi v0.3.18
+  Downloaded unicode-ident v1.0.27
+  Downloaded unicode-properties v0.1.3
+  Downloaded unicode-script v0.5.9
+  Downloaded utf_types v1.0.0
+  Downloaded v_frame v0.3.9
+  Downloaded version_check v0.9.5
+  Downloaded vswhom-sys v0.1.3
+  Downloaded walkdir v2.5.1
+  Downloaded wasm-bindgen-macro-support v0.2.130
+  Downloaded weezl v0.1.12
+  Downloaded wgpu-core-deps-windows v31.0.1
+  Downloaded zerocopy-derive v0.8.66
+  Downloaded zerovec v0.11.9
+  Downloaded clap_builder v4.6.10
+  Downloaded criterion v0.8.2
+  Downloaded dioxus-core v0.7.10
+  Downloaded etagere v0.3.1
+  Downloaded euclid v0.22.14
+  Downloaded event-listener v5.4.2
+  Downloaded event-listener-strategy v0.5.4
+  Downloaded fastrand v2.5.0
+  Downloaded fax v0.2.7
+  Downloaded fdeflate v0.3.7
+  Downloaded filtra v0.1.1
+  Downloaded filtra_core v0.1.1
+  Downloaded filtra_kernels v0.1.1
+  Downloaded futures-util v0.3.34
+  Downloaded getrandom v0.4.4
+  Downloaded gif v0.14.2
+  Downloaded gl_generator v0.14.0
+  Downloaded glutin_wgl_sys v0.6.1
+  Downloaded itertools v0.14.0
+  Downloaded jiff-core v1.1.1
+  Downloaded konst v0.2.20
+  Downloaded miniz_oxide v0.9.1
+  Downloaded moxcms v0.8.1
+  Downloaded nom v8.0.0
+  Downloaded proc-macro2 v1.0.107
+  Downloaded rand v0.10.4
+  Downloaded resvg v0.51.0
+  Downloaded roxmltree v0.21.2
+  Downloaded rustc-demangle v0.1.28
+  Downloaded rustc-hash v1.1.0
+  Downloaded rustc-hash v2.1.4
+  Downloaded rustversion v1.0.23
+  Downloaded same-file v1.0.6
+  Downloaded schemars_derive v1.2.3
+  Downloaded scopeguard v1.2.0
+  Downloaded typenum v1.20.1
+  Downloaded unicode-segmentation v1.14.0
+  Downloaded unicode-width v0.2.3
+  Downloaded url v2.5.9
+  Downloaded usvg v0.51.0
+  Downloaded uuid v1.29.3
+  Downloaded wasm-bindgen v0.2.130
+  Downloaded windows-future v0.3.2
+  Downloaded windows-implement v0.60.2
+  Downloaded windows-interface v0.59.3
+  Downloaded zlib-rs v0.6.9
+  Downloaded zmij v1.0.23
+  Downloaded cbindgen v0.29.4
+  Downloaded fixedbitset v0.5.9
+  Downloaded glow v0.18.0
+  Downloaded half v2.7.1
+  Downloaded num-bigint v0.4.8
+  Downloaded plotters v0.3.7
+  Downloaded png v0.18.1
+  Downloaded rayon v1.12.0
+  Downloaded regex v1.13.2
+  Downloaded rustc_version v0.4.1
+  Downloaded rusty-fork v0.3.1
+  Downloaded schemars v1.2.3
+  Downloaded seahash v4.1.0
+  Downloaded wgpu-types v31.0.1
+  Downloaded ash v0.38.0+1.3.281
+  Downloaded exr v1.74.3
+  Downloaded jiff v1.1.1
+  Downloaded kurbo v0.13.1
+  Downloaded proptest v1.12.0
+  Downloaded windows-link v0.2.1
+  Downloaded fearless_simd v1.3.0
+  Downloaded regex-syntax v0.8.12
+  Downloaded serde_spanned v1.1.3
+  Downloaded sha1 v0.10.7
+  Downloaded sha1_smol v1.0.1
+  Downloaded simd_helpers v0.1.1
+  Downloaded siphasher v1.0.4
+  Downloaded stable_deref_trait v1.2.1
+  Downloaded winapi v0.3.9
+  Downloaded wio v0.2.2
+  Downloaded xmlwriter v0.1.0
+  Downloaded y4m v0.8.0
+  Downloaded flate2 v1.1.11
+  Downloaded object v0.39.1
+  Downloaded read-fonts v0.37.0
+  Downloaded self_cell v1.3.0
+  Downloaded semver v1.0.28
+  Downloaded serde_derive v1.0.230
+  Downloaded serde_derive_internals v0.30.0
+  Downloaded shlex v2.0.1
+  Downloaded simd-adler32 v0.3.10
+  Downloaded simplecss v0.2.2
+  Downloaded slab v0.4.12
+  Downloaded smallvec v1.16.6
+  Downloaded smol_str v0.3.7
+  Downloaded spin v0.9.9
+  Downloaded spin v0.10.1
+  Downloaded spirv v0.4.0+sdk-1.4.341.0
+  Downloaded windows-numerics v0.3.1
+  Downloaded windows-strings v0.5.1
+  Downloaded winreg v0.56.0
+  Downloaded xml-rs v0.8.29
+  Downloaded zune-inflate v0.2.54
+  Downloaded float-ord v0.3.2
+  Downloaded fnv v1.0.7
+  Downloaded foldhash v0.2.0
+  Downloaded form_urlencoded v1.2.3
+  Downloaded futures v0.3.34
+  Downloaded futures-concurrency v7.7.1
+  Downloaded futures-core v0.3.34
+  Downloaded slotmap v1.1.1
+  Downloaded stacksafe v1.0.3
+  Downloaded stacksafe-macro v1.0.3
+  Downloaded toml_writer v1.2.0+spec-1.1.0
+  Downloaded windows-link v0.101.0
+  Downloaded windows-registry v0.6.1
+  Downloaded windows-result v0.4.1
+  Downloaded windows-threading v0.2.1
+  Downloaded filtra_types v0.1.1
+  Downloaded float-cmp v0.9.0
+  Downloaded flume v0.12.0
+  Downloaded font-types v0.11.3
+  Downloaded futures-executor v0.3.34
+  Downloaded hash32 v0.3.1
+  Downloaded hashlink v0.12.2
+  Downloaded heck v0.5.0
+  Downloaded http-body v1.1.0
+  Downloaded httparse v1.10.1
+  Downloaded idna_adapter v1.2.2
+  Downloaded yoke-derive v0.8.4
+  Downloaded font-types v0.12.7
+  Downloaded icu_locale_fallback_data v2.4.0
+  Downloaded wgpu v31.0.1
+  Downloaded zeno v0.3.3
+  Downloaded zune-core v0.5.4
+  Downloaded find-msvc-tools v0.1.17
+  Downloaded futures-channel v0.3.34
+  Downloaded icu_locale_fallback v2.4.0
+  Downloaded serde_core v1.0.230
+  Downloaded stacker v0.1.25
+  Downloaded strict-num v0.1.1
+  Downloaded strum v0.28.0
+  Downloaded termcolor v1.4.1
+  Downloaded tinytemplate v1.2.1
+  Downloaded toml_datetime v0.7.5+spec-1.1.0
+  Downloaded toml_datetime v1.1.3+spec-1.1.0
+  Downloaded yazi v0.2.2
+  Downloaded fontdb v0.23.0
+  Downloaded static_assertions v1.1.0
+  Downloaded strsim v0.11.1
+  Downloaded subsecond v0.7.10
+  Downloaded subsecond-types v0.7.10
+  Downloaded synstructure v0.14.0
+  Downloaded sys-locale v0.3.2
+  Downloaded target-features v0.1.6
+  Downloaded thiserror v1.0.69
+  Downloaded thiserror v2.0.21
+  Downloaded thiserror-impl v1.0.69
+  Downloaded thiserror-impl v2.0.21
+  Downloaded tiny-skia-path v0.12.0
+  Downloaded tinystr v0.8.5
+  Downloaded toml v1.2.3+spec-1.1.0
+  Downloaded toml_parser v1.1.7+spec-1.1.0
+  Downloaded tracing-attributes v0.1.31
+  Downloaded wgpu-core v31.0.1
+  Downloaded yoke v0.8.4
+  Downloaded gpu-allocator v0.28.0
+  Downloaded hashbrown v0.16.1
+  Downloaded icu_normalizer_data v2.4.0
+  Downloaded icu_provider v2.4.0
+  Downloaded serde v1.0.230
+  Downloaded strum_macros v0.28.0
+  Downloaded svgtypes v0.16.2
+  Downloaded tempfile v3.27.0
+  Downloaded tinyvec v1.13.3
+  Downloaded toml v0.9.12+spec-1.1.0
+  Downloaded zune-jpeg v0.5.15
+  Downloaded icu_collections v2.4.0
+  Downloaded icu_locale_core v2.4.0
+  Downloaded toml_edit v0.25.21+spec-1.1.0
+  Downloaded http v1.6.0
+  Downloaded serde_json v1.0.157
+  Downloaded tiff v0.11.3
+  Downloaded winnow v1.0.5
+  Downloaded hashbrown v0.17.2
+  Downloaded heapless v0.9.4
+  Downloaded rustix v1.1.6
+  Downloaded icu_properties v2.4.0
+  Downloaded idna v1.1.0
+  Downloaded khronos_api v3.1.0
+  Downloaded wgpu-hal v31.0.1
+  Downloaded winnow v0.7.15
+  Downloaded tracing-core v0.1.36
+  Downloaded icu_properties_data v2.4.0
+  Downloaded regex-automata v0.4.19
+  Downloaded skrifa v0.40.0
+  Downloaded harfrust v0.5.2
+  Downloaded skrifa v0.50.0
+  Downloaded tiny-skia v0.12.0
+  Downloaded swash v0.2.10
+  Downloaded taffy v0.16.1
+  Downloaded hdrhistogram v7.6.0
+  Downloaded image v0.25.10
+  Downloaded syn v3.0.10
+  Downloaded syn v2.0.119
+  Downloaded ttf-parser v0.25.1
+  Downloaded zerocopy v0.8.66
+  Downloaded harfrust v0.16.2
+  Downloaded pxfm v0.1.30
+  Downloaded naga v31.0.1
+  Downloaded read-fonts v0.47.0
+  Downloaded tracing v0.1.44
+  Downloaded icu_normalizer v2.4.0
+  Downloaded cosmic-text v0.19.0
+  Downloaded rav1e v0.8.1
+  Downloaded windows-sys v0.101.0
+  Downloaded windows-sys v0.61.2
+  Downloaded icu_segmenter_data v2.4.0
+  Downloaded icu_segmenter v2.4.0
+  Downloaded windows v0.62.2
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling stable_deref_trait v1.2.1
+   Compiling cfg-if v1.0.5
+   Compiling smallvec v1.16.6
+   Compiling serde_core v1.0.230
+   Compiling windows-link v0.2.1
+   Compiling foldhash v0.2.0
+   Compiling crossbeam-utils v0.8.23
+   Compiling writeable v0.6.4
+   Compiling simd-adler32 v0.3.10
+   Compiling memchr v2.8.4
+   Compiling syn v3.0.10
+   Compiling syn v2.0.119
+   Compiling adler2 v2.0.1
+   Compiling litemap v0.8.3
+   Compiling zerocopy v0.8.66
+   Compiling pin-project-lite v0.2.19
+   Compiling futures-core v0.3.34
+   Compiling crc32fast v1.5.6
+   Compiling utf_types v1.0.0
+   Compiling find-msvc-tools v0.1.17
+   Compiling libm v0.2.16
+   Compiling autocfg v1.5.1
+   Compiling num-traits v0.2.19
+   Compiling utf8_iter v1.1.0
+   Compiling hashbrown v0.17.2
+   Compiling crossbeam-epoch v0.9.21
+   Compiling scopeguard v1.2.0
+   Compiling arrayvec v0.7.9
+   Compiling target-features v0.1.6
+   Compiling synstructure v0.14.0
+   Compiling miniz_oxide v0.9.1
+   Compiling windows-result v0.4.1
+   Compiling windows-strings v0.5.1
+   Compiling futures-sink v0.3.34
+   Compiling futures-io v0.3.34
+   Compiling icu_properties_data v2.4.0
+   Compiling icu_normalizer_data v2.4.0
+   Compiling crossbeam-deque v0.8.8
+   Compiling flate2 v1.1.11
+   Compiling bitflags v2.13.2
+   Compiling itoa v1.0.19
+   Compiling getrandom v0.3.4
+   Compiling rayon-core v1.13.0
+   Compiling getrandom v0.4.4
+   Compiling shlex v2.0.1
+   Compiling zmij v1.0.23
+   Compiling cc v1.13.0
+   Compiling futures-channel v0.3.34
+   Compiling miniz_oxide v0.8.9
+   Compiling log v0.4.35
+   Compiling float-cmp v0.9.0
+   Compiling libc v0.2.191
+   Compiling parking v2.2.1
+   Compiling equivalent v1.0.3
+   Compiling once_cell v1.21.4
+   Compiling serde_json v1.0.157
+   Compiling futures-task v0.3.34
+   Compiling filtra_types v0.1.1
+   Compiling serde v1.0.230
+   Compiling slab v0.4.12
+   Compiling indexmap v2.14.2
+   Compiling vswhom-sys v0.1.3
+   Compiling event-listener v5.4.2
+   Compiling strict-num v0.1.1
+   Compiling polycool v0.4.0
+   Compiling lock_api v0.4.14
+   Compiling fdeflate v0.3.7
+   Compiling sha1_smol v1.0.1
+   Compiling arrayref v0.3.9
+   Compiling either v1.19.0
+   Compiling version_check v0.9.5
+   Compiling weezl v0.1.12
+   Compiling quick-error v2.0.1
+   Compiling ref-cast v1.0.27
+   Compiling icu_locale_fallback_data v2.4.0
+   Compiling zune-core v0.5.4
+   Compiling anyhow v1.0.105
+   Compiling zune-jpeg v0.5.15
+   Compiling slotmap v1.1.1
+   Compiling uuid v1.29.3
+   Compiling png v0.18.1
+   Compiling kurbo v0.13.1
+   Compiling rand_core v0.9.5
+   Compiling event-listener-strategy v0.5.4
+   Compiling filtra_core v0.1.1
+   Compiling euclid v0.22.14
+   Compiling serde_derive_internals v0.30.0
+   Compiling lock_api v0.5.0
+   Compiling concurrent-queue v2.5.0
+   Compiling parking_lot_core v0.10.0
+   Compiling windows-threading v0.2.1
+   Compiling atomic-waker v1.1.2
+   Compiling bytes v1.12.2
+   Compiling fastrand v2.5.0
+   Compiling heapless v0.9.4
+   Compiling percent-encoding v2.3.2
+   Compiling heck v0.5.0
+   Compiling gpui v0.3.0 (D:\a\gpui\gpui\crates\gpui)
+   Compiling byteorder-lite v0.1.0
+   Compiling unicode-segmentation v1.14.0
+   Compiling winnow v1.0.5
+   Compiling siphasher v1.0.4
+   Compiling byteorder v1.5.1
+   Compiling fearless_simd v1.3.0
+   Compiling icu_segmenter_data v2.4.0
+   Compiling color_quant v1.1.0
+   Compiling gif v0.14.2
+   Compiling hash32 v0.3.1
+   Compiling svgtypes v0.16.2
+   Compiling toml_parser v1.1.7+spec-1.1.0
+   Compiling convert_case v0.10.0
+   Compiling image-webp v0.2.5
+   Compiling windows-sys v0.61.2
+   Compiling form_urlencoded v1.2.3
+   Compiling http v1.6.0
+   Compiling filtra_kernels v0.1.1
+   Compiling piper v0.2.5
+   Compiling parking_lot v0.13.0
+   Compiling async-channel v2.5.0
+   Compiling rayon v1.12.0
+   Compiling serde_spanned v1.1.3
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling spin v0.9.9
+   Compiling simplecss v0.2.2
+   Compiling futures-lite v2.7.0
+   Compiling roxmltree v0.21.2
+   Compiling zune-inflate v0.2.54
+   Compiling xmlwriter v0.1.0
+   Compiling toml_writer v1.2.0+spec-1.1.0
+   Compiling unicode-bidi v0.3.18
+   Compiling base64 v0.23.1
+   Compiling pxfm v0.1.30
+   Compiling unicode-script v0.5.9
+   Compiling rustc-hash v2.1.4
+   Compiling thiserror v2.0.21
+   Compiling bit_field v0.10.4
+   Compiling semver v1.0.28
+   Compiling jiff-tzdb v1.0.0
+   Compiling unicode-vo v0.1.0
+   Compiling data-url v0.3.2
+   Compiling rustc-demangle v0.1.28
+   Compiling async-task v4.8.0
+   Compiling fax v0.2.7
+   Compiling pico-args v0.5.0
+   Compiling imagesize v0.15.0
+   Compiling dyn-clone v1.0.20
+   Compiling lebe v0.5.3
+   Compiling moxcms v0.8.1
+   Compiling blocking v1.7.0
+   Compiling backtrace v0.3.77
+   Compiling jiff-tzdb-platform v1.0.0
+   Compiling rustc_version v0.4.1
+   Compiling toml v1.2.3+spec-1.1.0
+   Compiling winreg v0.56.0
+   Compiling flume v0.12.0
+   Compiling vswhom v0.1.0
+   Compiling filtra v0.1.1
+   Compiling http-body v1.1.0
+   Compiling lyon_geom v1.0.20
+   Compiling zerocopy-derive v0.8.66
+   Compiling windows-interface v0.59.3
+   Compiling zerofrom-derive v0.1.8
+   Compiling yoke-derive v0.8.4
+   Compiling zerofrom v0.1.8
+   Compiling zerovec-derive v0.11.7
+   Compiling displaydoc v0.2.7
+   Compiling yoke v0.8.4
+   Compiling bytemuck_derive v1.12.1
+   Compiling zerovec v0.11.9
+   Compiling zerotrie v0.2.5
+   Compiling windows-implement v0.60.2
+   Compiling tinystr v0.8.5
+   Compiling bytemuck v1.25.2
+   Compiling icu_locale_core v2.4.0
+   Compiling potential_utf v0.1.6
+   Compiling icu_collections v2.4.0
+   Compiling windows-core v0.62.2
+   Compiling font-types v0.12.7
+   Compiling icu_provider v2.4.0
+   Compiling futures-macro v0.3.34
+   Compiling icu_properties v2.4.0
+   Compiling icu_normalizer v2.4.0
+   Compiling read-fonts v0.47.0
+   Compiling futures-util v0.3.34
+   Compiling serde_derive v1.0.230
+   Compiling idna_adapter v1.2.2
+   Compiling half v2.7.1
+   Compiling ppv-lite86 v0.2.21
+   Compiling tiny-skia-path v0.12.0
+   Compiling ref-cast-impl v1.0.27
+   Compiling futures-executor v0.3.34
+   Compiling multiversion-macros v0.8.1
+   Compiling enumn v0.1.14
+   Compiling accesskit v0.25.2
+   Compiling futures v0.3.34
+   Compiling rand_chacha v0.9.0
+   Compiling multiversion v0.8.1
+   Compiling idna v1.1.0
+   Compiling windows-future v0.3.2
+   Compiling windows-collections v0.3.2
+   Compiling windows-numerics v0.3.1
+   Compiling schemars_derive v1.2.3
+   Compiling windows v0.62.2
+   Compiling url v2.5.9
+   Compiling exr v1.74.3
+   Compiling schemars v1.2.3
+   Compiling rand v0.9.5
+   Compiling tiny-skia v0.12.0
+   Compiling tiff v0.11.3
+   Compiling skrifa v0.50.0
+   Compiling harfrust v0.16.2
+   Compiling usvg v0.51.0
+   Compiling icu_locale_fallback v2.4.0
+   Compiling rgb v0.8.53
+   Compiling qoi v0.4.1
+   Compiling thiserror-impl v2.0.21
+   Compiling pin-project-internal v1.2.0
+   Compiling gpui_derive_refineable v0.3.0 (D:\a\gpui\gpui\crates\refineable\derive_refineable)
+   Compiling strum_macros v0.28.0
+   Compiling derive_more-impl v2.1.1
+   Compiling profiling-procmacros v1.0.18
+   Compiling smol_str v0.3.7
+   Compiling jiff-core v1.1.1
+   Compiling which v8.0.7
+   Compiling web-time v1.1.0
+   Compiling gpui_scheduler v0.3.0 (D:\a\gpui\gpui\crates\gpui_scheduler)
+   Compiling derive_more v2.1.1
+   Compiling gpui_util v0.3.0 (D:\a\gpui\gpui\crates\gpui_util)
+   Compiling strum v0.28.0
+   Compiling jiff v1.1.1
+   Compiling gpui_shared_string v0.3.0 (D:\a\gpui\gpui\crates\gpui_shared_string)
+   Compiling profiling v1.0.18
+   Compiling gpui_refineable v0.3.0 (D:\a\gpui\gpui\crates\refineable)
+   Compiling pin-project v1.2.0
+   Compiling resvg v0.51.0
+   Compiling image v0.25.10
+   Compiling icu_segmenter v2.4.0
+   Compiling gpui_http_client v0.3.0 (D:\a\gpui\gpui\crates\http_client)
+   Compiling lyon_path v1.0.19
+   Compiling gpui-macros v0.3.0 (D:\a\gpui\gpui\crates\gpui_macros)
+   Compiling gpui_sum_tree v0.3.0 (D:\a\gpui\gpui\crates\sum_tree)
+   Compiling embed-resource v3.0.12
+   Compiling taffy v0.16.1
+   Compiling etagere v0.3.1
+   Compiling itertools v0.14.0
+   Compiling spin v0.10.1
+   Compiling hashlink v0.12.2
+   Compiling gpui_renderer_d3d11 v0.3.0 (D:\a\gpui\gpui\crates\gpui_renderer_d3d11)
+   Compiling pollster v1.0.3
+   Compiling raw-window-handle v0.6.2
+   Compiling waker-fn v1.2.0
+   Compiling inventory v0.3.25
+   Compiling num_cpus v1.17.0
+   Compiling seahash v4.1.0
+   Compiling gpui_platform_windows v0.3.0 (D:\a\gpui\gpui\crates\gpui_platform_windows)
+   Compiling accesskit_consumer v0.39.3
+   Compiling static_assertions v1.1.0
+   Compiling windows-registry v0.6.1
+   Compiling unicode-properties v0.1.3
+   Compiling dunce v1.0.5
+   Compiling accesskit_windows v0.35.3
+    Finished `test` profile [unoptimized] target(s) in 3m 04s
+────────────
+ Nextest run ID c4125f82-b233-4f83-8f77-bc1449bf4749 with nextest profile: default
+    Starting 5 tests across 2 binaries (166 tests skipped)
+        FAIL [   0.192s] (1/5) gpui_platform_windows destination_list::tests::probe_jump_list
+  stdout ───
+
+    running 1 test
+    test destination_list::tests::probe_jump_list ... FAILED
+
+    failures:
+
+    failures:
+        destination_list::tests::probe_jump_list
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 170 filtered out; finished in 0.18s
+
+  stderr ───
+
+    thread 'destination_list::tests::probe_jump_list' (2696) panicked at crates\gpui_platform_windows\src\destination_list.rs:259:9:
+    REPORT b Ok(()) a Ok(())
+    stack backtrace:
+       0: std::panicking::panic_handler
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std\src\panicking.rs:676
+       1: core::panicking::panic_fmt
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core\src\panicking.rs:80
+       2: <gpui::window::WindowHandle<gpui_platform_windows::window::tests::DuringRender>>::new
+       3: gpui_platform_windows::destination_list::tests::probe_jump_list::{closure#0}
+       4: <gpui_platform_windows::destination_list::tests::probe_jump_list::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+       5: core::ops::function::FnOnce::call_once
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core\src\ops\function.rs:250
+    note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+        FAIL [  22.117s] (2/5) gpui_platform_windows dialog::tests::probe_open_dialog
+  stdout ───
+
+    running 1 test
+    test dialog::tests::probe_open_dialog ... FAILED
+
+    failures:
+
+    failures:
+        dialog::tests::probe_open_dialog
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 170 filtered out; finished in 22.10s
+
+  stderr ───
+
+    thread 'dialog::tests::probe_open_dialog' (6440) panicked at crates\gpui_platform_windows\src\dialog.rs:819:9:
+    REPORT
+    defaults 1808
+    save defaults 880a
+    C:\Windows\win.ini: Ok(Some(["C:\\Windows\\win.ini"])) ticks 10 cwd Ok("C:\\Users\\RUNNER~1\\AppData\\Local\\Temp") seen ["edit 1148", "edit 41477"]
+    C:\Windows\System32: Ok(None) ticks 61 cwd Ok("C:\\Users\\RUNNER~1\\AppData\\Local\\Temp") seen ["edit 1152", "edit 41477", "edit 1152", "edit 41477"]
+    ::{20D04FE0-3AEA-1069-A2D8-08002B30309D}: Ok(None) ticks 61 cwd Ok("C:\\Users\\RUNNER~1\\AppData\\Local\\Temp") seen ["edit 1152", "edit 41477", "edit 1152", "edit 41477"]
+    shell:ConnectionsFolder: Ok(None) ticks 61 cwd Ok("C:\\Users\\RUNNER~1\\AppData\\Local\\Temp") seen ["edit 1152", "edit 41477", "edit 1152", "edit 41477"]
+
+    stack backtrace:
+       0: std::panicking::panic_handler
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std\src\panicking.rs:676
+       1: core::panicking::panic_fmt
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core\src\panicking.rs:80
+       2: gpui_platform_windows::platform::encode_arguments
+       3: gpui_platform_windows::dialog::tests::probe_open_dialog::{closure#0}
+       4: <gpui_platform_windows::dialog::tests::probe_open_dialog::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+       5: core::ops::function::FnOnce::call_once
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core\src\ops\function.rs:250
+    note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+        FAIL [   1.529s] (3/5) gpui_platform_windows keyboard::tests::probe_layouts
+  stdout ───
+
+    running 1 test
+    test keyboard::tests::probe_layouts ... FAILED
+
+    failures:
+
+    failures:
+        keyboard::tests::probe_layouts
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 170 filtered out; finished in 1.51s
+
+  stderr ───
+
+    thread 'keyboard::tests::probe_layouts' (504) panicked at crates\gpui_platform_windows\src\keyboard.rs:740:9:
+    REPORT
+    00000401 Arabic (101): c1:none c1S:none
+    00000402 Bulgarian (Typewriter): c1:none c1S:none
+    00000404 Chinese (Traditional) - US Keyboard: c1:none c1S:none
+    00000405 Czech: c1:none c1S:none
+    00000406 Danish: c1:none c1S:none
+    00000407 German: c1:none c1S:none
+    00000408 Greek: c1:none c1S:none
+    00000409 US: c1:none c1S:none
+    0000040a Spanish: c1:none c1S:none
+    0000040b Finnish: c1:none c1S:none
+    0000040c French: deS:none c1:none c1S:none
+    0000040d Hebrew: c1:none c1S:none
+    0000040e Hungarian: c1:none c1S:none
+    0000040f Icelandic: c1:none c1S:none
+    00000410 Italian: c1:none c1S:none
+    00000411 Japanese: c1:none c1S:none
+    00000412 Korean: c1:none c1S:none
+    00000413 Dutch: c1:none c1S:none
+    00000414 Norwegian: c1:none c1S:none
+    00000415 Polish (Programmers): c1:none c1S:none
+    00000418 Romanian (Legacy): c1:none c1S:none
+    00000419 Russian: c1:none c1S:none
+    0000041a Standard: c1:none c1S:none
+    0000041b Slovak: c1:none c1S:none
+    0000041c Albanian: c1:none c1S:none
+    0000041d Swedish: c1:none c1S:none
+    0000041e Thai Kedmanee: c1:none c1S:none
+    0000041f Turkish Q: c1:none c1S:none
+    00000420 Urdu: c1:none c1S:none
+    00000422 Ukrainian: c1:none c1S:none
+    00000423 Belarusian: c1:none c1S:none
+    00000424 Slovenian: c1:none c1S:none
+    00000425 Estonian: c1:none c1S:none
+    00000426 Latvian: c1:none c1S:none
+    00000427 Lithuanian IBM: c1:none c1S:none
+    00000428 Tajik: c1:none c1S:none
+    00000429 Persian: c1:none c1S:none
+    0000042a Vietnamese: c1:none c1S:none
+    0000042b Armenian Eastern: c1:none c1S:none
+    0000042c Azeri Latin: c1:none c1S:none
+    0000042e Sorbian Standard (Legacy): c1:none c1S:none
+    0000042f Macedonian (North Macedonia): c1:none c1S:none
+    00000432 Setswana: c1:none c1S:none
+    00000437 Georgian: c1:none c1S:none
+    00000438 Faeroese: c1:none c1S:none
+    00000439 Devanagari - INSCRIPT: c1:none c1S:none
+    0000043a Maltese 47-Key: e2:none e2S:none c1:none c1S:none
+    0000043b Norwegian with Sami: c1:none c1S:none
+    0000043f Kazakh: c1:none c1S:none
+    00000440 Kyrgyz Cyrillic: c1:none c1S:none
+    00000442 Turkmen: c1:none c1S:none
+    00000444 Tatar (Legacy): c1:none c1S:none
+    00000445 Bengali: c0:none c0S:none dc:none dcS:none e2:none e2S:none c1:none c1S:none 32S:none
+    00000446 Punjabi: c0:none bdS:none bb:none bbS:none dc:none dcS:none bcS:none bfS:none e2:none e2S:none c1:none c1S:none 35S:none 36S:none 37S:none 38S:none
+    00000447 Gujarati: c0:none c0S:none bfS:none e2:none e2S:none c1:none c1S:none
+    00000448 Oriya: c0:none c0S:none dc:none dcS:none e2:none e2S:none c1:none c1S:none 31S:none 32S:none
+    00000449 Tamil: bb:none bbS:none dc:none dcS:none e2:none e2S:none c1:none c1S:none 31S:none 32S:none 33S:none 34S:none 35S:none 39S:none
+    0000044a Telugu: dc:none dcS:none dd:none beS:none bfS:none e2:none e2S:none c1:none c1S:none 31S:none 32S:none 34S:none
+    0000044b Kannada: dc:none dcS:none dd:none bfS:none e2:none e2S:none c1:none c1S:none 31S:none 32S:none
+    0000044c Malayalam: dc:none dcS:none bfS:none e2:none e2S:none c1:none c1S:none 31S:none 32S:none 34S:none 35S:none
+    0000044d Assamese - INSCRIPT: c0S:none dc:none dcS:none e2:none e2S:none c1:none c1S:none
+    0000044e Marathi: c0:none c0S:none c1:none c1S:none
+    00000450 Mongolian Cyrillic: c1:none c1S:none
+    00000451 Tibetan (PRC): e2:none e2S:none c1:none c1S:none
+    00000452 United Kingdom Extended: c1:none c1S:none
+    00000453 Khmer: e2:none e2S:none c1:none c1S:none
+    00000454 Lao: e2:none e2S:none c1:none c1S:none
+    0000045a Syriac: c1:none c1S:none
+    0000045b Sinhala: c1:none c1S:none
+    0000045c Cherokee Nation: e2:none e2S:none c1:none c1S:none
+    00000461 Nepali: e2:none e2S:none c1:none c1S:none
+    00000463 Pashto (Afghanistan): e2:none e2S:none c1:none c1S:none
+    00000465 Divehi Phonetic: c1:none c1S:none
+    00000468 Hausa: c1:none c1S:none
+    0000046a Yoruba: c1:none c1S:none
+    0000046c Sesotho sa Leboa: c1:none c1S:none
+    0000046d Bashkir: e2:none e2S:none c1:none c1S:none
+    0000046e Luxembourgish: c1:none c1S:none
+    0000046f Greenlandic: c1:none c1S:none
+    00000470 Igbo: c1:none c1S:none
+    00000474 Guarani: c1:none c1S:none
+    00000475 Hawaiian: c1:none c1S:none
+    00000480 Uyghur (Legacy): e2:none e2S:none c1:none c1S:none
+    00000481 Maori: c1:none c1S:none
+    00000485 Sakha: c1:none c1S:none
+    00000488 Wolof: c1:none c1S:none
+    00000492 Central Kurdish: c1:none c1S:none
+    00000804 Chinese (Simplified) - US Keyboard: c1:none c1S:none
+    00000807 Swiss German: c1:none c1S:none
+    00000809 United Kingdom: c1:none c1S:none
+    0000080a Latin American: c1:none c1S:none
+    0000080c Belgian French: c1:none c1S:none
+    00000813 Belgian (Period): c1:none c1S:none
+    00000816 Portuguese: c1:none c1S:none
+    0000081a Serbian (Latin): c1:none c1S:none
+    0000082c Azeri Cyrillic: c1:none c1S:none
+    0000083b Swedish with Sami: c1:none c1S:none
+    00000843 Uzbek Cyrillic: c1:none c1S:none
+    00000850 Mongolian (Mongolian Script): e2:none e2S:none c1:none c1S:none
+    0000085d Inuktitut - Latin: c1:none c1S:none
+    0000085f Central Atlas Tamazight: deS:none c1:none c1S:none
+    00000c04 Chinese (Traditional, Hong Kong S.A.R.) - US Keyboard: c1:none c1S:none
+    00000c0c Canadian French (Legacy): c1:none c1S:none
+    00000c1a Serbian (Cyrillic): c1:none c1S:none
+    00000C51 Dzongkha: e2:none e2S:none c1:none c1S:none 34S:none
+    00001004 Chinese (Simplified, Singapore) - US Keyboard: c1:none c1S:none
+    00001009 Canadian French: c1:none c1S:none
+    0000100c Swiss French: c1:none c1S:none
+    0000105f Tifinagh (Basic): c0S:none dbS:none baS:none de:none c1:none c1S:none 30:none 32:none 37:none 39:none
+    00001404 Chinese (Traditional, Macao S.A.R.) - US Keyboard: c1:none c1S:none
+    00001809 Irish: c1:none c1S:none
+    0000201a Bosnian (Cyrillic): c1:none c1S:none
+    00004009 India: c1:none c1S:none
+    00010401 Arabic (102): c1:none c1S:none
+    00010402 Bulgarian (Latin): c1:none c1S:none
+    00010405 Czech (QWERTY): c1:none c1S:none
+    00010407 German (IBM): c1:none c1S:none
+    00010408 Greek (220): c1:none c1S:none
+    00010409 United States-Dvorak: c1:none c1S:none
+    0001040a Spanish Variation: c1:none c1S:none
+    0001040e Hungarian 101-key: c1:none c1S:none
+    00010410 Italian (142): c1:none c1S:none
+    00010415 Polish (214): c1:none c1S:none
+    00010418 Romanian (Standard): c1:none c1S:none
+    00010419 Russian (Typewriter): c1:none c1S:none
+    0001041b Slovak (QWERTY): c1:none c1S:none
+    0001041e Thai Pattachote: c1:none c1S:none
+    0001041f Turkish F: c1:none c1S:none
+    00010426 Latvian (QWERTY): c1:none c1S:none
+    00010427 Lithuanian: c1:none c1S:none
+    0001042b Armenian Western: c1:none c1S:none
+    0001042c Azerbaijani (Standard): dc:none dcS:none e2:none e2S:none c1:none c1S:none
+    0001042e Sorbian Extended: c1:none c1S:none
+    0001042f Macedonian (North Macedonia) - Standard: c1:none c1S:none
+    00010437 Georgian (QWERTY): e2S:none c1:none c1S:none
+    00010439 Hindi Traditional: c0:none c0S:none c1:none c1S:none
+    0001043a Maltese 48-Key: c1:none c1S:none
+    0001043b Sami Extended Norway: c1:none c1S:none
+    00010444 Tatar: c1:none c1S:none
+    00010445 Bengali - INSCRIPT (Legacy): c0:none c0S:none dc:none dcS:none beS:none e2:none e2S:none c1:none c1S:none 33S:none
+    00010451 Tibetan (PRC) - Updated: e2:none e2S:none c1:none c1S:none
+    00010453 Khmer (NIDA): e2:none e2S:none c1:none c1S:none
+    0001045a Syriac Phonetic: c1:none c1S:none
+    0001045b Sinhala - Wij 9: dcS:none e2:none e2S:none c1:none c1S:none
+    0001045c Cherokee Nation Phonetic: c1:none c1S:none
+    0001045d Inuktitut - Naqittaut: c1:none c1S:none
+    00010465 Divehi Typewriter: c1:none c1S:none
+    00010480 Uyghur: e2:none e2S:none c1:none c1S:none
+    0001080c Belgian (Comma): c1:none c1S:none
+    0001083b Finnish with Sami: c1:none c1S:none
+    00010850 Traditional Mongolian (Standard): e2:none e2S:none c1:none c1S:none 34S:none
+    00010c00 Myanmar (Phonetic order): c1:none c1S:none
+    00011009 Canadian Multilingual Standard: df:none dfS:none c1:none c1S:none
+    0001105f Tifinagh (Full): c1:none c1S:none
+    00011809 Gaelic: c1:none c1S:none
+    00020401 Arabic (102) AZERTY: c1:none c1S:none
+    00020402 Bulgarian (Phonetic): c1:none c1S:none
+    00020405 Czech Programmers: c1:none c1S:none
+    00020408 Greek (319): c1:none c1S:none
+    00020409 United States-International: c1:none c1S:none
+    0002040d Hebrew (Standard): c1:none c1S:none
+    00020418 Romanian (Programmers): c1:none c1S:none
+    00020419 Russian - Mnemonic: c1:none c1S:none
+    0002041e Thai Kedmanee (non-ShiftLock): c1:none c1S:none
+    00020422 Ukrainian (Enhanced): c1:none c1S:none
+    00020426 Latvian (Standard): c1:none c1S:none
+    00020427 Lithuanian Standard: c1:none c1S:none
+    0002042b Armenian Phonetic: c1:none c1S:none
+    0002042e Sorbian Standard: c1:none c1S:none
+    00020437 Georgian (Ergonomic): dbS:none ddS:none baS:none deS:none bcS:none beS:none bfS:none c1:none c1S:none
+    00020445 Bengali - INSCRIPT: dc:none dcS:none e2:none e2S:none c1:none c1S:none
+    00020449 Tamil 99: e2:none e2S:none c1:none c1S:none
+    0002083b Sami Extended Finland-Sweden: c1:none c1S:none
+    00020c00 New Tai Lue: e2:none c1:none c1S:none
+    00030402 Bulgarian: c1:none c1S:none
+    00030408 Greek (220) Latin: c1:none c1S:none
+    00030409 United States-Dvorak for left hand: c1:none c1S:none
+    0003041e Thai Pattachote (non-ShiftLock): c1:none c1S:none
+    0003042b Armenian Typewriter: e2:none e2S:none c1:none c1S:none 33S:none
+    00030437 Georgian Ministry of Education and Science Schools: c1:none c1S:none
+    00030c00 Tai Le: c0:none dc:none e2:none e2S:none c1:none c1S:none
+    00040402 Bulgarian (Phonetic Traditional): c1:none c1S:none
+    00040408 Greek (319) Latin: c1:none c1S:none
+    00040409 United States-Dvorak for right hand: c1:none c1S:none
+    00040437 Georgian (Old Alphabets): c1:none c1S:none
+    00040c00 Ogham: c0:none c0S:none bd:none bdS:none bb:none bbS:none db:none dbS:none dd:none ddS:none ba:none baS:none deS:none bc:none bcS:none be:none beS:none bf:none bfS:none e2:none e2S:none c1:none c1S:none 30:none 30S:none 31:none 31S:none 32:none 32S:none 33:none 33S:none 34:none 34S:none 35:none 35S:none 36:none 36S:none 37:none 37S:none 38:none 38S:none 39:none 39S:none
+    00050408 Greek Latin: c1:none c1S:none
+    00050409 US English Table for IBM Arabic 238_L: c1:none c1S:none
+    00050429 Persian (Standard): c1:none c1S:none
+    00060408 Greek Polytonic: c1:none c1S:none
+    00070c00 Lisu (Basic): c1:none c1S:none
+    00080c00 Lisu (Standard): c1:none c1S:none
+    00090c00 N’Ko: c0S:none c1:none c1S:none 32S:none 33S:none 34S:none 36S:none 37S:none
+    000a0c00 Phags-pa: e2:none e2S:none c1:none c1S:none
+    000b0c00 Buginese: c1:none c1S:none
+    000c0c00 Gothic: e2:none e2S:none c1:none c1S:none
+    000d0c00 Ol Chiki: c0S:none bd:none bb:none bbS:none dc:none dcS:none bfS:none e2:none e2S:none df:none c1:none c1S:none 30S:none 31S:none 32S:none 33S:none 34S:none 35S:none 36S:none 37S:none 38S:none 39S:none
+    000e0c00 Osmanya: c1:none c1S:none
+    000f0c00 Old Italic: c0:none c0S:none bdS:none bb:none bbS:none db:none dbS:none dc:none dcS:none dd:none ddS:none de:none deS:none bc:none bcS:none beS:none bf:none bfS:none e2:none e2S:none c1:none c1S:none 30S:none 31S:none 32:none 32S:none 33:none 33S:none 34:none 34S:none 35S:none 36:none 36S:none 37:none 37S:none 38:none 38S:none 39:none 39S:none
+    00100c00 Sora: c1:none c1S:none
+    00110c00 Javanese: bd:none bdS:none bb:none bbS:none beS:none e2:none e2S:none c1:none c1S:none 31S:none
+    00120c00 Futhark: c0S:none bd:none bdS:none bb:none bbS:none db:none dbS:none dd:none ddS:none baS:none deS:none bcS:none beS:none bfS:none e2:none e2S:none c1:none c1S:none 30S:none 31:none 31S:none 32:none 32S:none 33:none 33S:none 34:none 34S:none 35:none 35S:none 36:none 36S:none 37S:none 38S:none 39S:none
+    00130c00 Myanmar (Visual Order): c1:none c1S:none
+    00140c00 ADLaM: c1:none c1S:none
+    00150c00 Osage: c1:none c1S:none
+
+    stack backtrace:
+       0: std::panicking::panic_handler
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std\src\panicking.rs:676
+       1: core::panicking::panic_fmt
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core\src\panicking.rs:80
+       2: gpui_platform_windows::dialog::task_dialog_callback
+       3: gpui_platform_windows::keyboard::tests::probe_layouts::{closure#0}
+       4: <gpui_platform_windows::keyboard::tests::probe_layouts::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+       5: core::ops::function::FnOnce::call_once
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core\src\ops\function.rs:250
+    note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+        FAIL [  12.283s] (4/5) gpui_platform_windows platform::tests::probe_shell_paths
+  stdout ───
+
+    running 1 test
+    test platform::tests::probe_shell_paths ... FAILED
+
+    failures:
+
+    failures:
+        platform::tests::probe_shell_paths
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 170 filtered out; finished in 12.26s
+
+  stderr ───
+
+    thread 'platform::tests::probe_shell_paths' (5632) panicked at crates\gpui_platform_windows\src\platform.rs:2570:9:
+    REPORT
+    plain open "C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\gpui-probe-5480\\plain.cmd" Ok(())
+    plain open dir Ok(())
+    plain ran true recent true
+    verbatim open "\\\\?\\C:\\Users\\runneradmin\\AppData\\Local\\Temp\\gpui-probe-5480\\verbatim.cmd" Ok(())
+    verbatim open dir Ok(())
+    verbatim ran true recent false
+    slash open "C:/Users/RUNNER~1/AppData/Local/Temp/gpui-probe-5480/slash.cmd" Ok(())
+    slash open dir Ok(())
+    slash ran true recent false
+    Ok(["AutomaticDestinations", "CustomDestinations", "desktop.ini", "gpui-probe-5480.lnk", "probe-plain-5480.lnk", "win.lnk", "Windows.lnk"])
+    stack backtrace:
+       0: std::panicking::panic_handler
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std\src\panicking.rs:676
+       1: core::panicking::panic_fmt
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core\src\panicking.rs:80
+       2: gpui_platform_windows::platform::encode_arguments
+       3: gpui_platform_windows::platform::tests::probe_shell_paths::{closure#0}
+       4: <gpui_platform_windows::platform::tests::probe_shell_paths::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+       5: core::ops::function::FnOnce::call_once
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core\src\ops\function.rs:250
+    note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+        FAIL [   2.092s] (5/5) gpui_platform_windows system_notifications::tests::probe_hide
+  stdout ───
+
+    running 1 test
+    test system_notifications::tests::probe_hide ... FAILED
+
+    failures:
+
+    failures:
+        system_notifications::tests::probe_hide
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 170 filtered out; finished in 2.08s
+
+  stderr ───
+
+    thread 'system_notifications::tests::probe_hide' (2100) panicked at crates\gpui_platform_windows\src\system_notifications.rs:409:9:
+    REPORT Ok(ToastNotifier(IUnknown(0x1d6cd664ad0)))
+    setting Err(Error { code: HRESULT(0x80070490), message: "Element not found." })
+    hide unshown Err(Error { code: HRESULT(0x803E0108), message: "The notification cannot be hidden until it has been shown." })
+    show Ok(())
+    hide Ok(())
+    hide twice Err(Error { code: HRESULT(0x803E0107), message: "The notification has already been hidden." })
+
+    stack backtrace:
+       0: std::panicking::panic_handler
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std\src\panicking.rs:676
+       1: core::panicking::panic_fmt
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core\src\panicking.rs:80
+       2: gpui_platform_windows::platform::encode_arguments
+       3: gpui_platform_windows::system_notifications::tests::probe_hide::{closure#0}
+       4: <gpui_platform_windows::system_notifications::tests::probe_hide::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+       5: core::ops::function::FnOnce::call_once
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core\src\ops\function.rs:250
+    note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+────────────
+     Summary [  38.216s] 5 tests run: 0 passed, 5 failed, 166 skipped
+        FAIL [   0.192s] (1/5) gpui_platform_windows destination_list::tests::probe_jump_list
+        FAIL [  22.117s] (2/5) gpui_platform_windows dialog::tests::probe_open_dialog
+        FAIL [   1.529s] (3/5) gpui_platform_windows keyboard::tests::probe_layouts
+        FAIL [  12.283s] (4/5) gpui_platform_windows platform::tests::probe_shell_paths
+        FAIL [   2.092s] (5/5) gpui_platform_windows system_notifications::tests::probe_hide
+error: test run failed
+info: component rustfmt is up to date
+info: component clippy is up to date
+crates/gpui_platform_windows/src/destination_list.rs
+crates/gpui_platform_windows/src/dialog.rs
+crates/gpui_platform_windows/src/keyboard.rs
+crates/gpui_platform_windows/src/platform.rs
+crates/gpui_platform_windows/src/system_notifications.rs
+warning: in the working copy of 'crates/gpui_platform_ios/src/ios/bidi.rs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'crates/gpui_platform_windows/src/dialog.rs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'crates/gpui_platform_windows/src/gpui_platform_windows.rs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'crates/gpui_platform_windows/src/keyboard.rs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'crates/gpui_platform_windows/src/platform.rs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'crates/gpui_platform_windows/src/vsync_cadence.rs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'crates/gpui_renderer_metal/src/metal_renderer.rs', LF will be replaced by CRLF the next time Git touches it
+RESULT not formatted:
+warning: in the working copy of 'crates/gpui_platform_windows/src/dialog.rs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'crates/gpui_platform_windows/src/keyboard.rs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'crates/gpui_platform_windows/src/platform.rs', LF will be replaced by CRLF the next time Git touches it
+diff --git a/crates/gpui_platform_windows/src/dialog.rs b/crates/gpui_platform_windows/src/dialog.rs
+index 267fcee..7c3ece3 100644
+--- a/crates/gpui_platform_windows/src/dialog.rs
++++ b/crates/gpui_platform_windows/src/dialog.rs
+@@ -774,14 +774,18 @@ mod tests {
+                 let id = unsafe { GetDlgCtrlID(hwnd) };
+                 SEEN.with_borrow_mut(|s| s.push(format!("edit {id}")));
+                 let text = HSTRING::from(TEXT.with_borrow(|t| t.clone()));
+-                unsafe { SendMessageW(hwnd, WM_SETTEXT, None, Some(LPARAM(text.as_ptr() as isize))) };
++                unsafe {
++                    SendMessageW(hwnd, WM_SETTEXT, None, Some(LPARAM(text.as_ptr() as isize)))
++                };
+             }
+             TRUE
+         }
+         unsafe extern "system" fn visit(hwnd: HWND, l: LPARAM) -> BOOL {
+             let mut class_name = [0u16; 32];
+             let length = unsafe { GetClassNameW(hwnd, &mut class_name) } as usize;
+-            if String::from_utf16_lossy(&class_name[..length]) != "#32770" { return TRUE; }
++            if String::from_utf16_lossy(&class_name[..length]) != "#32770" {
++                return TRUE;
++            }
+             if TICKS.get() == 10 || TICKS.get() == 30 {
+                 unsafe {
+                     let _ = EnumChildWindows(Some(hwnd), Some(fill), l);
+@@ -798,9 +802,11 @@ mod tests {
+         }
+         let _apartment = ComApartment::new(COINIT_APARTMENTTHREADED).unwrap();
+         let mut report = String::new();
+-        let d: IFileOpenDialog = unsafe { CoCreateInstance(&FileOpenDialog, None, CLSCTX_ALL) }.unwrap();
++        let d: IFileOpenDialog =
++            unsafe { CoCreateInstance(&FileOpenDialog, None, CLSCTX_ALL) }.unwrap();
+         report += &format!("defaults {:x}\n", unsafe { d.GetOptions() }.unwrap().0);
+-        let d: IFileSaveDialog = unsafe { CoCreateInstance(&FileSaveDialog, None, CLSCTX_ALL) }.unwrap();
++        let d: IFileSaveDialog =
++            unsafe { CoCreateInstance(&FileSaveDialog, None, CLSCTX_ALL) }.unwrap();
+         report += &format!("save defaults {:x}\n", unsafe { d.GetOptions() }.unwrap().0);
+         for (directories, text) in [
+             (false, r"C:\Windows\win.ini"),
+@@ -812,9 +818,22 @@ mod tests {
+             TEXT.with_borrow_mut(|t| *t = text.into());
+             TICKS.set(0);
+             let timer = unsafe { SetTimer(None, 0, 100, Some(tick)) };
+-            let r = file_open_dialog(PathPromptOptions { files: !directories, directories, multiple: false, prompt: None }, HWND::default());
++            let r = file_open_dialog(
++                PathPromptOptions {
++                    files: !directories,
++                    directories,
++                    multiple: false,
++                    prompt: None,
++                },
++                HWND::default(),
++            );
+             unsafe { KillTimer(None, timer) }.unwrap();
+-            report += &format!("{text}: {r:?} ticks {} cwd {:?} seen {:?}\n", TICKS.get(), std::env::current_dir(), SEEN.take());
++            report += &format!(
++                "{text}: {r:?} ticks {} cwd {:?} seen {:?}\n",
++                TICKS.get(),
++                std::env::current_dir(),
++                SEEN.take()
+    Checking image v0.25.10
+    Checking gpui_shared_string v0.3.0 (D:\a\gpui\gpui\crates\gpui_shared_string)
+    Checking lyon_path v1.0.19
+    Checking gpui_sum_tree v0.3.0 (D:\a\gpui\gpui\crates\sum_tree)
+    Checking strum v0.28.0
+    Checking gpui_http_client v0.3.0 (D:\a\gpui\gpui\crates\http_client)
+    Checking icu_segmenter v2.4.0
+    Checking derive_more v2.1.1
+    Checking taffy v0.16.1
+    Checking etagere v0.3.1
+   Compiling gpui-macros v0.3.0 (D:\a\gpui\gpui\crates\gpui_macros)
+    Checking itertools v0.14.0
+    Checking spin v0.10.1
+    Checking hashlink v0.12.2
+   Compiling gpui_renderer_d3d11 v0.3.0 (D:\a\gpui\gpui\crates\gpui_renderer_d3d11)
+    Checking waker-fn v1.2.0
+    Checking pollster v1.0.3
+    Checking num_cpus v1.17.0
+    Checking inventory v0.3.25
+    Checking unicode-segmentation v1.14.0
+    Checking raw-window-handle v0.6.2
+    Checking seahash v4.1.0
+   Compiling gpui_platform_windows v0.3.0 (D:\a\gpui\gpui\crates\gpui_platform_windows)
+    Checking accesskit_consumer v0.39.3
+    Checking static_assertions v1.1.0
+    Checking windows-registry v0.6.1
+    Checking dunce v1.0.5
+    Checking unicode-properties v0.1.3
+    Checking accesskit_windows v0.35.3
+    Finished `dev` profile [unoptimized] target(s) in 1m 22s
