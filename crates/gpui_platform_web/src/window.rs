@@ -877,7 +877,11 @@ impl PlatformWindow for WebWindow {
     }
 
     fn activate(&self) {
-        self.inner.state.borrow_mut().is_active = true;
+        // The browser decides whether the page gets the focus. Marking the window
+        // active here would hide the later transition from `refresh_active_status`.
+        if !self.is_active() {
+            self.inner.focus_ime_mirror();
+        }
     }
 
     fn is_active(&self) -> bool {
