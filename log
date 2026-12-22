@@ -1,0 +1,103 @@
+    Updating crates.io index
+   Compiling getrandom v0.4.4
+   Compiling once_cell v1.21.4
+   Compiling fastrand v2.5.0
+   Compiling gpui v0.3.0 (D:\a\gpui\gpui\crates\gpui)
+   Compiling read-fonts v0.47.0
+   Compiling piper v0.2.5
+   Compiling futures-lite v2.7.0
+   Compiling blocking v1.7.0
+   Compiling rand v0.9.5
+   Compiling gpui_derive_refineable v0.3.0 (D:\a\gpui\gpui\crates\refineable\derive_refineable)
+   Compiling gpui_scheduler v0.3.0 (D:\a\gpui\gpui\crates\gpui_scheduler)
+   Compiling uuid v1.29.3
+   Compiling gpui_refineable v0.3.0 (D:\a\gpui\gpui\crates\refineable)
+   Compiling gpui_util v0.3.0 (D:\a\gpui\gpui\crates\gpui_util)
+   Compiling accesskit v0.25.2
+   Compiling gpui_shared_string v0.3.0 (D:\a\gpui\gpui\crates\gpui_shared_string)
+   Compiling gpui_http_client v0.3.0 (D:\a\gpui\gpui\crates\http_client)
+   Compiling gpui_sum_tree v0.3.0 (D:\a\gpui\gpui\crates\sum_tree)
+   Compiling gpui-macros v0.3.0 (D:\a\gpui\gpui\crates\gpui_macros)
+   Compiling gpui_renderer_d3d11 v0.3.0 (D:\a\gpui\gpui\crates\gpui_renderer_d3d11)
+   Compiling gpui_platform_windows v0.3.0 (D:\a\gpui\gpui\crates\gpui_platform_windows)
+   Compiling accesskit_consumer v0.39.3
+   Compiling accesskit_windows v0.35.3
+   Compiling skrifa v0.50.0
+   Compiling harfrust v0.16.2
+   Compiling usvg v0.51.0
+   Compiling resvg v0.51.0
+    Finished `test` profile [unoptimized] target(s) in 54.69s
+────────────
+ Nextest run ID 984f3149-13ed-4b38-b1a9-7a5ff4a4cf06 with nextest profile: default
+    Starting 1 test across 2 binaries (165 tests skipped)
+        FAIL [   0.243s] (1/1) gpui_platform_windows direct_write::tests::rtl_clusters_start_at_their_left_edge
+  stdout ───
+
+    running 1 test
+    test direct_write::tests::rtl_clusters_start_at_their_left_edge ... FAILED
+
+    failures:
+
+    failures:
+        direct_write::tests::rtl_clusters_start_at_their_left_edge
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 165 filtered out; finished in 0.23s
+
+  stderr ───
+
+    thread 'direct_write::tests::rtl_clusters_start_at_their_left_edge' (7996) panicked at crates\gpui_platform_windows\src\direct_write.rs:3100:13:
+    "👨\u{200d}👩\u{200d}👧\u{200d}👦" starts at 16.742188px, expected 9.125px
+    stack backtrace:
+       0: std::panicking::panic_handler
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std\src\panicking.rs:676
+       1: core::panicking::panic_fmt
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core\src\panicking.rs:80
+       2: core::char::methods::encode_utf8_raw_unchecked
+       3: gpui_platform_windows::direct_write::tests::rtl_clusters_start_at_their_left_edge::{closure#0}
+       4: <gpui_platform_windows::direct_write::tests::rtl_clusters_start_at_their_left_edge::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+       5: core::ops::function::FnOnce::call_once
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core\src\ops\function.rs:250
+    note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+────────────
+     Summary [   0.245s] 1 test run: 0 passed, 1 failed, 165 skipped
+        FAIL [   0.243s] (1/1) gpui_platform_windows direct_write::tests::rtl_clusters_start_at_their_left_edge
+error: test run failed
+info: component rustfmt is up to date
+info: component clippy is up to date
+crates/gpui/src/window.rs
+crates/gpui/src/window/prompts.rs
+warning: in the working copy of 'crates/gpui_platform_ios/src/ios/bidi.rs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'crates/gpui_platform_windows/src/gpui_platform_windows.rs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'crates/gpui_platform_windows/src/vsync_cadence.rs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'crates/gpui_renderer_metal/src/metal_renderer.rs', LF will be replaced by CRLF the next time Git touches it
+    Checking image v0.25.10
+    Checking gpui_shared_string v0.3.0 (D:\a\gpui\gpui\crates\gpui_shared_string)
+    Checking lyon_path v1.0.19
+    Checking strum v0.28.0
+    Checking icu_segmenter v2.4.0
+    Checking gpui_sum_tree v0.3.0 (D:\a\gpui\gpui\crates\sum_tree)
+    Checking gpui_http_client v0.3.0 (D:\a\gpui\gpui\crates\http_client)
+    Checking derive_more v2.1.1
+    Checking taffy v0.16.1
+    Checking etagere v0.3.1
+   Compiling gpui-macros v0.3.0 (D:\a\gpui\gpui\crates\gpui_macros)
+    Checking itertools v0.14.0
+    Checking spin v0.10.1
+    Checking hashlink v0.12.2
+   Compiling gpui_renderer_d3d11 v0.3.0 (D:\a\gpui\gpui\crates\gpui_renderer_d3d11)
+    Checking unicode-segmentation v1.14.0
+    Checking waker-fn v1.2.0
+    Checking raw-window-handle v0.6.2
+    Checking pollster v1.0.3
+    Checking seahash v4.1.0
+    Checking inventory v0.3.25
+    Checking num_cpus v1.17.0
+   Compiling gpui_platform_windows v0.3.0 (D:\a\gpui\gpui\crates\gpui_platform_windows)
+    Checking accesskit_consumer v0.39.3
+    Checking static_assertions v1.1.0
+    Checking windows-registry v0.6.1
+    Checking unicode-properties v0.1.3
+    Checking dunce v1.0.5
+    Checking accesskit_windows v0.35.3
+    Finished `dev` profile [unoptimized] target(s) in 1m 21s
