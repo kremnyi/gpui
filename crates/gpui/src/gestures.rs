@@ -1135,7 +1135,9 @@ fn quadratic_velocity_at_newest(times: &[f64], values: &[f64]) -> Option<f64> {
     let determinant = count * (sum_t2 * sum_t4 - sum_t3 * sum_t3)
         - sum_t1 * (sum_t1 * sum_t4 - sum_t3 * sum_t2)
         + sum_t2 * (sum_t1 * sum_t3 - sum_t2 * sum_t2);
-    if determinant.abs() < 1e-12 {
+    // The determinant grows with the sixth power of the time the samples span.
+    let span = times.last().copied().unwrap_or(0.);
+    if determinant.abs() <= 1e-3 * span.powi(6) {
         return None;
     }
     let linear_determinant = count * (sum_vt * sum_t4 - sum_t3 * sum_vt2)
@@ -2113,6 +2115,25 @@ mod tests {
             velocity.y
         );
         assert_eq!(velocity.x, 0.);
+    }
+
+    #[test]
+    fn flick_velocity_does_not_depend_on_the_sample_rate() {
+        for sample_interval in [Duration::from_micros(4167), Duration::from_micros(8333)] {
+            let mut velocity_tracker = VelocityTracker::default();
+            let start = Instant::now();
+            for step in 0..4 {
+                let elapsed = sample_interval * step;
+                let position = 40_000. * elapsed.as_secs_f32().powi(2);
+                velocity_tracker.push(start + elapsed, point(px(0.), px(position)));
+            }
+            let velocity = velocity_tracker.velocity().y;
+            let release_speed = 2. * 40_000. * (sample_interval * 3).as_secs_f32();
+            assert!(
+                (velocity - release_speed).abs() < 1.,
+                "expected {release_speed} px/s at {sample_interval:?}, got {velocity} px/s"
+            );
+        }
     }
 
     #[test]
