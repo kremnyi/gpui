@@ -5510,6 +5510,65 @@ mod tests {
         assert!(active_tooltip.borrow().is_none());
     }
 
+    #[gpui::test]
+    fn tooltip_is_not_shown_over_an_element_that_covers_its_target(cx: &mut TestAppContext) {
+        struct Tooltip;
+
+        impl Render for Tooltip {
+            fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+                div().size(px(10.)).debug_selector(|| "tooltip".into())
+            }
+        }
+
+        struct View {
+            menu_open: bool,
+        }
+
+        impl Render for View {
+            fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+                div()
+                    .size_full()
+                    .child(
+                        div()
+                            .id("target")
+                            .size(px(50.))
+                            .tooltip(|_, cx| cx.new(|_| Tooltip).into()),
+                    )
+                    .when(self.menu_open, |this| {
+                        this.child(crate::deferred(
+                            div().absolute().top_0().size(px(100.)).occlude(),
+                        ))
+                    })
+            }
+        }
+
+        let (view, cx) = cx.add_window_view(|_, _| View { menu_open: false });
+        let set_menu_open = |cx: &mut VisualTestContext, menu_open| {
+            view.update(cx, |view, cx| {
+                view.menu_open = menu_open;
+                cx.notify();
+            });
+            cx.run_until_parked();
+        };
+        let wait = |cx: &mut VisualTestContext| {
+            cx.background_executor
+                .advance_clock(DEFAULT_TOOLTIP_SHOW_DELAY);
+            cx.run_until_parked();
+        };
+
+        cx.simulate_mouse_move(point(px(10.), px(10.)), None, Modifiers::none());
+        wait(cx);
+        assert!(cx.debug_bounds("tooltip").is_some());
+        set_menu_open(cx, true);
+        assert!(cx.debug_bounds("tooltip").is_none(), "kept over the menu");
+
+        set_menu_open(cx, false);
+        cx.simulate_mouse_move(point(px(12.), px(10.)), None, Modifiers::none());
+        set_menu_open(cx, true);
+        wait(cx);
+        assert!(cx.debug_bounds("tooltip").is_none(), "shown over the menu");
+    }
+
     #[test]
     fn pending_hoverable_tooltip_does_not_show_after_target_moves() {
         let (mut test_app, any_window, captured_active_tooltip) = create_tooltip_owner_test(None);
