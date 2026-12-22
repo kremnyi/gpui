@@ -3468,10 +3468,13 @@ impl Dispatch<XdgDialogV1, ()> for WaylandClientStatePtr {
 }
 
 #[cfg(test)]
+mod test_client;
+
+#[cfg(test)]
 mod tests {
     use std::{cell::Cell, fs::OpenOptions, io::Write as _};
 
-    use super::*;
+    use super::{test_client::TestClient, *};
 
     #[test]
     fn stale_ime_events_precede_the_session() {
@@ -3563,6 +3566,37 @@ mod tests {
         assert!(wl_output_version(1).is_err());
         assert_eq!(wl_seat_version(5).expect("minimum seat version"), 5);
         assert_eq!(wl_output_version(2).expect("minimum output version"), 2);
+    }
+
+    #[test]
+    fn input_devices_follow_the_seat_capabilities() {
+        use wl_seat::Capability;
+
+        let client = TestClient::connect();
+        let seat = client.state().wl_seat.clone();
+        let devices_with = |capabilities| {
+            client.send(
+                &seat,
+                wl_seat::Event::Capabilities {
+                    capabilities: WEnum::Value(capabilities),
+                },
+            );
+            let state = client.state();
+            (
+                state.wl_keyboard.as_ref().map(Proxy::id),
+                state.wl_pointer.as_ref().map(Proxy::id),
+            )
+        };
+
+        let (keyboard, pointer) = devices_with(Capability::Keyboard | Capability::Pointer);
+        assert!(keyboard.is_some() && pointer.is_some());
+        // A touchscreen was plugged in. The other devices stay as they are.
+        assert_eq!(
+            devices_with(Capability::Keyboard | Capability::Pointer | Capability::Touch),
+            (keyboard.clone(), pointer)
+        );
+        assert_eq!(devices_with(Capability::Keyboard), (keyboard, None));
+        assert_eq!(devices_with(Capability::empty()), (None, None));
     }
 
     #[test]
