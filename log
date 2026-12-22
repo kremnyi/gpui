@@ -1,0 +1,2135 @@
+    Updating crates.io index
+    Updating git repository `https://github.com/zed-industries/xim-rs.git`
+    Updating git repository `https://github.com/zed-industries/font-kit`
+    Updating git repository `https://github.com/zed-industries/wasm_thread`
+ Downloading crates ...
+  Downloaded accesskit_unix v0.24.2
+  Downloaded accesskit_consumer v0.39.3
+  Downloaded adler2 v2.0.1
+  Downloaded arg_enum_proc_macro v0.3.4
+  Downloaded arrayref v0.3.9
+  Downloaded as-raw-xcb-connection v1.0.1
+  Downloaded as-slice v0.2.1
+  Downloaded hex v0.4.3
+  Downloaded accesskit_atspi_common v0.21.2
+  Downloaded async-executor v1.14.1
+  Downloaded accesskit v0.25.2
+  Downloaded addr2line v0.27.1
+  Downloaded arrayvec v0.7.9
+  Downloaded ar_archive_writer v0.5.5
+  Downloaded async-broadcast v0.7.2
+  Downloaded async-fs v2.3.0
+  Downloaded hmac v0.13.0
+  Downloaded heck v0.5.0
+  Downloaded bit_field v0.10.4
+  Downloaded ashpd v0.14.3
+  Downloaded async-io v2.6.0
+  Downloaded async-process v2.6.0
+  Downloaded block-buffer v0.10.4
+  Downloaded atomic-waker v1.1.2
+  Downloaded atspi-common v0.13.0
+  Downloaded avif-serialize v0.8.9
+  Downloaded block-buffer v0.12.2
+  Downloaded block-padding v0.4.2
+  Downloaded color_quant v1.1.0
+  Downloaded const-random v0.1.20
+  Downloaded cast v0.3.0
+  Downloaded cfg-if v1.0.5
+  Downloaded core_maths v0.1.1
+  Downloaded anstyle v1.0.15
+  Downloaded async-recursion v1.2.0
+  Downloaded async-trait v0.1.92
+  Downloaded calloop-wayland-source v0.4.2
+  Downloaded cfg_aliases v0.2.2
+  Downloaded clap_lex v1.1.2
+  Downloaded atspi v0.29.0
+  Downloaded autocfg v1.5.1
+  Downloaded blocking v1.7.0
+  Downloaded bytemuck_derive v1.12.1
+  Downloaded byteorder v1.5.1
+  Downloaded cbc v0.2.1
+  Downloaded aligned-vec v0.6.4
+  Downloaded anyhow v1.0.105
+  Downloaded atomic v0.5.3
+  Downloaded ciborium-ll v0.2.2
+  Downloaded aligned v0.4.3
+  Downloaded alloca v0.4.0
+  Downloaded anstyle-query v1.1.6
+  Downloaded ciborium-io v0.2.2
+  Downloaded colorchoice v1.0.6
+  Downloaded const-random-macro v0.1.18
+  Downloaded stacksafe-macro v1.0.3
+  Downloaded anes v0.1.6
+  Downloaded bit-set v0.11.1
+  Downloaded cipher v0.5.2
+  Downloaded concurrent-queue v2.5.0
+  Downloaded const_format_proc_macros v0.2.37
+  Downloaded core_detect v1.0.0
+  Downloaded hkdf v0.13.0
+  Downloaded heapless v0.9.4
+  Downloaded anstream v1.0.1
+  Downloaded anstyle-parse v1.0.1
+  Downloaded async-signal v0.2.15
+  Downloaded async-tungstenite v0.33.0
+  Downloaded atspi-proxies v0.13.0
+  Downloaded av1-grain v0.2.5
+  Downloaded bit-vec v0.10.2
+  Downloaded borsh-derive v1.9.0
+  Downloaded built v0.8.1
+  Downloaded byteorder-lite v0.1.0
+  Downloaded convert_case v0.10.0
+  Downloaded simdutf8 v0.1.5
+  Downloaded smol_str v0.3.7
+  Downloaded static_assertions v1.1.0
+  Downloaded synstructure v0.14.0
+  Downloaded async-channel v2.5.0
+  Downloaded async-lock v3.5.0
+  Downloaded c-enum v0.2.3
+  Downloaded convert_case v0.11.0
+  Downloaded shlex v2.0.1
+  Downloaded tinytemplate v1.2.1
+  Downloaded toml_datetime v0.7.5+spec-1.1.0
+  Downloaded async-task v4.8.0
+  Downloaded chacha20 v0.10.2
+  Downloaded ciborium v0.2.2
+  Downloaded clap_derive v4.6.9
+  Downloaded cmov v0.5.4
+  Downloaded http-body v1.1.0
+  Downloaded is-docker v0.2.0
+  Downloaded smallvec v1.16.6
+  Downloaded idna_adapter v1.2.2
+  Downloaded thiserror v2.0.21
+  Downloaded thiserror-impl v1.0.69
+  Downloaded toml_datetime v1.1.3+spec-1.1.0
+  Downloaded allocator-api2 v0.2.22
+  Downloaded backtrace v0.3.77
+  Downloaded base64 v0.23.1
+  Downloaded bitflags v2.13.2
+  Downloaded bitstream-io v4.10.0
+  Downloaded bytemuck v1.25.2
+  Downloaded bytes v1.12.2
+  Downloaded clap v4.6.10
+  Downloaded codespan-reporting v0.13.1
+  Downloaded const-oid v0.10.3
+  Downloaded const_format v0.2.37
+  Downloaded inventory v0.3.25
+  Downloaded lazy_static v1.5.1
+  Downloaded lebe v0.5.3
+  Downloaded toml v1.2.3+spec-1.1.0
+  Downloaded utf8_iter v1.1.0
+  Downloaded aes v0.9.4
+  Downloaded ahash v0.8.16
+  Downloaded aho-corasick v1.1.5
+  Downloaded ash v0.38.0+1.3.281
+  Downloaded borsh v1.9.0
+  Downloaded bumpalo v3.20.4
+  Downloaded calloop v0.14.5
+  Downloaded cc v1.13.0
+  Downloaded clap_builder v4.6.10
+  Downloaded utf8parse v0.2.2
+  Downloaded macro_rules_attribute v0.2.3
+  Downloaded num v0.4.3
+  Downloaded skrifa v0.50.0
+  Downloaded syn v3.0.10
+  Downloaded unicode-width v0.2.3
+  Downloaded utf-8 v0.7.6
+  Downloaded utf_types v1.0.0
+  Downloaded wasm-bindgen-macro-support v0.2.130
+  Downloaded wasm-bindgen-shared v0.2.130
+  Downloaded wayland-backend v0.3.17
+  Downloaded wayland-client v0.31.15
+  Downloaded wayland-cursor v0.31.14
+  Downloaded wayland-protocols v0.32.13
+  Downloaded wayland-protocols-plasma v0.3.12
+  Downloaded yoke-derive v0.8.4
+  Downloaded zbus v5.19.0
+  Downloaded zerofrom v0.1.8
+  Downloaded zgvariant_derive v2.0.0
+  Downloaded av-scenechange v0.14.1
+  Downloaded cbindgen v0.29.4
+  Downloaded inout v0.2.6
+  Downloaded zerocopy-derive v0.8.66
+  Downloaded zgvariant v2.0.0
+  Downloaded httparse v1.10.1
+  Downloaded icu_locale_fallback v2.4.0
+  Downloaded imagesize v0.15.0
+  Downloaded imgref v1.12.3
+  Downloaded crossbeam-utils v0.8.23
+  Downloaded dirs v6.0.0
+  Downloaded new_debug_unreachable v1.0.6
+  Downloaded option-ext v0.2.0
+  Downloaded is_terminal_polyfill v1.70.2
+  Downloaded linebender_resource_handle v0.1.1
+  Downloaded multiversion_no_op v1.0.0
+  Downloaded naga-types v31.0.1
+  Downloaded subtle v2.6.1
+  Downloaded icu_locale_fallback_data v2.4.0
+  Downloaded lyon_extra v1.1.0
+  Downloaded num-iter v0.1.46
+  Downloaded equator v0.4.2
+  Downloaded equator-macro v0.4.2
+  Downloaded jiff-static v1.1.1
+  Downloaded konst_macro_rules v0.2.19
+  Downloaded longest-increasing-subsequence v0.1.0
+  Downloaded multiversion-macros v0.8.1
+  Downloaded itoa v1.0.19
+  Downloaded memoffset v0.9.1
+  Downloaded loop9 v0.1.5
+  Downloaded macro_rules_attribute-proc_macro v0.2.3
+  Downloaded num_cpus v1.17.0
+  Downloaded dirs-sys v0.5.0
+  Downloaded fnv v1.0.7
+  Downloaded maybe-rayon v0.1.1
+  Downloaded noop_proc_macro v0.3.0
+  Downloaded criterion-plot v0.8.2
+  Downloaded dioxus-devtools-types v0.7.10
+  Downloaded float-ord v0.3.2
+  Downloaded is-wsl v0.4.0
+  Downloaded lock_api v0.4.14
+  Downloaded num-integer v0.1.47
+  Downloaded zerocopy v0.8.66
+  Downloaded criterion v0.8.2
+  Downloaded escape8259 v0.5.4
+  Downloaded same-file v1.0.6
+  Downloaded stable_deref_trait v1.2.1
+  Downloaded crossbeam-epoch v0.9.21
+  Downloaded dioxus-core-types v0.7.10
+  Downloaded flume v0.12.0
+  Downloaded jobserver v0.1.35
+  Downloaded libloading v0.8.9
+  Downloaded multiversion v0.8.1
+  Downloaded zlib-rs v0.6.9
+  Downloaded pathfinder_simd v0.5.7
+  Downloaded zbus v6.6.0
+  Downloaded crossbeam-deque v0.8.8
+  Downloaded etagere v0.3.1
+  Downloaded font-types v0.11.3
+  Downloaded khronos-egl v6.0.0
+  Downloaded hybrid-array v0.4.15
+  Downloaded libtest-mimic v0.8.2
+  Downloaded md-5 v0.11.0
+  Downloaded num-complex v0.4.6
+  Downloaded oorandom v11.1.5
+  Downloaded icu_locale_core v2.4.0
+  Downloaded icu_normalizer_data v2.4.0
+  Downloaded num-derive v0.4.2
+  Downloaded num-rational v0.4.2
+  Downloaded rusty-fork v0.3.1
+  Downloaded font-types v0.12.7
+  Downloaded litemap v0.8.3
+  Downloaded lock_api v0.5.0
+  Downloaded lyon_path v1.0.19
+  Downloaded memmap2 v0.9.12
+  Downloaded once_cell v1.21.4
+  Downloaded crossbeam-queue v0.3.14
+  Downloaded icu_provider v2.4.0
+  Downloaded image-webp v0.2.5
+  Downloaded unicode-properties v0.1.3
+  Downloaded equivalent v1.0.3
+  Downloaded foldhash v0.2.0
+  Downloaded litrs v1.1.0
+  Downloaded num-traits v0.2.19
+  Downloaded pathfinder_geometry v0.5.1
+  Downloaded float-cmp v0.9.0
+  Downloaded konst v0.2.20
+  Downloaded log v0.4.35
+  Downloaded no_std_io2 v0.9.4
+  Downloaded open v5.4.5
+  Downloaded errno v0.3.15
+  Downloaded lyon_geom v1.0.20
+  Downloaded miniz_oxide v0.8.9
+  Downloaded miniz_oxide v0.9.1
+  Downloaded notify-rust v4.19.0
+  Downloaded toml_parser v1.1.7+spec-1.1.0
+  Downloaded toml v0.9.12+spec-1.1.0
+  Downloaded hashlink v0.12.2
+  Downloaded icu_collections v2.4.0
+  Downloaded indexmap v2.14.2
+  Downloaded oo7 v0.7.3
+  Downloaded pastey v0.1.1
+  Downloaded rand_core v0.9.5
+  Downloaded rand_xorshift v0.5.0
+  Downloaded fontconfig-parser v0.5.9
+  Downloaded http v1.6.0
+  Downloaded itertools v0.13.0
+  Downloaded jiff-core v1.1.1
+  Downloaded memchr v2.8.4
+  Downloaded mio v1.2.5
+  Downloaded num-bigint v0.4.8
+  Downloaded num-bigint-dig v0.9.1
+  Downloaded ordered-float v5.5.1
+  Downloaded paste v1.0.15
+  Downloaded pastey v0.2.3
+  Downloaded percent-encoding v2.3.2
+  Downloaded postage v0.5.0
+  Downloaded ppv-lite86 v0.2.21
+  Downloaded proc-macro-crate v3.5.0
+  Downloaded profiling v1.0.18
+  Downloaded rand_chacha v0.9.0
+  Downloaded rand_core v0.10.1
+  Downloaded serde_derive_internals v0.30.0
+  Downloaded sha2 v0.11.3
+  Downloaded signal-hook-registry v1.4.9
+  Downloaded flate2 v1.1.11
+  Downloaded icu_properties v2.4.0
+  Downloaded idna v1.1.0
+  Downloaded itertools v0.14.0
+  Downloaded libm v0.2.16
+  Downloaded nom v8.0.0
+  Downloaded parking_lot_core v0.10.0
+  Downloaded proc-macro2 v1.0.107
+  Downloaded profiling-procmacros v1.0.18
+  Downloaded rgb v0.8.53
+  Downloaded rustc_version v0.4.1
+  Downloaded sys-locale v0.3.2
+  Downloaded xmlwriter v0.1.0
+  Downloaded yeslogic-fontconfig-sys v6.0.2
+  Downloaded event-listener-strategy v0.5.4
+  Downloaded moxcms v0.8.1
+  Downloaded perf-event-data v0.1.8
+  Downloaded potential_utf v0.1.6
+  Downloaded presser v0.3.1
+  Downloaded rustc-demangle v0.1.28
+  Downloaded tiny-keccak v2.0.2
+  Downloaded icu_properties_data v2.4.0
+  Downloaded kurbo v0.13.1
+  Downloaded roxmltree v0.21.2
+  Downloaded rustversion v1.0.23
+  Downloaded ttf-parser v0.25.1
+  Downloaded fdeflate v0.3.7
+  Downloaded serde_json v1.0.157
+  Downloaded spin v0.10.1
+  Downloaded strum v0.28.0
+  Downloaded subsecond-types v0.7.10
+  Downloaded target-features v0.1.6
+  Downloaded tiny-skia-path v0.12.0
+  Downloaded v_frame v0.3.9
+  Downloaded version_check v0.9.5
+  Downloaded y4m v0.8.0
+  Downloaded enumn v0.1.14
+  Downloaded exr v1.74.3
+  Downloaded filtra_core v0.1.1
+  Downloaded filtra_kernels v0.1.1
+  Downloaded image v0.25.10
+  Downloaded parking_lot_core v0.9.12
+  Downloaded pbkdf2 v0.13.0
+  Downloaded rustc-hash v1.1.0
+  Downloaded spirv v0.4.0+sdk-1.4.341.0
+  Downloaded strum_macros v0.28.0
+  Downloaded subsecond v0.7.10
+  Downloaded tempfile v3.27.0
+  Downloaded thiserror v1.0.69
+  Downloaded thiserror-impl v2.0.21
+  Downloaded tiny-skia v0.12.0
+  Downloaded tinystr v0.8.5
+  Downloaded tinyvec v1.13.3
+  Downloaded url v2.5.9
+  Downloaded wgpu-core-deps-linux-android-bsd v31.0.1
+  Downloaded xkeysym v0.2.1
+  Downloaded zbus_macros v6.6.0
+  Downloaded zbus_xml v5.2.1
+  Downloaded zeno v0.3.3
+  Downloaded dlib v0.5.3
+  Downloaded fax v0.2.7
+  Downloaded gimli v0.34.0
+  Downloaded hdrhistogram v7.6.0
+  Downloaded object v0.39.1
+  Downloaded rustc-hash v2.1.4
+  Downloaded filedescriptor v0.8.3
+  Downloaded filtra_types v0.1.1
+  Downloaded termcolor v1.4.1
+  Downloaded usvg v0.51.0
+  Downloaded uuid v1.29.3
+  Downloaded zune-inflate v0.2.54
+  Downloaded document-features v0.2.12
+  Downloaded env_logger v0.11.13
+  Downloaded euclid v0.22.14
+  Downloaded fixedbitset v0.5.9
+  Downloaded object v0.40.0
+  Downloaded rustix v1.1.6
+  Downloaded yazi v0.2.2
+  Downloaded zcheapstr v1.4.0
+  Downloaded zune-core v0.5.4
+  Downloaded env_filter v2.1.0
+  Downloaded icu_normalizer v2.4.0
+  Downloaded parking v2.2.1
+  Downloaded rand v0.10.4
+  Downloaded tiff v0.11.3
+  Downloaded zbus-lockstep-macros v0.5.2
+  Downloaded event-listener v5.4.2
+  Downloaded seahash v4.1.0
+  Downloaded unicode-vo v0.1.0
+  Downloaded find-msvc-tools v0.1.17
+  Downloaded toml_edit v0.25.21+spec-1.1.0
+  Downloaded zbus-lockstep v0.5.2
+  Downloaded zbus_macros v5.19.0
+  Downloaded derive_more-impl v2.1.1
+  Downloaded dioxus-core v0.7.10
+  Downloaded zerofrom-derive v0.1.8
+  Downloaded gethostname v1.1.0
+  Downloaded plotters-backend v0.3.7
+  Downloaded quick-error v2.0.1
+  Downloaded scoped-tls v1.0.1
+  Downloaded scopeguard v1.2.0
+  Downloaded fastrand v2.5.0
+  Downloaded futures-io v0.3.34
+  Downloaded page_size v0.6.0
+  Downloaded quick-error v1.2.3
+  Downloaded unicode-xid v0.2.6
+  Downloaded yoke v0.8.4
+  Downloaded dioxus-cli-config v0.7.10
+  Downloaded pollster v0.2.5
+  Downloaded ref-cast v1.0.27
+  Downloaded generic-array v0.14.7
+  Downloaded renderdoc-sys v1.1.0
+  Downloaded wait-timeout v0.2.1
+  Downloaded waker-fn v1.2.0
+  Downloaded stacker v0.1.25
+  Downloaded walkdir v2.5.1
+  Downloaded digest v0.11.3
+  Downloaded filtra v0.1.1
+  Downloaded pico-args v0.5.0
+  Downloaded rand v0.9.5
+  Downloaded slab v0.4.12
+  Downloaded ordered-stream v0.2.0
+  Downloaded socket2 v0.6.5
+  Downloaded futures-lite v2.7.0
+  Downloaded gpu-allocator v0.28.0
+  Downloaded displaydoc v0.2.7
+  Downloaded downcast-rs v1.2.1
+  Downloaded quick-xml v0.41.0
+  Downloaded unicode-linebreak v0.1.5
+  Downloaded zbus_names v4.3.5
+  Downloaded form_urlencoded v1.2.3
+  Downloaded generational-box v0.7.10
+  Downloaded phf_macros v0.14.0
+  Downloaded schemars_derive v1.2.3
+  Downloaded self_cell v1.3.0
+  Downloaded semver v1.0.28
+  Downloaded slotmap v1.1.1
+  Downloaded spin v0.9.9
+  Downloaded zbus_utils v6.2.0
+  Downloaded crypto-common v0.2.2
+  Downloaded phf_generator v0.14.0
+  Downloaded half v2.7.1
+  Downloaded jiff v1.1.1
+  Downloaded wasm-bindgen v0.2.130
+  Downloaded wgpu-sync v31.0.1
+  Downloaded getrandom v0.3.4
+  Downloaded polling v3.12.0
+  Downloaded qoi v0.4.1
+  Downloaded resvg v0.51.0
+  Downloaded serde v1.0.230
+  Downloaded wgpu-naga-bridge v31.0.1
+  Downloaded xkbcommon v0.9.0
+  Downloaded digest v0.10.7
+  Downloaded fontdb v0.23.0
+  Downloaded glow v0.18.0
+  Downloaded parking_lot v0.12.5
+  Downloaded pin-project v1.2.0
+  Downloaded plotters v0.3.7
+  Downloaded png v0.18.1
+  Downloaded quote v1.0.47
+  Downloaded regex v1.13.2
+  Downloaded syn v2.0.119
+  Downloaded taffy v0.16.1
+  Downloaded toml_writer v1.2.0+spec-1.1.0
+  Downloaded tracing-attributes v0.1.31
+  Downloaded unicode-segmentation v1.14.0
+  Downloaded zmij v1.0.23
+  Downloaded zune-jpeg v0.5.15
+  Downloaded dyn-clone v1.0.20
+  Downloaded fearless_simd v1.3.0
+  Downloaded libc v0.2.191
+  Downloaded pollster v1.0.3
+  Downloaded proptest-macro v0.6.0
+  Downloaded serde_core v1.0.230
+  Downloaded tungstenite v0.28.0
+  Downloaded unicode-script v0.5.9
+  Downloaded zeroize_derive v1.5.0
+  Downloaded zruntime v0.2.4
+  Downloaded futures-macro v0.3.34
+  Downloaded wgpu-hal v31.0.1
+  Downloaded perf-event-open-sys2 v5.0.6
+  Downloaded stacksafe v1.0.3
+  Downloaded unicode-bidi v0.3.18
+  Downloaded derive_more v2.1.1
+  Downloaded embed-resource v3.0.12
+  Downloaded naga v31.0.1
+  Downloaded parking_lot v0.13.0
+  Downloaded harfrust v0.5.2
+  Downloaded phf_shared v0.14.0
+  Downloaded skrifa v0.40.0
+  Downloaded weezl v0.1.12
+  Downloaded either v1.19.0
+  Downloaded hashbrown v0.16.1
+  Downloaded hashbrown v0.17.2
+  Downloaded phf v0.14.0
+  Downloaded plotters-svg v0.3.7
+  Downloaded read-fonts v0.47.0
+  Downloaded ref-cast-impl v1.0.27
+  Downloaded regex-syntax v0.8.12
+  Downloaded tokio v1.54.1
+  Downloaded unarray v0.1.4
+  Downloaded wasm-bindgen-macro v0.2.130
+  Downloaded cpubits v0.1.1
+  Downloaded pkg-config v0.3.34
+  Downloaded simd_helpers v0.1.1
+  Downloaded wayland-protocols-wlr v0.3.12
+  Downloaded wayland-scanner v0.31.11
+  Downloaded harfrust v0.16.2
+  Downloaded serde_bytes v0.11.19
+  Downloaded zvariant v5.15.1
+  Downloaded zeroize v1.9.2
+  Downloaded zvariant_derive v5.15.1
+  Downloaded regex-automata v0.4.19
+  Downloaded wgpu v31.0.1
+  Downloaded crunchy v0.2.4
+  Downloaded futures-task v0.3.34
+  Downloaded xcursor v0.3.12
+  Downloaded psm v0.1.32
+  Downloaded web-time v1.1.0
+  Downloaded zerovec-derive v0.11.7
+  Downloaded ctutils v0.4.9
+  Downloaded data-encoding v2.11.1
+  Downloaded piper v0.2.5
+  Downloaded crypto-common v0.1.7
+  Downloaded endi v1.1.1
+  Downloaded serde_repr v0.1.21
+  Downloaded hash32 v0.3.1
+  Downloaded serde_spanned v1.1.3
+  Downloaded sha1 v0.10.7
+  Downloaded cpufeatures v0.2.17
+  Downloaded data-url v0.3.2
+  Downloaded futures-sink v0.3.34
+  Downloaded writeable v0.6.4
+  Downloaded polycool v0.4.0
+  Downloaded rayon-core v1.13.0
+  Downloaded svgtypes v0.16.2
+  Downloaded getrandom v0.4.4
+  Downloaded pin-project-internal v1.2.0
+  Downloaded pin-project-lite v0.2.19
+  Downloaded proptest v1.12.0
+  Downloaded strsim v0.11.1
+  Downloaded wgpu-core v31.0.1
+  Downloaded zvariant_utils v4.2.0
+  Downloaded simd-adler32 v0.3.10
+  Downloaded siphasher v1.0.4
+  Downloaded unicode-ident v1.0.27
+  Downloaded futures-executor v0.3.34
+  Downloaded ravif v0.13.0
+  Downloaded rayon v1.12.0
+  Downloaded sha1_smol v1.0.1
+  Downloaded simplecss v0.2.2
+  Downloaded strict-num v0.1.1
+  Downloaded tracing-core v0.1.36
+  Downloaded cpufeatures v0.3.1
+  Downloaded futures v0.3.34
+  Downloaded futures-core v0.3.34
+  Downloaded gif v0.14.2
+  Downloaded futures-channel v0.3.34
+  Downloaded zerovec v0.11.9
+  Downloaded rangemap v1.9.0
+  Downloaded schemars v1.2.3
+  Downloaded serde_derive v1.0.230
+  Downloaded zerotrie v0.2.5
+  Downloaded crc32fast v1.5.6
+  Downloaded winnow v0.7.15
+  Downloaded enumflags2 v0.7.12
+  Downloaded typenum v1.20.1
+  Downloaded futures-concurrency v7.7.1
+  Downloaded hashbrown v0.14.5
+  Downloaded perf-event2 v0.7.4
+  Downloaded futures-util v0.3.34
+  Downloaded enumflags2_derive v0.7.12
+  Downloaded wayland-sys v0.31.11
+  Downloaded winnow v1.0.5
+  Downloaded x11rb v0.13.2
+  Downloaded swash v0.2.10
+  Downloaded wgpu-types v31.0.1
+  Downloaded raw-window-handle v0.6.2
+  Downloaded read-fonts v0.37.0
+  Downloaded x11rb-protocol v0.13.2
+  Downloaded pxfm v0.1.30
+  Downloaded tracing v0.1.44
+  Downloaded encoding_rs v0.8.44
+  Downloaded cosmic-text v0.19.0
+  Downloaded rav1e v0.8.1
+  Downloaded linux-raw-sys v0.12.1
+  Downloaded icu_segmenter_data v2.4.0
+  Downloaded freetype-sys v0.20.1
+  Downloaded icu_segmenter v2.4.0
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling cfg-if v1.0.5
+   Compiling serde_core v1.0.230
+   Compiling libc v0.2.191
+   Compiling bitflags v2.13.2
+   Compiling once_cell v1.21.4
+   Compiling autocfg v1.5.1
+   Compiling syn v3.0.10
+   Compiling syn v2.0.119
+   Compiling log v0.4.35
+   Compiling smallvec v1.16.6
+   Compiling libm v0.2.16
+   Compiling pin-project-lite v0.2.19
+   Compiling futures-core v0.3.34
+   Compiling rustix v1.1.6
+   Compiling num-traits v0.2.19
+   Compiling serde v1.0.230
+   Compiling crossbeam-utils v0.8.23
+   Compiling linux-raw-sys v0.12.1
+   Compiling winnow v1.0.5
+   Compiling futures-io v0.3.34
+   Compiling foldhash v0.2.0
+   Compiling synstructure v0.14.0
+   Compiling memchr v2.8.4
+   Compiling pkg-config v0.3.34
+   Compiling stable_deref_trait v1.2.1
+   Compiling parking v2.2.1
+   Compiling fastrand v2.5.0
+   Compiling rand_core v0.10.1
+   Compiling zerocopy v0.8.66
+   Compiling libloading v0.8.9
+   Compiling getrandom v0.4.4
+   Compiling scopeguard v1.2.0
+   Compiling equivalent v1.0.3
+   Compiling hashbrown v0.17.2
+   Compiling indexmap v2.14.2
+   Compiling toml_parser v1.1.7+spec-1.1.0
+   Compiling slab v0.4.12
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling toml_edit v0.25.21+spec-1.1.0
+   Compiling futures-lite v2.7.0
+   Compiling concurrent-queue v2.5.0
+   Compiling shlex v2.0.1
+   Compiling find-msvc-tools v0.1.17
+   Compiling cc v1.13.0
+   Compiling proc-macro-crate v3.5.0
+   Compiling dlib v0.5.3
+   Compiling event-listener v5.4.2
+   Compiling arrayvec v0.7.9
+   Compiling event-listener-strategy v0.5.4
+   Compiling wayland-sys v0.31.11
+   Compiling simd-adler32 v0.3.10
+   Compiling endi v1.1.1
+   Compiling cfg_aliases v0.2.2
+   Compiling typenum v1.20.1
+   Compiling sha1_smol v1.0.1
+   Compiling uuid v1.29.3
+   Compiling tracing-core v0.1.36
+   Compiling async-task v4.8.0
+   Compiling writeable v0.6.4
+   Compiling adler2 v2.0.1
+   Compiling async-channel v2.5.0
+   Compiling lock_api v0.4.14
+   Compiling atomic-waker v1.1.2
+   Compiling static_assertions v1.1.0
+   Compiling piper v0.2.5
+   Compiling polling v3.12.0
+   Compiling version_check v0.9.5
+   Compiling litemap v0.8.3
+   Compiling futures-sink v0.3.34
+   Compiling thiserror v2.0.21
+   Compiling blocking v1.7.0
+   Compiling miniz_oxide v0.9.1
+   Compiling async-io v2.6.0
+   Compiling crc32fast v1.5.6
+   Compiling utf_types v1.0.0
+   Compiling utf8_iter v1.1.0
+   Compiling futures-channel v0.3.34
+   Compiling wayland-backend v0.3.17
+   Compiling ordered-stream v0.2.0
+   Compiling parking_lot_core v0.9.12
+   Compiling getrandom v0.3.4
+   Compiling crossbeam-epoch v0.9.21
+   Compiling target-features v0.1.6
+   Compiling futures-task v0.3.34
+   Compiling hex v0.4.3
+   Compiling quick-xml v0.41.0
+   Compiling async-lock v3.5.0
+   Compiling errno v0.3.15
+   Compiling wayland-client v0.31.15
+   Compiling crossbeam-deque v0.8.8
+   Compiling scoped-tls v1.0.1
+   Compiling icu_normalizer_data v2.4.0
+   Compiling siphasher v1.0.4
+   Compiling downcast-rs v1.2.1
+   Compiling icu_properties_data v2.4.0
+   Compiling rustc-hash v1.1.0
+   Compiling bit-vec v0.10.2
+   Compiling bit-set v0.11.1
+   Compiling signal-hook-registry v1.4.9
+   Compiling flate2 v1.1.11
+   Compiling wayland-scanner v0.31.11
+   Compiling zerocopy-derive v0.8.66
+   Compiling serde_derive v1.0.230
+   Compiling bytemuck_derive v1.12.1
+   Compiling zerofrom-derive v0.1.8
+   Compiling bytemuck v1.25.2
+   Compiling yoke-derive v0.8.4
+   Compiling zerofrom v0.1.8
+   Compiling enumflags2_derive v0.7.12
+   Compiling yoke v0.8.4
+   Compiling zvariant_utils v4.2.0
+   Compiling zeroize_derive v1.5.0
+   Compiling zeroize v1.9.2
+   Compiling zerovec-derive v0.11.7
+   Compiling zvariant_derive v5.15.1
+   Compiling zcheapstr v1.4.0
+   Compiling displaydoc v0.2.7
+   Compiling zerovec v0.11.9
+   Compiling hybrid-array v0.4.15
+   Compiling tracing-attributes v0.1.31
+   Compiling tinystr v0.8.5
+   Compiling enumflags2 v0.7.12
+   Compiling zvariant v5.15.1
+   Compiling half v2.7.1
+   Compiling icu_locale_core v2.4.0
+   Compiling tracing v0.1.44
+   Compiling potential_utf v0.1.6
+   Compiling zerotrie v0.2.5
+   Compiling thiserror-impl v2.0.21
+   Compiling zbus_names v4.3.5
+   Compiling icu_provider v2.4.0
+   Compiling crypto-common v0.2.2
+   Compiling async-trait v0.1.92
+   Compiling serde_repr v0.1.21
+   Compiling futures-macro v0.3.34
+   Compiling icu_collections v2.4.0
+   Compiling futures-util v0.3.34
+   Compiling naga-types v31.0.1
+   Compiling naga v31.0.1
+   Compiling core_maths v0.1.1
+   Compiling unicode-width v0.2.3
+   Compiling zmij v1.0.23
+   Compiling unicode-segmentation v1.14.0
+   Compiling ash v0.38.0+1.3.281
+   Compiling raw-window-handle v0.6.2
+   Compiling rayon-core v1.13.0
+   Compiling cmov v0.5.4
+   Compiling itoa v1.0.19
+   Compiling macro_rules_attribute-proc_macro v0.2.3
+   Compiling pastey v0.2.3
+   Compiling ctutils v0.4.9
+   Compiling macro_rules_attribute v0.2.3
+   Compiling codespan-reporting v0.13.1
+   Compiling rand_core v0.9.5
+   Compiling parking_lot v0.12.5
+   Compiling zbus_xml v5.2.1
+   Compiling ppv-lite86 v0.2.21
+   Compiling block-buffer v0.12.2
+   Compiling zbus_utils v6.2.0
+   Compiling font-types v0.12.7
+   Compiling profiling-procmacros v1.0.18
+   Compiling async-signal v0.2.15
+   Compiling slotmap v1.1.1
+   Compiling miniz_oxide v0.8.9
+   Compiling roxmltree v0.21.2
+   Compiling spirv v0.4.0+sdk-1.4.341.0
+   Compiling rustversion v1.0.23
+   Compiling crunchy v0.2.4
+   Compiling semver v1.0.28
+   Compiling filtra_types v0.1.1
+   Compiling khronos-egl v6.0.0
+   Compiling allocator-api2 v0.2.22
+   Compiling const-oid v0.10.3
+   Compiling float-cmp v0.9.0
+   Compiling serde_json v1.0.157
+   Compiling strict-num v0.1.1
+   Compiling hashbrown v0.16.1
+   Compiling digest v0.11.3
+   Compiling rustc_version v0.4.1
+   Compiling icu_properties v2.4.0
+   Compiling async-process v2.6.0
+   Compiling icu_normalizer v2.4.0
+   Compiling profiling v1.0.18
+   Compiling zbus-lockstep v0.5.2
+   Compiling read-fonts v0.47.0
+   Compiling rand_chacha v0.9.0
+   Compiling wgpu-types v31.0.1
+   Compiling zbus_macros v5.19.0
+   Compiling font-types v0.11.3
+   Compiling async-recursion v1.2.0
+   Compiling enumn v0.1.14
+   Compiling async-executor v1.14.1
+   Compiling wgpu-hal v31.0.1
+   Compiling fdeflate v0.3.7
+   Compiling async-broadcast v0.7.2
+   Compiling polycool v0.4.0
+   Compiling euclid v0.22.14
+   Compiling num-integer v0.1.47
+   Compiling tiny-keccak v2.0.2
+   Compiling either v1.19.0
+   Compiling presser v0.3.1
+   Compiling ref-cast v1.0.27
+   Compiling byteorder v1.5.1
+   Compiling anyhow v1.0.105
+   Compiling weezl v0.1.12
+   Compiling quick-error v2.0.1
+   Compiling arrayref v0.3.9
+   Compiling icu_locale_fallback_data v2.4.0
+   Compiling zune-core v0.5.4
+   Compiling tiny-skia-path v0.12.0
+   Compiling zune-jpeg v0.5.15
+   Compiling gpu-allocator v0.28.0
+   Compiling phf_shared v0.14.0
+   Compiling kurbo v0.13.1
+   Compiling zbus v5.19.0
+   Compiling png v0.18.1
+   Compiling accesskit v0.25.2
+   Compiling read-fonts v0.37.0
+   Compiling wgpu-naga-bridge v31.0.1
+   Compiling idna_adapter v1.2.2
+   Compiling rand v0.9.5
+   Compiling zbus-lockstep-macros v0.5.2
+   Compiling multiversion-macros v0.8.1
+   Compiling pathfinder_simd v0.5.7
+   Compiling filtra_core v0.1.1
+   Compiling wgpu-sync v31.0.1
+   Compiling futures-executor v0.3.34
+   Compiling block-padding v0.4.2
+   Compiling pin-project-internal v1.2.0
+   Compiling ref-cast-impl v1.0.27
+   Compiling freetype-sys v0.20.1
+   Compiling lock_api v0.5.0
+   Compiling yeslogic-fontconfig-sys v6.0.2
+   Compiling ordered-float v5.5.1
+   Compiling serde_derive_internals v0.30.0
+   Compiling parking_lot_core v0.10.0
+   Compiling socket2 v0.6.5
+   Compiling heapless v0.9.4
+   Compiling percent-encoding v2.3.2
+   Compiling rustc-hash v2.1.4
+   Compiling heck v0.5.0
+   Compiling unicode-bidi v0.3.18
+   Compiling unicode-script v0.5.9
+   Compiling byteorder-lite v0.1.0
+   Compiling color_quant v1.1.0
+   Compiling fearless_simd v1.3.0
+   Compiling glow v0.18.0
+   Compiling icu_segmenter_data v2.4.0
+   Compiling bytes v1.12.2
+   Compiling gimli v0.34.0
+   Compiling cpufeatures v0.3.1
+   Compiling renderdoc-sys v1.1.0
+   Compiling http v1.6.0
+   Compiling schemars_derive v1.2.3
+   Compiling addr2line v0.27.1
+   Compiling image-webp v0.2.5
+   Compiling gif v0.14.2
+   Compiling phf_generator v0.14.0
+   Compiling zruntime v0.2.4
+   Compiling form_urlencoded v1.2.3
+   Compiling parking_lot v0.13.0
+   Compiling pin-project v1.2.0
+   Compiling inout v0.2.6
+   Compiling futures v0.3.34
+   Compiling encoding_rs v0.8.44
+   Compiling atspi-common v0.13.0
+   Compiling multiversion v0.8.1
+   Compiling idna v1.1.0
+   Compiling svgtypes v0.16.2
+   Compiling filtra_kernels v0.1.1
+   Compiling harfrust v0.16.2
+   Compiling skrifa v0.50.0
+   Compiling hash32 v0.3.1
+   Compiling rayon v1.12.0
+   Compiling lyon_geom v1.0.20
+   Compiling zbus_macros v6.6.0
+   Compiling wayland-protocols v0.32.13
+   Compiling convert_case v0.10.0
+   Compiling spin v0.9.9
+   Compiling wgpu-core v31.0.1
+   Compiling zune-inflate v0.2.54
+   Compiling object v0.40.0
+   Compiling simplecss v0.2.2
+   Compiling smol_str v0.3.7
+   Compiling dyn-clone v1.0.20
+   Compiling rustc-demangle v0.1.28
+   Compiling data-url v0.3.2
+   Compiling imagesize v0.15.0
+   Compiling core_detect v1.0.0
+   Compiling unicode-vo v0.1.0
+   Compiling base64 v0.23.1
+   Compiling litrs v1.1.0
+   Compiling lebe v0.5.3
+   Compiling pxfm v0.1.30
+   Compiling thiserror v1.0.69
+   Compiling pico-args v0.5.0
+   Compiling fax v0.2.7
+   Compiling option-ext v0.2.0
+   Compiling xmlwriter v0.1.0
+   Compiling bit_field v0.10.4
+   Compiling jiff-core v1.1.1
+   Compiling jiff v1.1.1
+   Compiling backtrace v0.3.77
+   Compiling moxcms v0.8.1
+   Compiling exr v1.74.3
+   Compiling usvg v0.51.0
+   Compiling dirs-sys v0.5.0
+   Compiling tiff v0.11.3
+   Compiling document-features v0.2.12
+   Compiling zbus v6.6.0
+   Compiling schemars v1.2.3
+   Compiling flume v0.12.0
+   Compiling derive_more-impl v2.1.1
+   Compiling lyon_path v1.0.19
+   Compiling filtra v0.1.1
+   Compiling icu_locale_fallback v2.4.0
+   Compiling url v2.5.9
+   Compiling const-random-macro v0.1.18
+   Compiling cipher v0.5.2
+   Compiling wgpu-core-deps-linux-android-bsd v31.0.1
+   Compiling phf_macros v0.14.0
+   Compiling http-body v1.1.0
+   Compiling strum_macros v0.28.0
+   Compiling skrifa v0.40.0
+   Compiling tiny-skia v0.12.0
+   Compiling num-iter v0.1.46
+   Compiling num-bigint v0.4.8
+   Compiling hmac v0.13.0
+   Compiling fontconfig-parser v0.5.9
+   Compiling ttf-parser v0.25.1
+   Compiling rgb v0.8.53
+   Compiling qoi v0.4.1
+   Compiling thiserror-impl v1.0.69
+   Compiling gpui_derive_refineable v0.3.0 (/home/runner/work/gpui/gpui/crates/refineable/derive_refineable)
+   Compiling ahash v0.8.16
+   Compiling wgpu v31.0.1
+   Compiling memmap2 v0.9.12
+   Compiling tinyvec v1.13.3
+   Compiling num-bigint-dig v0.9.1
+   Compiling regex-syntax v0.8.12
+   Compiling simdutf8 v0.1.5
+   Compiling xcursor v0.3.12
+   Compiling zed-font-kit v0.14.1-zed (https://github.com/zed-industries/font-kit?rev=94b0f28166665e8fd2f53ff6d268a14955c82269#94b0f281)
+   Compiling zeno v0.3.3
+   Compiling same-file v1.0.6
+   Compiling as-raw-xcb-connection v1.0.1
+   Compiling gpui v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui)
+   Compiling yazi v0.2.2
+   Compiling web-time v1.1.0
+   Compiling xim-parser v0.2.1 (https://github.com/zed-industries/xim-rs.git?rev=16f35a2c881b815a2b6cdfd6687988e84f8447d8#16f35a2c)
+   Compiling multiversion_no_op v1.0.0
+   Compiling swash v0.2.10
+   Compiling gpui_scheduler v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_scheduler)
+   Compiling walkdir v2.5.1
+   Compiling fontdb v0.23.0
+   Compiling phf v0.14.0
+   Compiling gpui_refineable v0.3.0 (/home/runner/work/gpui/gpui/crates/refineable)
+   Compiling image v0.25.10
+   Compiling resvg v0.51.0
+   Compiling num-rational v0.4.2
+   Compiling strum v0.28.0
+   Compiling gpui_http_client v0.3.0 (/home/runner/work/gpui/gpui/crates/http_client)
+   Compiling icu_segmenter v2.4.0
+   Compiling pathfinder_geometry v0.5.1
+   Compiling const-random v0.1.20
+   Compiling derive_more v2.1.1
+   Compiling gpui_sum_tree v0.3.0 (/home/runner/work/gpui/gpui/crates/sum_tree)
+   Compiling gpui_shared_string v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_shared_string)
+   Compiling dirs v6.0.0
+   Compiling atspi-proxies v0.13.0
+   Compiling gpui_util v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_util)
+   Compiling gpui-macros v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_macros)
+   Compiling taffy v0.16.1
+   Compiling harfrust v0.5.2
+   Compiling accesskit_consumer v0.39.3
+   Compiling itertools v0.14.0
+   Compiling etagere v0.3.1
+   Compiling zgvariant_derive v2.0.0
+   Compiling spin v0.10.1
+   Compiling hashlink v0.12.2
+   Compiling aho-corasick v1.1.5
+   Compiling gethostname v1.1.0
+   Compiling num-complex v0.4.6
+   Compiling serde_bytes v0.11.19
+   Compiling num_cpus v1.17.0
+   Compiling is-docker v0.2.0
+   Compiling x11rb-protocol v0.13.2
+   Compiling sys-locale v0.3.2
+   Compiling linebender_resource_handle v0.1.1
+   Compiling rangemap v1.9.0
+   Compiling waker-fn v1.2.0
+   Compiling inventory v0.3.25
+   Compiling unicode-linebreak v0.1.5
+   Compiling lazy_static v1.5.1
+   Compiling pollster v1.0.3
+   Compiling self_cell v1.3.0
+   Compiling seahash v4.1.0
+   Compiling cpubits v0.1.1
+   Compiling float-ord v0.3.2
+   Compiling aes v0.9.4
+   Compiling cosmic-text v0.19.0
+   Compiling regex-automata v0.4.19
+   Compiling is-wsl v0.4.0
+   Compiling zgvariant v2.0.0
+   Compiling num v0.4.3
+   Compiling accesskit_atspi_common v0.21.2
+   Compiling atspi v0.29.0
+   Compiling xim-ctext v0.3.0 (https://github.com/zed-industries/xim-rs.git?rev=16f35a2c881b815a2b6cdfd6687988e84f8447d8#16f35a2c)
+   Compiling ashpd v0.14.3
+   Compiling hkdf v0.13.0
+   Compiling pbkdf2 v0.13.0
+   Compiling cbc v0.2.1
+   Compiling sha2 v0.11.3
+   Compiling md-5 v0.11.0
+   Compiling calloop v0.14.5
+   Compiling async-fs v2.3.0
+   Compiling hashbrown v0.14.5
+   Compiling x11rb v0.13.2
+   Compiling subtle v2.6.1
+   Compiling xkeysym v0.2.1
+   Compiling utf8parse v0.2.2
+   Compiling anstyle-parse v1.0.1
+   Compiling xkbcommon v0.9.0
+   Compiling oo7 v0.7.3
+   Compiling zed-xim v0.4.0-zed (https://github.com/zed-industries/xim-rs.git?rev=16f35a2c881b815a2b6cdfd6687988e84f8447d8#16f35a2c)
+   Compiling calloop-wayland-source v0.4.2
+   Compiling accesskit_unix v0.24.2
+   Compiling open v5.4.5
+   Compiling regex v1.13.2
+   Compiling filedescriptor v0.8.3
+   Compiling wayland-cursor v0.31.14
+   Compiling notify-rust v4.19.0
+   Compiling wayland-protocols-wlr v0.3.12
+   Compiling wayland-protocols-plasma v0.3.12
+   Compiling convert_case v0.11.0
+   Compiling tempfile v3.27.0
+   Compiling gpui_renderer_wgpu v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_renderer_wgpu)
+   Compiling wait-timeout v0.2.1
+   Compiling anstyle v1.0.15
+   Compiling is_terminal_polyfill v1.70.2
+   Compiling anstyle-query v1.1.6
+   Compiling colorchoice v1.0.6
+   Compiling fnv v1.0.7
+   Compiling quick-error v1.2.3
+   Compiling rusty-fork v0.3.1
+   Compiling anstream v1.0.1
+   Compiling gpui_platform_linux v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_platform_linux)
+   Compiling proptest-macro v0.6.0
+   Compiling env_filter v2.1.0
+   Compiling chacha20 v0.10.2
+   Compiling rand v0.10.4
+   Compiling rand_xorshift v0.5.0
+   Compiling crossbeam-queue v0.3.14
+   Compiling atomic v0.5.3
+   Compiling fixedbitset v0.5.9
+   Compiling pollster v0.2.5
+   Compiling unarray v0.1.4
+   Compiling proptest v1.12.0
+   Compiling futures-concurrency v7.7.1
+   Compiling gpui_platform v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_platform)
+   Compiling postage v0.5.0
+   Compiling env_logger v0.11.13
+   Compiling lyon_extra v1.1.0
+    Finished `test` profile [unoptimized] target(s) in 3m 08s
+────────────
+ Nextest run ID b46af851-4da9-4eed-a7fb-2b30411a8a80 with nextest profile: default
+    Starting 1 test across 3 binaries (1009 tests skipped)
+        FAIL [   0.034s] (1/1) gpui platform::test::window::tests::fullscreen_window_reports_fullscreen_bounds
+  stdout ───
+
+    running 1 test
+    test platform::test::window::tests::fullscreen_window_reports_fullscreen_bounds ... FAILED
+
+    failures:
+
+    failures:
+        platform::test::window::tests::fullscreen_window_reports_fullscreen_bounds
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1000 filtered out; finished in 0.02s
+
+  stderr ───
+
+    thread 'platform::test::window::tests::fullscreen_window_reports_fullscreen_bounds' (14315) panicked at crates/gpui/src/platform/test/window.rs:1199:9:
+    assertion `left == right` failed
+      left: Windowed(Bounds { origin: Point { x: 10px, y: 20px }, size: Size { 400px × 300px } })
+     right: Fullscreen(Bounds { origin: Point { x: 10px, y: 20px }, size: Size { 400px × 300px } })
+    stack backtrace:
+       0: __rustc::rust_begin_unwind
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std/src/panicking.rs:676:5
+       1: core::panicking::panic_fmt
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/panicking.rs:80:14
+       2: core::panicking::assert_failed_inner
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/panicking.rs:452:17
+       3: core::panicking::assert_failed::<gpui::platform::WindowBounds, gpui::platform::WindowBounds>
+       4: gpui::platform::test::window::tests::fullscreen_window_reports_fullscreen_bounds::__fullscreen_window_reports_fullscreen_bounds::{closure#0}
+       5: <gpui::executor::ForegroundExecutor>::block_test::<(), gpui::platform::test::window::tests::fullscreen_window_reports_fullscreen_bounds::__fullscreen_window_reports_fullscreen_bounds::{closure#0}>::{closure#0}
+       6: <gpui_scheduler::test_scheduler::TestScheduler>::block_until
+       7: <gpui_scheduler::test_scheduler::TestScheduler as gpui_scheduler::Scheduler>::block
+       8: <gpui::executor::ForegroundExecutor>::block_test::<(), gpui::platform::test::window::tests::fullscreen_window_reports_fullscreen_bounds::__fullscreen_window_reports_fullscreen_bounds::{closure#0}>
+       9: gpui::platform::test::window::tests::fullscreen_window_reports_fullscreen_bounds::{closure#0}
+      10: gpui::test::run_test::{closure#0}
+      11: std::panicking::catch_unwind::do_call::<gpui::test::run_test::{closure#0}, ()>
+      12: __rust_try
+      13: std::panic::catch_unwind::<gpui::test::run_test::{closure#0}, ()>
+      14: gpui::test::run_test
+      15: gpui::platform::test::window::tests::fullscreen_window_reports_fullscreen_bounds
+      16: gpui::platform::test::window::tests::fullscreen_window_reports_fullscreen_bounds::{closure#0}
+      17: <gpui::platform::test::window::tests::fullscreen_window_reports_fullscreen_bounds::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+      18: <fn() -> core::result::Result<(), alloc::string::String> as core::ops::function::FnOnce<()>>::call_once
+                 at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/ops/function.rs:250:5
+    note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+────────────
+     Summary [   0.036s] 1 test run: 0 passed, 1 failed, 1009 skipped
+        FAIL [   0.034s] (1/1) gpui platform::test::window::tests::fullscreen_window_reports_fullscreen_bounds
+error: test run failed
+RED exit 100
+   Compiling gpui v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui)
+    Finished `test` profile [unoptimized] target(s) in 28.94s
+────────────
+ Nextest run ID 288679ff-46d1-43e7-81e2-03434d05beb7 with nextest profile: default
+    Starting 1 test across 3 binaries (1009 tests skipped)
+        PASS [   0.011s] (1/1) gpui platform::test::window::tests::fullscreen_window_reports_fullscreen_bounds
+────────────
+     Summary [   0.012s] 1 test run: 1 passed, 1009 skipped
+    Finished `test` profile [unoptimized] target(s) in 0.32s
+────────────
+ Nextest run ID 3f904e28-2f7b-48ce-9d33-a19e129c5664 with nextest profile: default
+    Starting 1007 tests across 3 binaries (3 tests skipped)
+        PASS [   0.010s] (   1/1007) gpui app::entity_map::test::test_accessed_entity_scopes
+        PASS [   0.011s] (   2/1007) gpui app::entity_map::test::test_entity_map_slot_assignment_before_cleanup
+        PASS [   0.011s] (   3/1007) gpui app::entity_map::test::test_entity_map_weak_upgrade_before_cleanup
+        PASS [   0.014s] (   4/1007) gpui app::actions::tests::dispatch_action_from_a_window_listener_reaches_the_window
+        PASS [   0.011s] (   5/1007) gpui app::entity_map::test::test_leak_detector_snapshot_no_leaks
+        PASS [   0.014s] (   6/1007) gpui app::headless_app_context::tests::update_flushes_effects
+        PASS [   0.013s] (   7/1007) gpui app::test::active_display_is_available_during_window_update
+        PASS [   0.015s] (   8/1007) gpui app::test::application_handle_update_flushes_refresh_effect
+        PASS [   0.015s] (   9/1007) gpui app::test::async_app_refresh_flushes_refresh_effect
+        PASS [   0.013s] (  10/1007) gpui app::test::callbacks_and_tasks_do_not_retain_their_owner
+        PASS [   0.012s] (  11/1007) gpui app::test::display_observers_flush_refresh_effect
+        PASS [   0.045s] (  12/1007) gpui app::entity_map::test::test_leak_detector_snapshot_detects_new_leak
+        PASS [   0.046s] (  13/1007) gpui app::test::app_borrow_diagnostics
+        PASS [   0.014s] (  14/1007) gpui app::test::entity_creation_survives_window_close_before_delivery
+        PASS [   0.013s] (  15/1007) gpui app::test::missing_glyph_callbacks_follow_subscription_lifetime
+        PASS [   0.016s] (  16/1007) gpui app::test::entities_created_in_the_first_draw_use_the_drawn_window
+        PASS [   0.013s] (  17/1007) gpui app::test::open_window_rejects_requests_while_quitting
+        PASS [   0.012s] (  18/1007) gpui app::test::reserved_entities_use_the_insertion_window
+        PASS [   0.016s] (  19/1007) gpui app::test::open_window_rechecks_quitting_when_request_executes
+        PASS [   0.015s] (  20/1007) gpui app::test::system_notification_response_flushes_refresh_effect
+        PASS [   0.013s] (  21/1007) gpui app::test::test_restart_arguments_can_be_set_after_launch
+        PASS [   0.011s] (  22/1007) gpui app::test::test_restart_preserves_path_and_arguments
+        PASS [   0.015s] (  23/1007) gpui app::test::test_gpui_borrow
+        PASS [   0.015s] (  24/1007) gpui app::test::unrendered_entity_moves_to_an_open_window_after_its_window_closes
+        PASS [   0.013s] (  25/1007) gpui app::test::window_closed_from_a_window_closed_observer_is_reported
+        PASS [   0.013s] (  26/1007) gpui app::test_app::tests::resize_reenters_the_application
+        PASS [   0.016s] (  27/1007) gpui app::test_app::tests::simulated_mouse_motion_restores_the_cursor
+        PASS [   0.013s] (  28/1007) gpui app::test_app::tests::test_basic_usage
+        PASS [   0.012s] (  29/1007) gpui app::test_app::tests::test_entity_creation
+        PASS [   0.014s] (  30/1007) gpui app::test_app::tests::test_globals
+        PASS [   0.014s] (  31/1007) gpui app::test_app::tests::test_simulate_scale_factor_change
+        PASS [   0.015s] (  32/1007) gpui app::test_context::tests::borrowed_app_runs_shutdown
+        PASS [   0.015s] (  33/1007) gpui app::test_context::tests::closing_an_active_window_releases_registration
+        PASS [   0.013s] (  34/1007) gpui app::test_context::tests::entity_streams_do_not_access_the_emitter
+        PASS [   0.014s] (  35/1007) gpui app::test_context::tests::entity_streams_drain_on_app_drop
+        PASS [   0.013s] (  36/1007) gpui app::test_context::tests::entity_streams_drain_on_release
+        PASS [   0.013s] (  37/1007) gpui app::test_context::tests::entity_streams_unsubscribe_on_drop
+        PASS [   0.014s] (  38/1007) gpui app::test_context::tests::entity_streams_unsubscribe_when_condition_is_cancelled
+        PASS [   0.013s] (  39/1007) gpui app::test_context::tests::property_test_runs_shutdown
+        PASS [   0.012s] (  40/1007) gpui app::test_context::tests::resizing_a_test_window_keeps_the_mouse_position
+        PASS [   0.044s] (  41/1007) gpui app::test_context::tests::closed_window_diagnostic_identifies_the_window
+        PASS [   0.014s] (  42/1007) gpui app::test_context::tests::simulate_close_follows_the_close_handler
+        PASS [   0.012s] (  43/1007) gpui app::test_context::tests::spawn_blocking_can_wait_for_test_thread
+        PASS [   0.012s] (  44/1007) gpui app::test_context::tests::test_context_runs_shutdown
+        PASS [   0.012s] (  45/1007) gpui app::test_context::tests::test_memory_warning_subscriptions
+        PASS [   0.013s] (  46/1007) gpui app::test_context::tests::test_mobile_lifecycle_subscriptions
+        PASS [   0.012s] (  47/1007) gpui app::test_context::tests::test_open_with_system_and_register_url_scheme
+        PASS [   0.011s] (  48/1007) gpui app::test_context::tests::test_simulate_path_prompt_cancellation
+        PASS [   0.014s] (  49/1007) gpui app::test_context::tests::test_simulate_path_prompt_response
+        PASS [   0.013s] (  50/1007) gpui app::test_context::tests::test_system_notification_body_and_action_responses
+        PASS [   0.012s] (  51/1007) gpui app::test_context::tests::test_system_notification_response_handler_can_be_replaced
+        PASS [   0.013s] (  52/1007) gpui app::test_context::tests::test_system_notification_response_handler_can_reenter_app
+        PASS [   0.014s] (  53/1007) gpui app::test_context::tests::test_system_notifications_require_identity_and_replace_matching_tags
+        PASS [   0.010s] (  54/1007) gpui arena::tests::test_arena
+        PASS [   0.013s] (  55/1007) gpui app::test_context::tests::test_window_lookup_during_update
+        PASS [   0.011s] (  56/1007) gpui arena::tests::test_arena_alignment
+        PASS [   0.012s] (  57/1007) gpui arena::tests::test_arena_grow
+        PASS [   0.011s] (  58/1007) gpui arena::tests::test_clear_deferred_while_scope_active
+        PASS [   0.011s] (  59/1007) gpui arena::tests::test_clear_without_scope_is_immediate
+        PASS [   0.013s] (  60/1007) gpui asset_cache::tests::cached_load_caches_success_and_error
+        PASS [   0.011s] (  61/1007) gpui asset_cache::tests::completed_load_without_subscribers_is_cached_and_deduplicated
+        PASS [   0.014s] (  62/1007) gpui asset_cache::tests::eviction_after_worker_completion_does_not_publish_into_replacement
+        PASS [   0.013s] (  63/1007) gpui asset_cache::tests::load_completion_notifies_each_observing_entity_once
+        PASS [   0.043s] (  64/1007) gpui arena::tests::test_arena_use_after_clear
+        PASS [   0.014s] (  65/1007) gpui asset_cache::tests::removing_pending_asset_cancels_it_and_replacement_ignores_stale_completion
+        PASS [   0.013s] (  66/1007) gpui asset_cache::tests::removing_pending_asset_notifies_waiting_views
+        PASS [   0.013s] (  67/1007) gpui assets::image::image_tests::test_animated_webp_image_to_image_data_decodes_frames
+        PASS [   0.052s] (  68/1007) gpui arena::tests::test_unbalanced_end_scope_panics
+        PASS [   0.011s] (  69/1007) gpui assets::image::image_tests::test_gif_frame_larger_than_canvas_is_limited
+        PASS [   0.012s] (  70/1007) gpui assets::image::image_tests::test_animated_webp_over_limit_is_rejected
+        PASS [   0.012s] (  71/1007) gpui assets::image::image_tests::test_gif_over_limit_is_rejected
+        PASS [   0.012s] (  72/1007) gpui assets::image::image_tests::test_gif_skips_short_frames_between_readable_ones
+        PASS [   0.013s] (  73/1007) gpui assets::image::image_tests::test_gif_with_unreadable_block_keeps_earlier_frames
+        PASS [   0.012s] (  74/1007) gpui assets::image::image_tests::test_image_to_image_data_applies_exif_orientation
+        PASS [   0.012s] (  75/1007) gpui assets::image::image_tests::test_limit_applies_to_decoder_output
+        PASS [   0.011s] (  76/1007) gpui assets::image::image_tests::test_oversized_header_is_rejected_before_decoding
+        PASS [   0.012s] (  77/1007) gpui assets::image::image_tests::test_static_webp_over_limit_is_rejected
+        PASS [   0.015s] (  78/1007) gpui assets::image::image_tests::test_static_image_over_limit_is_rejected
+        PASS [   0.010s] (  79/1007) gpui assets::image_adapter::tests::avif_support_matches_the_linked_decoder
+        PASS [   0.016s] (  80/1007) gpui assets::image::image_tests::test_svg_image_to_image_data_converts_to_bgra
+        PASS [   0.012s] (  81/1007) gpui assets::image_adapter::tests::dds_decodes_with_and_without_a_declared_format
+        PASS [   0.010s] (  82/1007) gpui assets::image_adapter::tests::decoded_frames_swap_red_and_blue_in_place
+        PASS [   0.014s] (  83/1007) gpui assets::image_adapter::tests::declared_formats_include_codecs_beyond_the_builtin_constants
+        PASS [   0.009s] (  84/1007) gpui assets::image_adapter::tests::legacy_frames_are_already_bgra
+        PASS [   0.013s] (  85/1007) gpui assets::image_adapter::tests::image_errors_preserve_the_cause_in_other
+        PASS [   0.011s] (  86/1007) gpui assets::image_adapter::tests::resource_extensions_exclude_undetectable_formats
+        PASS [   0.014s] (  87/1007) gpui assets::image_cache::tests::dropping_a_pending_image_rerenders_the_views_waiting_for_it
+        PASS [   0.012s] (  88/1007) gpui assets::image_loader::remote::body_at_limit_is_accepted
+        PASS [   0.013s] (  89/1007) gpui assets::image_loader::remote::decoder_error_does_not_fall_back_to_svg
+        PASS [   0.017s] (  90/1007) gpui assets::image_loader::remote::downloaded_svg_cannot_request_local_files
+        PASS [   0.012s] (  91/1007) gpui assets::image_loader::remote::failure_status_reports_first_line_of_body
+        PASS [   0.009s] (  92/1007) gpui assets::image_loader::remote::oversized_content_length_is_rejected_before_reading
+        PASS [   0.015s] (  93/1007) gpui assets::image_loader::remote::headless_decoder_handles_resources_and_declared_formats
+        PASS [   0.011s] (  94/1007) gpui assets::image_loader::remote::reading_stops_one_byte_past_the_limit
+        PASS [   0.010s] (  95/1007) gpui assets::image_loader::remote::remote_image_request_has_timeout
+        PASS [   0.011s] (  96/1007) gpui assets::tests::empty_render_image_does_not_panic
+        PASS [   0.012s] (  97/1007) gpui assets::tests::frames_require_exactly_four_bytes_per_pixel
+        PASS [   0.011s] (  98/1007) gpui assets::tests::transparent_readback_preserves_bgra_order_and_reuses_the_buffer
+        PASS [   0.010s] (  99/1007) gpui color::tests::test_background_linear_gradient
+        PASS [   0.011s] ( 100/1007) gpui color::tests::test_background_solid
+        PASS [   0.011s] ( 101/1007) gpui color::tests::test_deserialize_eight_value_hex_to_rgba
+        PASS [   0.010s] ( 102/1007) gpui color::tests::test_deserialize_eight_value_hex_with_mixed_case_to_rgba
+        PASS [   0.011s] ( 103/1007) gpui color::tests::test_deserialize_eight_value_hex_with_padding_to_rgba
+        PASS [   0.011s] ( 104/1007) gpui color::tests::test_deserialize_four_value_hex_to_rgba
+        PASS [   0.012s] ( 105/1007) gpui color::tests::test_deserialize_six_value_hex_to_rgba
+        PASS [   0.010s] ( 106/1007) gpui color::tests::test_deserialize_three_value_hex_to_rgba
+        PASS [   0.010s] ( 107/1007) gpui color::tests::test_hsla_blend_composites_translucent_colors
+        PASS [   0.010s] ( 108/1007) gpui color::tests::test_rgba_alpha
+        PASS [   0.011s] ( 109/1007) gpui color::tests::test_rgba_blend_composites_translucent_colors
+        PASS [   0.011s] ( 110/1007) gpui color::tests::test_rgba_blend_ignores_transparent_background_rgb
+        PASS [   0.010s] ( 111/1007) gpui color::tests::test_rgba_blend_keeps_white_channels_in_range
+        PASS [   0.012s] ( 112/1007) gpui color::tests::test_rgba_blend_opaque_background_and_source_endpoints
+        PASS [   0.010s] ( 113/1007) gpui color::tests::test_rgba_opacity
+        PASS [   0.010s] ( 114/1007) gpui color::tests::test_rgba_to_u32_rounds_to_the_nearest_channel_value
+        PASS [   0.009s] ( 115/1007) gpui element::a11y_rect_tests::ordinary_bounds_scale_to_device_pixels
+        PASS [   0.010s] ( 116/1007) gpui element::a11y_rect_tests::edge_a_hair_under_a_device_pixel_rounds_to_it
+        PASS [   0.024s] ( 117/1007) gpui element::a11y_rect_tests::a11y_node_edges_round_to_device_pixels
+        PASS [   0.027s] ( 118/1007) gpui element::a11y_info_tests::img_svg_and_uniform_list_report_accessibility_info
+        PASS [   0.011s] ( 119/1007) gpui element::global_element_id_tests::equal_paths_are_equal_and_hash_alike
+        PASS [   0.016s] ( 120/1007) gpui elements::anchored::tests::scrolling_moves_local_but_not_window_positions
+        PASS [   0.017s] ( 121/1007) gpui elements::anchored::tests::attachment_reflects_only_the_offsets_on_flipped_axes
+        PASS [   0.016s] ( 122/1007) gpui elements::anchored::tests::snapping_adds_client_inset_to_each_margin_and_preserves_oversized_content
+        PASS [   0.014s] ( 123/1007) gpui elements::anchored::tests::test_anchored_local_position_switches_anchor_in_place
+        PASS [   0.016s] ( 124/1007) gpui elements::anchored::tests::test_anchored_keeps_the_offset_when_switching_anchor
+        PASS [   0.020s] ( 125/1007) gpui elements::anchored::tests::test_anchored_attach_moves_to_the_side_with_room
+        PASS [   0.011s] ( 126/1007) gpui elements::animation::tests::test_animation_parent
+        PASS [   0.015s] ( 127/1007) gpui elements::anchored::tests::test_anchored_snaps_to_window
+        PASS [   0.015s] ( 128/1007) gpui elements::animation::tests::test_cancelled_and_completed_springs_resolve_their_endpoints
+        PASS [   0.017s] ( 129/1007) gpui elements::animation::tests::test_capped_animation_hands_off_without_its_cap
+        PASS [   0.016s] ( 130/1007) gpui elements::animation::tests::test_chain_can_get_shorter_after_a_hand_off
+        PASS [   0.012s] ( 131/1007) gpui elements::animation::tests::test_max_fps_schedules_timer_driven_frames
+        PASS [   0.016s] ( 132/1007) gpui elements::animation::tests::test_paused_spring_resumes_with_its_velocity
+        PASS [   0.014s] ( 133/1007) gpui elements::animation::tests::test_reduce_motion_renders_single_static_frame
+        PASS [   0.014s] ( 134/1007) gpui elements::animation::tests::test_repeating_animation_schedules_animation_frames
+        PASS [   0.095s] ( 135/1007) gpui elements::anchored::tests::attachment_preserves_fitting_corners_and_keeps_menus_on_screen
+        PASS [   0.011s] ( 136/1007) gpui elements::animation::tests::test_spring_animation_parent
+        PASS [   0.015s] ( 137/1007) gpui elements::animation::tests::test_sooner_cap_replaces_the_pending_one
+        PASS [   0.017s] ( 138/1007) gpui elements::animation::tests::test_sooner_step_replaces_the_pending_one
+        PASS [   0.014s] ( 139/1007) gpui elements::animation::tests::test_spring_animation_preserves_velocity_when_retargeted
+        PASS [   0.014s] ( 140/1007) gpui elements::animation::tests::test_spring_preserves_fractional_origin_while_paused_and_retargeted
+        PASS [   0.015s] ( 141/1007) gpui elements::animation::tests::test_spring_animation_respects_reduced_motion
+        PASS [   0.017s] ( 142/1007) gpui elements::animation::tests::test_spring_preserves_origin_on_same_timestamp
+        PASS [   0.014s] ( 143/1007) gpui elements::animation::tests::test_stopped_spring_resumes_without_velocity
+        PASS [   0.018s] ( 144/1007) gpui elements::animation::tests::test_steps_finish_and_repeat_on_time
+        PASS [   0.014s] ( 145/1007) gpui elements::animation::tests::test_synced_animations_share_phase_across_elements
+        PASS [   0.013s] ( 146/1007) gpui elements::animation::tests::test_zero_duration_animation_hands_off_to_the_next
+        PASS [   0.019s] ( 147/1007) gpui elements::animation::tests::test_synced_steps_render_once_each
+        PASS [   0.038s] ( 148/1007) gpui elements::animation::tests::test_spring_settles_at_a_large_target
+        PASS [   0.017s] ( 149/1007) gpui elements::animation::tests::test_zero_duration_animation_renders_once
+        PASS [   0.014s] ( 150/1007) gpui elements::canvas::tests::canvas_applies_its_opacity_to_both_callbacks
+        PASS [   0.013s] ( 151/1007) gpui elements::canvas::tests::hidden_canvas_skips_both_callbacks
+        PASS [   0.014s] ( 152/1007) gpui elements::canvas::tests::invisible_canvas_is_not_painted
+        PASS [   0.014s] ( 153/1007) gpui elements::container_query::tests::hidden_and_invisible_queries_paint_nothing
+        PASS [   0.013s] ( 154/1007) gpui elements::deferred::tests::test_deferred_content_mask_clips_hitboxes
+        PASS [   0.013s] ( 155/1007) gpui elements::deferred::tests::test_deferred_draw_paints_with_the_inherited_text_style
+        PASS [   0.018s] ( 156/1007) gpui elements::deferred::tests::test_cached_view_nested_deferred_hit_order_across_frames
+        PASS [   0.021s] ( 157/1007) gpui elements::deferred::tests::test_cached_reuse_keeps_entity_subscriptions
+        PASS [   0.015s] ( 158/1007) gpui elements::deferred::tests::test_nested_deferred_block_mouse_except_scroll_and_occlude_scroll
+        PASS [   0.016s] ( 159/1007) gpui elements::deferred::tests::test_nested_deferred_draws_with_reused_views
+        PASS [   0.017s] ( 160/1007) gpui elements::deferred::tests::test_nested_deferred_hit_order_respects_priority
+        PASS [   0.016s] ( 161/1007) gpui elements::div::tests::children_bounds_are_reported_with_a_tracked_scroll_handle
+        PASS [   0.015s] ( 162/1007) gpui elements::img::tests::animated_img_does_not_replay_frames_after_a_stall
+        PASS [   0.018s] ( 163/1007) gpui elements::img::tests::animated_img_advances_frames_with_executor_clock
+        PASS [   0.018s] ( 164/1007) gpui elements::img::tests::dropping_svg_image_drops_its_painted_rasters
+        PASS [   0.021s] ( 165/1007) gpui elements::img::tests::clipped_svg_image_is_cropped_at_its_snapped_edges
+        PASS [   0.014s] ( 166/1007) gpui elements::img::tests::explicit_aspect_ratio_is_not_overridden_by_intrinsic_ratio
+        PASS [   0.014s] ( 167/1007) gpui elements::img::tests::explicit_aspect_ratio_sizes_the_auto_axis
+        PASS [   0.014s] ( 168/1007) gpui elements::img::tests::image_crop_at_far_edge_stays_inside_source_tile
+        PASS [   0.015s] ( 169/1007) gpui elements::img::tests::image_crop_narrower_than_half_a_texel_keeps_one_texel
+        PASS [   0.013s] ( 170/1007) gpui elements::img::tests::image_object_fit_cover_clamps_corner_radii_to_visible_bounds
+        PASS [   0.015s] ( 171/1007) gpui elements::img::tests::image_object_fit_cover_crops_to_element_bounds
+        PASS [   0.016s] ( 172/1007) gpui elements::img::tests::img_loading_placeholder_appears_after_loading_delay
+        PASS [   0.014s] ( 173/1007) gpui elements::img::tests::stale_frame_index_is_clamped_when_image_changes
+        PASS [   0.022s] ( 174/1007) gpui elements::img::tests::rounded_image_radii_fit_snapped_bounds
+        PASS [   0.019s] ( 175/1007) gpui elements::img::tests::svg_with_embedded_bitmap_reuses_the_loaded_frame
+        PASS [   0.036s] ( 176/1007) gpui elements::img::tests::svg_image_reuses_nine_sizes_per_window
+        PASS [   0.018s] ( 177/1007) gpui elements::img::tests::zero_frame_image_does_not_panic_on_paint
+        PASS [   0.015s] ( 178/1007) gpui elements::interactivity::tests::active_styles_apply_to_elements_without_other_mouse_interactivity
+        PASS [   0.039s] ( 179/1007) gpui elements::img::tests::thin_svg_image_still_paints_when_capped
+        PASS [   0.017s] ( 180/1007) gpui elements::interactivity::tests::clickable_cursor_needs_no_mouse_move_listeners
+        PASS [   0.013s] ( 181/1007) gpui elements::interactivity::tests::cold_fields_allocate_lazily_in_the_current_scope
+        PASS [   0.013s] ( 182/1007) gpui elements::interactivity::tests::conditional_styles_use_the_element_arena
+        PASS [   0.013s] ( 183/1007) gpui elements::interactivity::tests::default_hover_listener_ends_after_key_press
+        PASS [   0.015s] ( 184/1007) gpui elements::interactivity::tests::default_hover_listener_remains_hovered_during_stationary_mouse_press
+        PASS [   0.014s] ( 185/1007) gpui elements::interactivity::tests::default_hover_listener_updates_when_layout_changes_under_stationary_mouse
+        PASS [   0.014s] ( 186/1007) gpui elements::interactivity::tests::drag_offset_is_measured_from_the_mouse_down_position
+        PASS [   0.013s] ( 187/1007) gpui elements::interactivity::tests::focus_next_from_tab_group_container_enters_that_group
+        PASS [   0.014s] ( 188/1007) gpui elements::interactivity::tests::every_drop_listener_of_the_dragged_type_receives_the_drop
+        PASS [   0.016s] ( 189/1007) gpui elements::interactivity::tests::fractional_border_does_not_make_a_uniform_list_scroll_sideways
+        PASS [   0.015s] ( 190/1007) gpui elements::interactivity::tests::grid_cols_max_content_sizes_columns_to_their_content
+        PASS [   0.016s] ( 191/1007) gpui elements::interactivity::tests::group_drag_over_alone_styles_the_element
+        PASS [   0.017s] ( 192/1007) gpui elements::interactivity::tests::group_hover_styles_update_only_on_transitions
+        PASS [   0.014s] ( 193/1007) gpui elements::interactivity::tests::hover_style_follows_the_pointer_without_an_element_id
+        PASS [   0.015s] ( 194/1007) gpui elements::interactivity::tests::hidden_element_is_left_out_of_the_tab_order
+        PASS [   0.013s] ( 195/1007) gpui elements::interactivity::tests::input_modality_independent_hover_listener_updates_after_key_press
+        PASS [   0.015s] ( 196/1007) gpui elements::interactivity::tests::interaction_state_is_allocated_only_for_installed_handlers
+        PASS [   0.014s] ( 197/1007) gpui elements::interactivity::tests::key_down_does_not_cancel_mouse_click
+        PASS [   0.012s] ( 198/1007) gpui elements::interactivity::tests::keyboard_activation_cleared_by_intervening_keydown
+        PASS [   0.018s] ( 199/1007) gpui elements::interactivity::tests::keyboard_activation_cleared_by_intervening_key_release
+        PASS [   0.013s] ( 200/1007) gpui elements::interactivity::tests::keyboard_activation_does_not_distinguish_space_and_enter
+        PASS [   0.015s] ( 201/1007) gpui elements::interactivity::tests::keyboard_activation_does_not_leak_across_focus_change
+        PASS [   0.013s] ( 202/1007) gpui elements::interactivity::tests::keyboard_activation_fires_click_on_same_element
+        PASS [   0.014s] ( 203/1007) gpui elements::interactivity::tests::keyboard_activation_does_not_leak_when_focus_returns
+        PASS [   0.013s] ( 204/1007) gpui elements::interactivity::tests::long_press_shows_tooltip_until_touch_ends
+        PASS [   0.016s] ( 205/1007) gpui elements::interactivity::tests::keyboard_activation_ignores_modified_keys
+        PASS [   0.017s] ( 206/1007) gpui elements::interactivity::tests::lists_use_containing_width_for_percentage_padding
+        PASS [   0.012s] ( 207/1007) gpui elements::interactivity::tests::mouse_listeners_survive_arena_clear_in_dispatch_order
+        PASS [   0.015s] ( 208/1007) gpui elements::interactivity::tests::mouse_down_out_is_suppressed_while_window_prompt_is_active
+        PASS [   0.020s] ( 209/1007) gpui elements::interactivity::tests::padding_across_zero_does_not_create_scroll_overflow
+        PASS [   0.014s] ( 210/1007) gpui elements::interactivity::tests::release_reported_as_an_unpressed_button_completes_the_click
+        PASS [   0.023s] ( 211/1007) gpui elements::interactivity::tests::pending_hoverable_tooltip_does_not_show_after_target_moves
+        PASS [   0.017s] ( 212/1007) gpui elements::interactivity::tests::releasing_another_button_keeps_the_click_pending
+        PASS [   0.017s] ( 213/1007) gpui elements::interactivity::tests::scroll_anchor_aligns_nested_target_without_drift
+        PASS [   0.018s] ( 214/1007) gpui elements::interactivity::tests::scroll_axis_lock_survives_redraws_until_direction_changes_or_gesture_ends
+        PASS [   0.017s] ( 215/1007) gpui elements::interactivity::tests::scroll_bubbles_to_parent_at_child_boundary
+        PASS [   0.015s] ( 216/1007) gpui elements::interactivity::tests::scroll_extent_includes_border_widths
+        PASS [   0.013s] ( 217/1007) gpui elements::interactivity::tests::scroll_extent_uses_containing_width_for_percentage_padding
+        PASS [   0.014s] ( 218/1007) gpui elements::interactivity::tests::scroll_handle_aligns_oversized_child_to_top_left
+        PASS [   0.017s] ( 219/1007) gpui elements::interactivity::tests::scroll_handle_ignores_collapsed_rows_inside_gaps
+        PASS [   0.016s] ( 220/1007) gpui elements::interactivity::tests::scroll_handle_reveals_or_aligns_and_clamps_after_removal
+        PASS [   0.015s] ( 221/1007) gpui elements::interactivity::tests::scroll_handle_skips_rows_outside_the_viewport
+        PASS [   0.020s] ( 222/1007) gpui elements::interactivity::tests::scroll_routes_input_to_enabled_axes
+        PASS [   0.019s] ( 223/1007) gpui elements::interactivity::tests::single_axis_overflow_clips_children_inside_the_borders
+        PASS [   0.017s] ( 224/1007) gpui elements::interactivity::tests::test_a11y_hides_the_nodes_of_hidden_elements
+        PASS [   0.010s] ( 225/1007) gpui elements::interactivity::tests::test_accessibility_id_builder_writes_author_id
+        PASS [   0.010s] ( 226/1007) gpui elements::interactivity::tests::test_aria_disabled_builder_writes_disabled_flag
+        PASS [   0.012s] ( 227/1007) gpui elements::interactivity::tests::test_fractional_padding_does_not_make_a_fitting_container_scrollable
+        PASS [   0.015s] ( 228/1007) gpui elements::interactivity::tests::test_render_after_a_scroll_wheel_event_reads_a_clamped_offset
+        PASS [   0.015s] ( 229/1007) gpui elements::interactivity::tests::test_scroll_preserves_pending_offset_on_stationary_axis
+        PASS [   0.012s] ( 230/1007) gpui elements::interactivity::tests::test_scrolls_to_an_item_requested_before_the_first_frame
+        PASS [   0.010s] ( 231/1007) gpui elements::interactivity::tests::test_write_a11y_info_position_and_size_of_set
+        PASS [   0.010s] ( 232/1007) gpui elements::interactivity::tests::test_write_a11y_info_string_and_numeric_properties
+        PASS [   0.013s] ( 233/1007) gpui elements::interactivity::tests::tooltip_hides_after_mouse_leaves_origin
+        PASS [   0.013s] ( 234/1007) gpui elements::interactivity::tests::tooltip_hides_when_parent_clips_the_pointer
+        PASS [   0.013s] ( 235/1007) gpui elements::interactivity::tests::tooltip_is_released_when_its_owner_disappears
+        PASS [   0.013s] ( 236/1007) gpui elements::interactivity::tests::tooltip_respects_custom_show_delay
+        PASS [   0.015s] ( 237/1007) gpui elements::interactivity::tests::tooltip_waiting_for_show_is_cancelled_by_scroll
+        PASS [   0.013s] ( 238/1007) gpui elements::interactivity::tests::tooltip_waiting_for_show_is_released_when_its_owner_disappears
+        PASS [   0.014s] ( 239/1007) gpui elements::interactivity::tests::touch_pan_and_cancel_do_not_fire_mouse_down_out
+        PASS [   0.014s] ( 240/1007) gpui elements::interactivity::tests::touch_tap_out_fires_once_after_release
+        PASS [   0.015s] ( 241/1007) gpui elements::interactivity::tests::tracked_focus_tab_order_uses_focus_handle_settings
+        PASS [   0.014s] ( 242/1007) gpui elements::list::test::test_autoscroll_above_item_top_renders_items_above
+        PASS [   0.014s] ( 243/1007) gpui elements::list::test::test_autoscroll_above_item_top_with_horizontal_padding
+        PASS [   0.019s] ( 244/1007) gpui elements::list::test::test_autoscroll_retry_rebuilds_a11y_nodes
+        PASS [   0.014s] ( 245/1007) gpui elements::list::test::test_border_and_padding_inset_items
+        PASS [   0.014s] ( 246/1007) gpui elements::list::test::test_bottom_aligned_scrollbar_offset_at_end
+        PASS [   0.014s] ( 247/1007) gpui elements::list::test::test_bounds_for_item_include_top_border_and_padding
+        PASS [   0.019s] ( 248/1007) gpui elements::list::test::test_child_autoscroll_overrides_pending_and_release_fills_viewport
+        PASS [   0.014s] ( 249/1007) gpui elements::list::test::test_child_autoscroll_pauses_tail_following
+        PASS [   0.014s] ( 250/1007) gpui elements::list::test::test_child_autoscroll_uses_remeasured_coordinates
+        PASS [   0.014s] ( 251/1007) gpui elements::list::test::test_child_scroll_handler_can_stop_list_scroll
+        PASS [   0.014s] ( 252/1007) gpui elements::list::test::test_follow_tail_disengages_on_scrollbar_reposition
+        PASS [   0.014s] ( 253/1007) gpui elements::list::test::test_follow_tail_disengages_on_user_scroll
+        PASS [   0.015s] ( 254/1007) gpui elements::list::test::test_follow_tail_reengagement_not_fooled_by_unmeasured_items
+        PASS [   0.014s] ( 255/1007) gpui elements::list::test::test_follow_tail_reengages_after_scrollbar_disengagement
+        PASS [   0.497s] ( 256/1007) gpui elements::interactivity::tests::scroll_handle_tracks_variable_rows_across_layouts
+        PASS [   0.015s] ( 257/1007) gpui elements::list::test::test_follow_tail_reengages_after_scrollbar_drag_to_bottom_while_growing
+        PASS [   0.015s] ( 258/1007) gpui elements::list::test::test_follow_tail_reengages_when_scrolled_back_to_bottom
+        PASS [   0.015s] ( 259/1007) gpui elements::list::test::test_follow_tail_stays_at_bottom_as_items_grow
+        PASS [   0.016s] ( 260/1007) gpui elements::list::test::test_follow_tail_waits_for_unknown_trailing_items
+        PASS [   0.015s] ( 261/1007) gpui elements::list::test::test_horizontal_padding_change_remeasures_items
+        PASS [   0.015s] ( 262/1007) gpui elements::list::test::test_horizontal_padding_insets_items
+        PASS [   0.014s] ( 263/1007) gpui elements::list::test::test_inferred_width_includes_horizontal_padding
+        PASS [   0.015s] ( 264/1007) gpui elements::list::test::test_inferred_width_preserves_proportional_anchor
+        PASS [   0.016s] ( 265/1007) gpui elements::list::test::test_item_queries_for_bottom_aligned_list_at_end
+        PASS [   0.015s] ( 266/1007) gpui elements::list::test::test_item_viewport_queries_after_scroll_to_end_before_layout
+        PASS [   0.015s] ( 267/1007) gpui elements::list::test::test_item_viewport_queries_before_logical_scroll_top
+        PASS [   0.015s] ( 268/1007) gpui elements::list::test::test_item_viewport_queries_measured_item_above_viewport
+        PASS [   0.014s] ( 269/1007) gpui elements::list::test::test_item_viewport_queries_measured_item_below_viewport
+        PASS [   0.018s] ( 270/1007) gpui elements::list::test::test_item_viewport_queries_measured_item_inside_viewport
+        PASS [   0.014s] ( 271/1007) gpui elements::list::test::test_item_viewport_queries_remain_stable_with_zero_height_viewport
+        PASS [   0.011s] ( 272/1007) gpui elements::list::test::test_item_viewport_queries_return_none_before_layout
+        PASS [   0.018s] ( 273/1007) gpui elements::list::test::test_list_applies_scroll_events_in_order_between_paints
+        PASS [   0.017s] ( 274/1007) gpui elements::list::test::test_measure_all_after_width_change
+        PASS [   0.019s] ( 275/1007) gpui elements::list::test::test_offscreen_focused_item_stays_out_of_bottom_padding
+        PASS [   0.031s] ( 276/1007) gpui elements::list::test::test_navigation_cancels_provisional_and_paints_destination
+        PASS [   0.015s] ( 277/1007) gpui elements::list::test::test_pause_following_tail_freezes_off_bottom
+        PASS [   0.017s] ( 278/1007) gpui elements::list::test::test_pause_following_tail_reengages_when_still_at_bottom
+        PASS [   0.014s] ( 279/1007) gpui elements::list::test::test_provisional_item_heights_keep_scroll_anchor
+        PASS [   0.015s] ( 280/1007) gpui elements::list::test::test_remeasure
+        PASS [   0.014s] ( 281/1007) gpui elements::list::test::test_remeasure_item_preserves_scroll_offset
+        PASS [   0.013s] ( 282/1007) gpui elements::list::test::test_remeasure_then_scroll_does_not_revert_scroll_position
+        PASS [   0.015s] ( 283/1007) gpui elements::list::test::test_reset_after_paint_before_scroll
+        PASS [   0.013s] ( 284/1007) gpui elements::list::test::test_reset_without_height_clears_the_uniform_hint
+        PASS [   0.017s] ( 285/1007) gpui elements::list::test::test_reveal_next_row_without_overdraw
+        PASS [   0.016s] ( 286/1007) gpui elements::list::test::test_reveal_pauses_tail_following
+        PASS [   0.015s] ( 287/1007) gpui elements::list::test::test_reveal_with_vertical_padding
+        PASS [   0.016s] ( 288/1007) gpui elements::list::test::test_reveal_remeasured_item_uses_its_new_height
+        PASS [   0.013s] ( 289/1007) gpui elements::list::test::test_reversing_at_bottom_before_paint_stops_following
+        PASS [   0.015s] ( 290/1007) gpui elements::list::test::test_rows_inherit_the_list_text_style
+        PASS [   0.013s] ( 291/1007) gpui elements::list::test::test_scroll_by_positive_and_negative_distance
+        PASS [   0.017s] ( 292/1007) gpui elements::list::test::test_scroll_after_remeasure_clamps_to_shrunk_item_height
+        PASS [   0.014s] ( 293/1007) gpui elements::list::test::test_scroll_by_up_from_end_of_bottom_aligned_list
+        PASS [   0.018s] ( 294/1007) gpui elements::list::test::test_scroll_event_applies_to_position_changed_since_paint
+        PASS [   0.013s] ( 295/1007) gpui elements::list::test::test_scroll_event_visible_range_stays_within_item_count
+        PASS [   0.014s] ( 296/1007) gpui elements::list::test::test_scroll_handler_can_call_list_state
+        PASS [   0.015s] ( 297/1007) gpui elements::list::test::test_scroll_to_reveal_already_visible_item_keeps_scroll_offset
+        PASS [   0.015s] ( 298/1007) gpui elements::list::test::test_scroll_to_reveal_item_after_far_jump_keeps_minimal_scroll
+        PASS [   0.015s] ( 299/1007) gpui elements::list::test::test_scroll_to_reveal_unmeasured_item
+        PASS [   0.017s] ( 300/1007) gpui elements::list::test::test_scrollbar_and_reset_do_not_resurrect_provisional
+        PASS [   0.013s] ( 301/1007) gpui elements::list::test::test_scrollbar_drag_with_growing_content
+        PASS [   0.015s] ( 302/1007) gpui elements::list::test::test_set_follow_tail_snaps_to_bottom
+        PASS [   0.016s] ( 303/1007) gpui elements::list::test::test_splice_preserves_only_surviving_scroll_offsets
+        PASS [   0.015s] ( 304/1007) gpui elements::list::test::test_uniform_height_hint_covers_spliced_rows
+        PASS [   0.014s] ( 305/1007) gpui elements::list::test::test_uniform_height_hint_survives_first_layout_and_width_change
+        PASS [   0.013s] ( 306/1007) gpui elements::list::test::test_unready_overdraw_and_backfill_preserve_scroll_anchor
+        PASS [   0.023s] ( 307/1007) gpui elements::list::test::test_unready_measurements_preserve_pending_fraction
+        PASS [   0.926s] ( 308/1007) gpui elements::interactivity::tests::scroll_handle_matches_uniform_list
+        PASS [   0.018s] ( 309/1007) gpui elements::list::test::test_unready_overdraw_stops_at_first_pending_item
+        PASS [   0.019s] ( 310/1007) gpui elements::svg::tests::path_assets_use_the_app_file_system
+        PASS [   0.015s] ( 311/1007) gpui elements::svg::tests::test_heartbeat_returns_to_its_start
+        PASS [   0.014s] ( 312/1007) gpui elements::svg::tests::test_rotation_advances_without_rerendering
+        PASS [   0.014s] ( 313/1007) gpui elements::svg::tests::test_scene_presents_as_often_as_its_least_capped_animation
+        PASS [   0.079s] ( 314/1007) gpui elements::svg::tests::monochrome_svg_bounds_are_independent_of_mask_resolution
+        PASS [   0.072s] ( 315/1007) gpui elements::svg::tests::svg_image_from_path_rasterizes_at_painted_size
+        PASS [   0.015s] ( 316/1007) gpui elements::svg::tests::test_timed_transformation_eases_each_value_separately
+        PASS [   0.014s] ( 317/1007) gpui elements::text::tests::font_family_overrides_apply_to_parts_of_runs
+        PASS [   0.014s] ( 318/1007) gpui elements::text::tests::interactive_text_click_spans_wrapped_and_hard_lines
+        PASS [   0.013s] ( 319/1007) gpui elements::text::tests::interactive_text_clicks_with_and_without_repaint
+        PASS [   0.015s] ( 320/1007) gpui elements::text::tests::interactive_text_ignores_secondary_button
+        PASS [   0.015s] ( 321/1007) gpui elements::text::tests::interactive_text_reports_hover_exit_and_reentry
+        PASS [   0.017s] ( 322/1007) gpui elements::text::tests::interactive_text_release_away_from_link_cancels_press
+        PASS [   0.013s] ( 323/1007) gpui elements::text::tests::interactive_text_reports_hover_exit_when_pointer_leaves_window
+        PASS [   0.010s] ( 324/1007) gpui elements::text::tests::test_into_element_for
+        PASS [   0.013s] ( 325/1007) gpui elements::text::tests::text_layout_excludes_lines_past_the_clamp
+        PASS [   0.016s] ( 326/1007) gpui elements::text::tests::text_layout_clamps_nowrap_text_with_end_ellipsis
+        PASS [   0.015s] ( 327/1007) gpui elements::text::tests::text_layout_hit_tests_aligned_text
+        PASS [   0.014s] ( 328/1007) gpui elements::text::tests::text_layout_keeps_clamped_text_that_fits_once_shaped
+        PASS [   0.014s] ( 329/1007) gpui elements::text::tests::text_layout_keeps_the_end_of_clamped_text_with_start_ellipsis
+        PASS [   0.013s] ( 330/1007) gpui elements::text::tests::text_layout_maps_byte_offsets_across_hard_lines
+        PASS [   0.012s] ( 331/1007) gpui elements::text::tests::text_layout_preserves_run_styles_when_clamping_nowrap_text
+        PASS [   0.016s] ( 332/1007) gpui elements::text::tests::text_layout_truncates_each_hard_line_on_its_own
+        PASS [   0.010s] ( 333/1007) gpui elements::text::tests::text_macro_id
+        PASS [   0.013s] ( 334/1007) gpui elements::text::tests::text_measurement_depends_only_on_its_inputs
+        PASS [   0.011s] ( 335/1007) gpui elements::text::tests::wrapped_text_preserves_rtl_source_order
+        PASS [   0.016s] ( 336/1007) gpui elements::uniform_list::test::base_handle_scrolls_to_unrendered_rows
+        PASS [   0.016s] ( 337/1007) gpui elements::uniform_list::test::bottom_offset_reserves_rows_below_the_target
+        PASS [   0.019s] ( 338/1007) gpui elements::uniform_list::test::distant_scroll_targets_preserve_row_boundaries
+        PASS [   0.013s] ( 339/1007) gpui elements::uniform_list::test::rows_are_measured_with_the_list_text_style
+        PASS [   0.018s] ( 340/1007) gpui elements::uniform_list::test::scroll_position_clamps_when_list_or_viewport_changes
+        PASS [   0.018s] ( 341/1007) gpui elements::uniform_list::test::scroll_to_bottom_in_flipped_list
+        PASS [   0.017s] ( 342/1007) gpui elements::uniform_list::test::test_item_positions_far_down_long_list
+        PASS [   0.039s] ( 343/1007) gpui elements::uniform_list::test::small_wheel_deltas_move_distant_rows
+        PASS [   0.016s] ( 344/1007) gpui elements::uniform_list::test::uniform_row_bounds_include_padding_and_origin
+        PASS [   0.015s] ( 345/1007) gpui elements::uniform_list::test::y_flipped_applies_before_track_scroll
+        PASS [   0.013s] ( 346/1007) gpui executor::test::app_executors_use_the_test_scheduler_and_dispatcher_session
+        PASS [   0.014s] ( 347/1007) gpui executor::test::async_property_test_drains_tasks_before_checking_leaks
+        PASS [   0.011s] ( 348/1007) gpui executor::test::executor_reads_monotonic_and_utc_time_from_the_test_clock
+        PASS [   0.012s] ( 349/1007) gpui executor::test::idle_polls_respect_blocked_sessions
+        PASS [   0.112s] ( 350/1007) gpui elements::uniform_list::test::test_scroll_strategy_nearest
+        PASS [   0.013s] ( 351/1007) gpui executor::test::injected_background_executor_runs_on_the_test_scheduler
+        PASS [   0.011s] ( 352/1007) gpui executor::test::sanity_test_tasks_run
+        PASS [   0.013s] ( 353/1007) gpui executor::test::scheduler_conversions_preserve_the_executor_and_session
+        PASS [   0.012s] ( 354/1007) gpui executor::test::sync_property_test_drains_tasks_before_checking_leaks
+        PASS [   0.010s] ( 355/1007) gpui executor::test::test_sessions_share_cpu_overrides_and_simulate_background_execution
+        PASS [   0.011s] ( 356/1007) gpui executor::test::timer_completes_at_expiration_without_a_background_task
+        PASS [   0.013s] ( 357/1007) gpui file_system::tests::local_file_limits
+        PASS [   0.010s] ( 358/1007) gpui file_system::tests::local_file_must_be_a_regular_file
+        PASS [   0.011s] ( 359/1007) gpui file_system::tests::local_read_stops_one_byte_past_the_limit
+        PASS [   0.013s] ( 360/1007) gpui focus::tests::test_focus_handle_release
+        PASS [   0.011s] ( 361/1007) gpui geometry::tests::angle_units_preserve_direction_and_revolutions
+        PASS [   0.010s] ( 362/1007) gpui geometry::tests::fractional_percentages_round_trip
+        PASS [   0.010s] ( 363/1007) gpui geometry::tests::test_bounds_contained_within_shared_edges
+        PASS [   0.011s] ( 364/1007) gpui geometry::tests::test_bounds_intersects
+        PASS [   0.011s] ( 365/1007) gpui geometry::tests::test_bounds_join
+        PASS [   0.010s] ( 366/1007) gpui geometry::tests::test_pixels_to_i32
+        PASS [   0.314s] ( 367/1007) gpui elements::uniform_list::test::scrolling_matches_viewport
+        PASS [   0.010s] ( 368/1007) gpui gestures::tests::a_sample_stamped_before_the_newest_does_not_stop_a_fling
+        PASS [   0.010s] ( 369/1007) gpui gestures::tests::cancelled_pan_emits_cancelled_scroll_and_no_tap
+        PASS [   0.010s] ( 370/1007) gpui gestures::tests::catching_a_fling_pans_immediately_and_never_taps
+        PASS [   0.010s] ( 371/1007) gpui gestures::tests::catching_a_fling_takes_the_axis_from_the_new_touch
+        PASS [   0.011s] ( 372/1007) gpui gestures::tests::claimed_long_press_emits_cancelled_for_its_touch_only
+        PASS [   0.011s] ( 373/1007) gpui gestures::tests::claimed_long_press_emits_phased_stream_without_tap
+        PASS [   0.010s] ( 374/1007) gpui gestures::tests::claimed_touch_drag_emits_phased_stream_without_pan_or_tap
+        PASS [   0.011s] ( 375/1007) gpui gestures::tests::completed_touch_id_cannot_claim_replacement_touch
+        PASS [   0.011s] ( 376/1007) gpui gestures::tests::concurrent_touches_are_ignored_while_one_is_active
+        PASS [   0.010s] ( 377/1007) gpui gestures::tests::consecutive_taps_accumulate_tap_count
+        PASS [   0.011s] ( 378/1007) gpui gestures::tests::diagonal_release_flings_only_on_locked_axis
+        PASS [   0.010s] ( 379/1007) gpui gestures::tests::fast_release_starts_momentum_that_decays_to_a_stop
+        PASS [   0.010s] ( 380/1007) gpui gestures::tests::flick_velocity_reflects_release_speed_not_window_average
+        PASS [   0.011s] ( 381/1007) gpui gestures::tests::fling_curves_are_sane_for_both_physics
+        PASS [   0.011s] ( 382/1007) gpui gestures::tests::long_press_cannot_be_offered_after_pending_touch_resolves
+        PASS [   0.010s] ( 383/1007) gpui gestures::tests::long_press_offer_is_one_shot_and_specific_to_pending_touch
+        PASS [   0.012s] ( 384/1007) gpui gestures::tests::momentum_is_frame_rate_independent
+        PASS [   0.012s] ( 385/1007) gpui gestures::tests::new_touch_interrupts_momentum
+        PASS [   0.009s] ( 386/1007) gpui gestures::tests::ongoing_scroll_ignores_zero_delta_and_resets_when_ended
+        PASS [   0.011s] ( 387/1007) gpui gestures::tests::ongoing_scroll_ignores_zero_delta_movement
+        PASS [   0.010s] ( 388/1007) gpui gestures::tests::ongoing_scroll_locks_to_dominant_axis
+        PASS [   0.011s] ( 389/1007) gpui gestures::tests::ongoing_scroll_starts_new_gesture_at_timeout_boundary
+        PASS [   0.010s] ( 390/1007) gpui gestures::tests::ongoing_scroll_supports_moved_only_platforms
+        PASS [   0.011s] ( 391/1007) gpui gestures::tests::ongoing_scroll_unlocks_when_direction_changes
+        PASS [   0.010s] ( 392/1007) gpui gestures::tests::predicted_overshoot_folds_into_the_fling_without_scrolling_backwards
+        PASS [   0.012s] ( 393/1007) gpui gestures::tests::predicted_positions_do_not_emit_false_reversals
+        PASS [   0.011s] ( 394/1007) gpui gestures::tests::predicted_positions_lead_the_pan_but_totals_converge_on_release
+        PASS [   0.010s] ( 395/1007) gpui gestures::tests::release_velocity_follows_sample_times_not_arrival
+        PASS [   0.011s] ( 396/1007) gpui gestures::tests::samples_before_a_pause_do_not_contribute_velocity
+        PASS [   0.010s] ( 397/1007) gpui gestures::tests::slow_release_does_not_start_momentum
+        PASS [   0.010s] ( 398/1007) gpui gestures::tests::spline_position_table_matches_the_bezier_curve
+        PASS [   0.010s] ( 399/1007) gpui gestures::tests::touch_beyond_slop_resolves_to_pan
+        PASS [   0.011s] ( 400/1007) gpui gestures::tests::touch_pan_locks_to_horizontal_axis
+        PASS [   0.331s] ( 401/1007) gpui executor::test::send_foreground_executor_submits_from_worker
+        PASS [   0.010s] ( 402/1007) gpui gestures::tests::touch_pan_stays_locked_to_its_initial_dominant_axis
+        PASS [   0.010s] ( 403/1007) gpui gestures::tests::touch_release_at_slop_still_resolves_to_tap
+        PASS [   0.013s] ( 404/1007) gpui gestures::tests::touch_release_beyond_slop_starts_and_ends_scroll_without_momentum
+        PASS [   0.010s] ( 405/1007) gpui gestures::tests::touch_within_slop_resolves_to_tap
+        PASS [   0.011s] ( 406/1007) gpui gestures::tests::unclaimed_long_press_can_still_become_a_pan
+        PASS [   0.011s] ( 407/1007) gpui gestures::tests::unclaimed_long_press_remains_a_tap_candidate
+        PASS [   0.010s] ( 408/1007) gpui gestures::tests::unclaimed_touch_drag_remains_a_pan_candidate
+        PASS [   0.010s] ( 409/1007) gpui gestures::tests::unrelated_touch_cannot_end_or_cancel_pending_touch
+        PASS [   0.012s] ( 410/1007) gpui image_format::tests::clipboard_preferences_rank_but_do_not_filter_formats
+        PASS [   0.010s] ( 411/1007) gpui image_format::tests::image_cache_identity_includes_declared_format
+        PASS [   0.011s] ( 412/1007) gpui image_format::tests::image_mime_types_are_canonical_and_open_ended
+        PASS [   0.014s] ( 413/1007) gpui input::tests::surrounding_text_replaces_nul_bytes
+        PASS [   0.013s] ( 414/1007) gpui input::tests::surrounding_text_uses_bytes_and_skips_marked_text
+        PASS [   0.015s] ( 415/1007) gpui input::tests::text_input_configuration_and_focus_state_are_forwarded_on_change
+        PASS [   0.014s] ( 416/1007) gpui input::tests::text_notifications_require_a_focused_input_and_track_field_changes
+        PASS [   0.015s] ( 417/1007) gpui interactive::test::test_multi_modifier_gesture_does_not_dispatch_standalone_modifier_binding
+        PASS [   0.014s] ( 418/1007) gpui interactive::test::test_on_events
+        PASS [   0.011s] ( 419/1007) gpui key_dispatch::tests::test_bindings_for_action_hides_targeted_unbind_in_active_context
+        PASS [   0.011s] ( 420/1007) gpui key_dispatch::tests::test_bindings_for_action_keeps_targeted_binding_outside_unbind_context
+        PASS [   0.014s] ( 421/1007) gpui key_dispatch::tests::test_capslock_change_and_modifier_press_in_one_event
+        PASS [   0.014s] ( 422/1007) gpui key_dispatch::tests::test_chord_overridden_by_its_first_keystroke_is_not_a_binding_for_its_action
+        PASS [   0.015s] ( 423/1007) gpui key_dispatch::tests::test_chord_that_breaks_another_does_not_inherit_its_timeout
+        PASS [   0.014s] ( 424/1007) gpui key_dispatch::tests::test_clearing_pending_input_invalidates_timeout_pause
+        PASS [   0.014s] ( 425/1007) gpui key_dispatch::tests::test_combined_shortcut_has_no_standalone_modifier
+        PASS [   0.017s] ( 426/1007) gpui key_dispatch::tests::test_consumed_modifier_preserves_pending_input
+        PASS [   0.013s] ( 427/1007) gpui key_dispatch::tests::test_drag_motion_cancels_modifier_tap_but_passive_motion_does_not
+        PASS [   0.014s] ( 428/1007) gpui key_dispatch::tests::test_external_drag_and_drop_cancel_modifier_taps
+        PASS [   0.012s] ( 429/1007) gpui key_dispatch::tests::test_ime_shortcut_candidates
+        PASS [   0.016s] ( 430/1007) gpui key_dispatch::tests::test_inactive_window_and_activation_change_cancel_pending_modifier_tap
+        PASS [   0.015s] ( 431/1007) gpui key_dispatch::tests::test_input_handler_pending
+        PASS [   0.013s] ( 432/1007) gpui key_dispatch::tests::test_input_preference_rechecked_after_interception
+        PASS [   0.013s] ( 433/1007) gpui key_dispatch::tests::test_intercepted_keystroke_does_not_reach_capture_listeners
+        PASS [   0.011s] ( 434/1007) gpui key_dispatch::tests::test_keybinding_for_action_bounds
+        PASS [   0.014s] ( 435/1007) gpui key_dispatch::tests::test_invalid_continuation_while_timeout_paused_replays_pending_input
+        PASS [   0.013s] ( 436/1007) gpui key_dispatch::tests::test_keystroke_input_preference
+        PASS [   0.014s] ( 437/1007) gpui key_dispatch::tests::test_keystroke_interceptors_can_consume_preferred_character_input
+        PASS [   0.013s] ( 438/1007) gpui key_dispatch::tests::test_overlay_after_base_restores_shadowed_picker_binding
+        PASS [   0.011s] ( 439/1007) gpui key_dispatch::tests::test_pending_has_binding_state
+        PASS [   0.015s] ( 440/1007) gpui key_dispatch::tests::test_pending_chords_are_disabled_by_context_depth
+        PASS [   0.014s] ( 441/1007) gpui key_dispatch::tests::test_pending_input_observers_notified_on_focus_change_and_blur
+        PASS [   0.014s] ( 442/1007) gpui key_dispatch::tests::test_pending_input_timeout_pauses_and_resumes
+        PASS [   0.013s] ( 443/1007) gpui key_dispatch::tests::test_pending_input_timeout_resets_when_binding_advances
+        PASS [   0.017s] ( 444/1007) gpui key_dispatch::tests::test_pending_input_timeout_dispatches_shorter_binding
+        PASS [   0.015s] ( 445/1007) gpui key_dispatch::tests::test_pending_input_timeout_resumes_when_owner_is_released
+        PASS [   0.013s] ( 446/1007) gpui key_dispatch::tests::test_pending_modifier_observed_when_binding_resolves
+        PASS [   0.014s] ( 447/1007) gpui key_dispatch::tests::test_pending_input_timeout_starts_when_binding_becomes_ambiguous
+        PASS [   0.013s] ( 448/1007) gpui key_dispatch::tests::test_printable_pending_input_replays_on_timeout
+        PASS [   0.013s] ( 449/1007) gpui key_dispatch::tests::test_raw_modifier_handler_can_suppress_observation
+        PASS [   0.015s] ( 450/1007) gpui key_dispatch::tests::test_pointer_and_capslock_input_cancel_pending_modifier_tap
+        PASS [   0.015s] ( 451/1007) gpui key_dispatch::tests::test_replayed_unbound_keystrokes_are_observed
+        PASS [   0.014s] ( 452/1007) gpui key_dispatch::tests::test_running_pending_input_timeout_resets_when_binding_advances
+        PASS [   0.013s] ( 453/1007) gpui key_dispatch::tests::test_standalone_modifier_dispatch
+        PASS [   0.014s] ( 454/1007) gpui key_dispatch::tests::test_standalone_modifier_tap_switches_input_modality_to_keyboard
+        PASS [   0.015s] ( 455/1007) gpui key_dispatch::tests::test_unbind_removes_only_its_action_from_pending_chords
+        PASS [   0.017s] ( 456/1007) gpui key_dispatch::tests::test_unbound_standalone_modifier_observation
+        PASS [   0.011s] ( 457/1007) gpui keymap::context::tests::test_actions_definition
+        PASS [   0.013s] ( 458/1007) gpui key_dispatch::tests::text_input_hides_cursor_until_mouse_motion
+        PASS [   0.010s] ( 459/1007) gpui keymap::context::tests::test_child_operator
+        PASS [   0.010s] ( 460/1007) gpui keymap::context::tests::test_is_superset
+        PASS [   0.011s] ( 461/1007) gpui keymap::context::tests::test_context_display
+        PASS [   0.012s] ( 462/1007) gpui keymap::context::tests::test_not_operator
+        PASS [   0.011s] ( 463/1007) gpui keymap::context::tests::test_parse_boolean_operators
+        PASS [   0.011s] ( 464/1007) gpui keymap::context::tests::test_parse_context
+        PASS [   0.013s] ( 465/1007) gpui keymap::context::tests::test_parse_context_rejects_unexpected_characters
+        PASS [   0.010s] ( 466/1007) gpui keymap::context::tests::test_parse_identifiers
+        PASS [   0.013s] ( 467/1007) gpui keymap::context::tests::test_parse_equality_operators
+        PASS [   0.011s] ( 468/1007) gpui keymap::context::tests::test_parse_negations
+        PASS [   0.011s] ( 469/1007) gpui keymap::context::tests::test_parse_parenthesized_expressions
+        PASS [   0.011s] ( 470/1007) gpui keymap::tests::test_bindings_for_action
+        PASS [   0.011s] ( 471/1007) gpui keymap::tests::test_bindings_for_action_keeps_binding_for_narrower_targeted_unbind
+        PASS [   0.010s] ( 472/1007) gpui keymap::tests::test_bindings_for_action_removes_binding_for_broader_targeted_unbind
+        PASS [   0.010s] ( 473/1007) gpui keymap::tests::test_context_precedence_with_same_source
+        PASS [   0.012s] ( 474/1007) gpui keymap::tests::test_bindings_for_action_respects_no_action_source_precedence
+        PASS [   0.010s] ( 475/1007) gpui keymap::tests::test_depth_precedence
+        PASS [   0.010s] ( 476/1007) gpui keymap::tests::test_disable_deeper
+        PASS [   0.011s] ( 477/1007) gpui keymap::tests::test_disable_weaker_sources_only
+        PASS [   0.011s] ( 478/1007) gpui keymap::tests::test_fail_to_disable
+        PASS [   0.010s] ( 479/1007) gpui keymap::tests::test_keymap
+        PASS [   0.011s] ( 480/1007) gpui keymap::tests::test_keymap_disabled
+        PASS [   0.013s] ( 481/1007) gpui keymap::tests::test_multiple_keystroke_binding_disabled
+        PASS [   0.011s] ( 482/1007) gpui keymap::tests::test_no_pending_match_for_null_in_deeper_context_added_first
+        PASS [   0.010s] ( 483/1007) gpui keymap::tests::test_override_multikey
+        PASS [   0.011s] ( 484/1007) gpui keymap::tests::test_overriding_prefix
+        PASS [   0.011s] ( 485/1007) gpui keymap::tests::test_pending_chord_respects_no_action_source_precedence
+        PASS [   0.011s] ( 486/1007) gpui keymap::tests::test_pending_match_enabled
+        PASS [   0.011s] ( 487/1007) gpui keymap::tests::test_pending_match_enabled_extended
+        PASS [   0.010s] ( 488/1007) gpui keymap::tests::test_pending_match_survives_null_in_shallower_context
+        PASS [   0.011s] ( 489/1007) gpui keymap::tests::test_possible_next_bindings_apply_disabling_by_context
+        PASS [   0.011s] ( 490/1007) gpui keymap::tests::test_possible_next_bindings_exclude_disabled_bindings_with_typed_input
+        PASS [   0.011s] ( 491/1007) gpui keymap::tests::test_possible_next_bindings_exclude_longer_chord_disabled_in_deeper_context
+        PASS [   0.013s] ( 492/1007) gpui keymap::tests::test_possible_next_bindings_exclude_null_bindings
+        PASS [   0.011s] ( 493/1007) gpui keymap::tests::test_possible_next_bindings_exclude_unbound_bindings
+        PASS [   0.011s] ( 494/1007) gpui keymap::tests::test_possible_next_bindings_keep_user_binding_over_base_keymap_null
+        PASS [   0.011s] ( 495/1007) gpui keymap::tests::test_simple_disable
+        PASS [   0.010s] ( 496/1007) gpui keymap::tests::test_source_precedence_sorting
+        PASS [   0.013s] ( 497/1007) gpui keymap::tests::test_targeted_unbind_ignores_target_context
+        PASS [   0.015s] ( 498/1007) gpui path::winding::tests::endpoints_balance
+        PASS [   0.011s] ( 499/1007) gpui path::winding::tests::huge_path_paints_only_visible_tiles
+        PASS [   0.010s] ( 500/1007) gpui path::winding::tests::non_finite_point_fails_path
+        PASS [   0.011s] ( 501/1007) gpui path::winding::tests::rectangle_is_nine_tiles
+        PASS [   0.015s] ( 502/1007) gpui path::winding::tests::overflowing_paths_are_skipped
+        PASS [   0.011s] ( 503/1007) gpui platform::app_menu::tests::app_menu_snapshot
+        PASS [   0.011s] ( 504/1007) gpui platform::app_menu::tests::test_menu
+        PASS [   0.010s] ( 505/1007) gpui platform::app_menu::tests::test_menu_item_builder
+        PASS [   0.016s] ( 506/1007) gpui platform::app_menu::tests::menu_shortcuts_follow_focus
+        PASS [   0.010s] ( 507/1007) gpui platform::atlas_tests::glyph_invalidation_flag_tracks_clears_and_glyph_removals_only
+        PASS [   0.011s] ( 508/1007) gpui platform::atlas_tests::only_successful_inserts_are_cached
+        PASS [   0.010s] ( 509/1007) gpui platform::atlas_tests::remove_and_clear_invalidate_keys
+        PASS [   0.010s] ( 510/1007) gpui platform::atlas_tests::remove_where_evicts_matching_entries
+        PASS [   0.010s] ( 511/1007) gpui platform::frame_signal_tests::disabled_profiling_does_not_capture_or_store_timestamps
+        PASS [   2.318s] ( 512/1007) gpui elements::img::tests::large_svg_raster_caps_pixels_without_changing_layout
+        PASS [   0.014s] ( 513/1007) gpui platform::keystroke::tests::display_keeps_the_function_modifier
+        PASS [   0.009s] ( 514/1007) gpui platform::keystroke::tests::test_parse_minus_key
+        PASS [   0.012s] ( 515/1007) gpui platform::keystroke::tests::test_binding_with_misplaced_separator_is_rejected
+        PASS [   0.014s] ( 516/1007) gpui platform::keystroke::tests::test_simulate_input_with_minus
+        PASS [   0.014s] ( 517/1007) gpui platform::test::window::tests::fullscreen_window_reports_fullscreen_bounds
+        PASS [   0.011s] ( 518/1007) gpui platform::tests::test_refresh_interval_from_hz
+        PASS [   0.014s] ( 519/1007) gpui platform::test::window::tests::maximized_window_opens_and_restores
+        PASS [   0.011s] ( 520/1007) gpui platform::tests::test_window_button_layout_linux_default
+        PASS [   0.010s] ( 521/1007) gpui platform::tests::test_window_button_layout_parse_all_invalid
+        PASS [   0.011s] ( 522/1007) gpui platform::tests::test_window_button_layout_parse_deduplicates_buttons_across_sides
+        PASS [   0.010s] ( 523/1007) gpui platform::tests::test_window_button_layout_parse_deduplicates_same_side_buttons
+        PASS [   0.011s] ( 524/1007) gpui platform::tests::test_window_button_layout_parse_elementary_style
+        PASS [   0.010s] ( 525/1007) gpui platform::tests::test_window_button_layout_parse_empty
+        PASS [   0.010s] ( 526/1007) gpui platform::tests::test_window_button_layout_parse_gnome_style
+        PASS [   0.011s] ( 527/1007) gpui platform::tests::test_window_button_layout_parse_intentionally_empty
+        PASS [   0.010s] ( 528/1007) gpui platform::tests::test_window_button_layout_parse_invalid_buttons
+        PASS [   0.011s] ( 529/1007) gpui platform::tests::test_window_button_layout_parse_left_only
+        PASS [   0.010s] ( 530/1007) gpui platform::tests::test_window_button_layout_parse_only_undrawn_gnome_buttons
+        PASS [   0.011s] ( 531/1007) gpui platform::tests::test_window_button_layout_parse_right_only
+        PASS [   0.011s] ( 532/1007) gpui platform::tests::test_window_button_layout_parse_standard
+        PASS [   0.012s] ( 533/1007) gpui platform::tests::test_window_button_layout_parse_undrawn_left_with_drawn_right
+        PASS [   0.010s] ( 534/1007) gpui platform::tests::test_window_button_layout_parse_with_whitespace
+        PASS [   0.011s] ( 535/1007) gpui platform::tests::test_window_button_layout_round_trip
+        PASS [   0.013s] ( 536/1007) gpui platform::threaded_dispatcher::tests::cancel_pending_timers_wakes_waiters_without_waiting_for_deadline
+        PASS [   0.011s] ( 537/1007) gpui platform::threaded_dispatcher::tests::is_idle_tracks_queued_work_but_ignores_undue_timers
+        PASS [   0.015s] ( 538/1007) gpui platform::threaded_dispatcher::tests::run_ready_main_tasks_advances_requeuing_work_one_batch_per_call
+        PASS [   0.014s] ( 539/1007) gpui platform::threaded_dispatcher::tests::run_ready_main_tasks_does_not_wait_for_background_handoffs
+        PASS [   0.012s] ( 540/1007) gpui platform::threaded_dispatcher::tests::run_until_idle_completes_background_to_main_handoffs
+        PASS [   0.013s] ( 541/1007) gpui platform::threaded_dispatcher::tests::run_until_returns_at_readiness_despite_requeuing_main_work
+        PASS [   0.012s] ( 542/1007) gpui platform::threaded_dispatcher::tests::run_until_waits_for_untracked_external_wakes
+        PASS [   0.015s] ( 543/1007) gpui platform::threaded_dispatcher::tests::spawn_blocking_tracks_work_until_completion_even_after_cancellation
+        PASS [   0.011s] ( 544/1007) gpui platform_scheduler::tests::block_with_timeout_returns_while_the_future_keeps_waking_itself
+        PASS [   0.010s] ( 545/1007) gpui platform_scheduler::tests::dedicated_builder_executor_uses_configured_name_and_priority
+        PASS [   0.009s] ( 546/1007) gpui platform_scheduler::tests::dedicated_executor_tasks_share_one_thread
+        PASS [   0.024s] ( 547/1007) gpui platform::threaded_dispatcher::tests::timers_fire_in_real_time
+        PASS [   0.011s] ( 548/1007) gpui platform_scheduler::tests::dedicated_builder_names_the_thread
+        PASS [   0.011s] ( 549/1007) gpui platform_scheduler::tests::high_priority_reaches_the_platform_and_pins_local_work
+        PASS [   0.011s] ( 550/1007) gpui platform_scheduler::tests::idle_polls_forward_timeout_and_budget_on_every_wake
+        PASS [   0.010s] ( 551/1007) gpui platform_scheduler::tests::platform_executors_share_scheduler
+        PASS [   0.015s] ( 552/1007) gpui platform_scheduler::tests::spawn_blocking_uses_a_separate_pool
+        PASS [   0.009s] ( 553/1007) gpui platform_scheduler::tests::spawn_dedicated_returns_not_send_future_output
+        PASS [   0.011s] ( 554/1007) gpui platform_scheduler::tests::spawn_dedicated_dropping_task_cancels_future
+        PASS [   0.009s] ( 555/1007) gpui platform_scheduler::tests::spawn_dedicated_runs_on_a_real_separate_thread
+        PASS [   0.010s] ( 556/1007) gpui platform_scheduler::tests::spawn_dedicated_thread_tears_down_after_work_completes
+        PASS [   0.010s] ( 557/1007) gpui queue::tests::all_tasks_get_yielded
+        PASS [   0.009s] ( 558/1007) gpui queue::tests::blocked_receivers_end_when_the_sender_drops
+        PASS [   0.010s] ( 559/1007) gpui queue::tests::new_high_prio_task_get_scheduled_quickly
+        PASS [   0.013s] ( 560/1007) gpui randomized_element_tree::tests::bounds_sample_within_range_and_reproduce_from_the_seed
+        PASS [   0.062s] ( 561/1007) gpui platform_scheduler::tests::spawn_dedicated_detached_child_outlives_root
+        PASS [   0.585s] ( 562/1007) gpui randomized_element_tree::tests::cached_frames_match_forced_refresh
+        PASS [   0.949s] ( 563/1007) gpui randomized_element_tree::tests::cached_updates_match_forced_refresh
+        PASS [   1.281s] ( 564/1007) gpui randomized_element_tree::tests::controls_exercise_input_and_paint
+        PASS [   0.518s] ( 565/1007) gpui randomized_element_tree::tests::every_mutation_matches_fresh_output
+        PASS [   0.026s] ( 566/1007) gpui randomized_element_tree::tests::generated_topologies_include_wide_deep_narrow_and_empty_trees
+        PASS [   2.552s] ( 567/1007) gpui randomized_element_tree::tests::cached_entities_match_rebuilding_layout
+        PASS [   3.415s] ( 568/1007) gpui randomized_element_tree::tests::cached_controls_match_forced_refresh
+        PASS [   0.020s] ( 569/1007) gpui randomized_element_tree::tests::lifecycle::first_frame_and_listener_lifetime
+        PASS [   0.016s] ( 570/1007) gpui randomized_element_tree::tests::lifecycle::rejected_prepaint_leaves_only_committed_output
+        PASS [   0.270s] ( 571/1007) gpui randomized_element_tree::tests::localized_recoloring_notifies_one_entity_until_its_subtree_is_exhausted
+        PASS [   0.018s] ( 572/1007) gpui randomized_element_tree::tests::randomized_element_ids_are_unique_and_stable
+        PASS [   1.470s] ( 573/1007) gpui randomized_element_tree::tests::incremental_frames_match_forced_refresh
+        PASS [   0.114s] ( 574/1007) gpui randomized_element_tree::tests::randomized_entities_and_work_counters_support_incremental_benchmarks
+        PASS [   3.147s] ( 575/1007) gpui randomized_element_tree::tests::controls_match_forced_refresh
+        PASS [   0.820s] ( 576/1007) gpui randomized_element_tree::tests::shrinkable_render_history
+        PASS [   0.013s] ( 577/1007) gpui scene::bounds_tree::tests::signed_zero_edges_touch_without_overlapping
+        PASS [   1.496s] ( 578/1007) gpui scene::bounds_tree::tests::test_clear_reuse
+        PASS [   0.023s] ( 579/1007) gpui scene::bounds_tree::tests::test_insert
+        PASS [   0.492s] ( 580/1007) gpui scene::bounds_tree::tests::test_negative_coordinates
+        PASS [   0.034s] ( 581/1007) gpui scene::bounds_tree::tests::test_nested_bounds_are_subsumed
+        PASS [   2.915s] ( 582/1007) gpui randomized_element_tree::tests::workspace_frames_match_forced_refresh
+        PASS [   1.276s] ( 583/1007) gpui scene::bounds_tree::tests::test_oracle_clusters
+        PASS [   1.331s] ( 584/1007) gpui scene::bounds_tree::tests::test_oracle_grid
+        PASS [   5.849s] ( 585/1007) gpui randomized_element_tree::tests::layout_cache_matches_rebuilding_every_frame
+        PASS [   2.178s] ( 586/1007) gpui scene::bounds_tree::tests::test_oracle_nested_growing
+        PASS [   6.865s] ( 587/1007) gpui randomized_element_tree::tests::randomized_element_tree_matches_full_render
+        PASS [   2.251s] ( 588/1007) gpui scene::bounds_tree::tests::test_oracle_overlap
+        PASS [   2.526s] ( 589/1007) gpui scene::bounds_tree::tests::test_oracle_nested_shrinking
+        PASS [   0.560s] ( 590/1007) gpui scene::bounds_tree::tests::test_random_iterations
+        PASS [   1.235s] ( 591/1007) gpui scene::bounds_tree::tests::test_oracle_overlay
+        PASS [   0.335s] ( 592/1007) gpui scene::bounds_tree::tests::test_touching_edges
+        PASS [   0.011s] ( 593/1007) gpui scene::bounds_tree::tests::test_union_keeps_exact_corners
+        PASS [   1.856s] ( 594/1007) gpui scene::bounds_tree::tests::test_oracle_stripes
+        PASS [   0.011s] ( 595/1007) gpui scene::composite::tests::conservative_visible_bounds_intersect_parent_clips_and_viewport
+        PASS [   0.011s] ( 596/1007) gpui scene::composite::tests::disjoint_nested_clips_skip_hidden_child_work
+        PASS [   0.011s] ( 597/1007) gpui scene::composite::tests::fully_hidden_groups_are_skipped_without_changing_draw_order
+        PASS [   0.011s] ( 598/1007) gpui scene::composite::tests::group_outside_the_viewport_is_skipped_without_changing_draw_order
+        PASS [   0.010s] ( 599/1007) gpui scene::composite::tests::nested_clip_is_the_intersection_of_parents
+        PASS [   0.010s] ( 600/1007) gpui scene::composite::tests::nested_composite_groups_intersect_parent_clips
+        PASS [   0.011s] ( 601/1007) gpui scene::composite::tests::optimized_path_bounds_scratch_to_visible_groups
+        PASS [   0.013s] ( 602/1007) gpui scene::composite::tests::overlapping_quads_keep_shared_order_after_a_hidden_group
+        PASS [   0.010s] ( 603/1007) gpui scene::composite::tests::partially_visible_nested_clip_keeps_overlapping_content
+        PASS [   0.010s] ( 604/1007) gpui scene::composite::tests::recording_is_off_by_default
+        PASS [   0.012s] ( 605/1007) gpui scene::composite::tests::reference_and_optimized_quads_match_within_one_channel_step
+        PASS [   0.010s] ( 606/1007) gpui scene::composite::tests::reference_path_counts_viewport_scratch_for_every_group
+        PASS [   0.010s] ( 607/1007) gpui scene::composite::tests::zero_opacity_groups_are_hidden
+        PASS [   0.013s] ( 608/1007) gpui scene::composite::tests::zero_opacity_parent_hides_nested_child_without_changing_draw_order
+        PASS [   0.010s] ( 609/1007) gpui scene::painted_frame::tests::a_custom_pass_is_never_recorded_or_matched
+        PASS [   0.010s] ( 610/1007) gpui scene::painted_frame::tests::a_group_with_another_opacity_does_not_match
+        PASS [   0.011s] ( 611/1007) gpui scene::painted_frame::tests::a_rebuilt_scene_matches_until_something_in_it_changes
+        PASS [   0.010s] ( 612/1007) gpui scene::tests::a_native_view_in_a_layer_is_covered_by_what_the_layer_paints_after_it
+        PASS [   0.011s] ( 613/1007) gpui scene::tests::a_native_view_painted_twice_is_kept_where_it_was_painted_first
+        PASS [   0.013s] ( 614/1007) gpui scene::tests::animated_sprite_behind_opaque_quad_is_kept
+        PASS [   0.010s] ( 615/1007) gpui scene::tests::batches_groups_mixed_kinds_ties_and_textures_in_draw_order
+        PASS [   0.010s] ( 616/1007) gpui scene::tests::counts_finished_instances_not_layer_commands_or_batches
+        PASS [   0.011s] ( 617/1007) gpui scene::tests::cull_occluded_prefix_and_active_occluders_preserve_tail_and_order_rules
+        PASS [   0.011s] ( 618/1007) gpui scene::tests::fully_clipped_nested_layers_are_culled_without_disturbing_draw_order
+        PASS [   0.011s] ( 619/1007) gpui scene::tests::large_panel_under_twelve_opaque_cards_still_culls_background
+        PASS [   0.010s] ( 620/1007) gpui scene::tests::layers_are_drawn_in_paint_order
+        PASS [   0.010s] ( 621/1007) gpui scene::tests::native_view_disables_occlusion_culling
+        PASS [   0.010s] ( 622/1007) gpui scene::tests::nested_layers_are_drawn_above_their_parents
+        PASS [   0.011s] ( 623/1007) gpui scene::tests::occluded_nested_layers_are_culled_preserving_draw_order
+        PASS [   0.010s] ( 624/1007) gpui scene::tests::partially_overlapping_and_edge_primitives_are_kept
+        PASS [   0.010s] ( 625/1007) gpui scene::tests::quads_with_a_continuous_corner_do_not_occlude
+        PASS [   0.010s] ( 626/1007) gpui scene::tests::replayed_layers_preserve_batching_across_frames
+        PASS [   0.010s] ( 627/1007) gpui scene::tests::rounded_bordered_and_translucent_quads_do_not_occlude
+        PASS [   0.010s] ( 628/1007) gpui scene::tests::sort_in_place_matches_stable_sort_across_dense_sparse_and_small_inputs
+        PASS [   0.014s] ( 629/1007) gpui scene::tests::views_report_culled_primitives_and_custom_passes
+        PASS [   0.010s] ( 630/1007) gpui seeds::tests::seeds_follow_iterations_explicit_seeds_and_seed_variable
+        PASS [   1.449s] ( 631/1007) gpui scene::bounds_tree::tests::test_scaled_pixels_edge_values
+        PASS [   0.012s] ( 632/1007) gpui spring::tests::animation_phases_interpolate_over_arbitrary_ranges
+        PASS [   0.013s] ( 633/1007) gpui spring::tests::hsla_interpolation_takes_the_shortest_hue_path
+        PASS [   0.010s] ( 634/1007) gpui spring::tests::propagators_compose_and_have_expected_determinant
+        PASS [   0.010s] ( 635/1007) gpui spring::tests::sampled_easing_has_exact_endpoints_and_can_overshoot
+        PASS [   0.014s] ( 636/1007) gpui spring::tests::ramp_tracks_steady_state_lag
+        PASS [   0.010s] ( 637/1007) gpui spring::tests::settle_time_accounts_for_motion_outside_an_instantaneous_tolerance
+        PASS [   0.011s] ( 638/1007) gpui spring::tests::settle_time_is_conservative_for_every_damping_regime
+        PASS [   0.010s] ( 639/1007) gpui spring::tests::settling_requires_low_velocity
+        PASS [   0.010s] ( 640/1007) gpui spring::tests::spring_targets_resolve_typed_outputs
+        PASS [   0.010s] ( 641/1007) gpui spring::tests::step_preserves_semigroup_for_every_damping_regime
+        PASS [   0.011s] ( 642/1007) gpui spring::tests::undamped_spring_never_settles
+        PASS [   0.010s] ( 643/1007) gpui style::tests::test_basic_highlight_style_combination
+        PASS [   0.012s] ( 644/1007) gpui style::tests::test_combine_highlights
+        PASS [   0.011s] ( 645/1007) gpui style::tests::test_combine_highlights_applies_overlaps_in_argument_order
+        PASS [   0.011s] ( 646/1007) gpui style::tests::test_overlapping_highlights_compound_fade_out
+        PASS [   0.012s] ( 647/1007) gpui style::tests::test_text_style_refinement
+        PASS [   0.014s] ( 648/1007) gpui styled::tests::text_decoration_none_removes_an_inherited_underline
+        PASS [   0.014s] ( 649/1007) gpui styled::tests::text_decoration_none_removes_the_underline_on_hover
+        PASS [   0.012s] ( 650/1007) gpui subscription::tests::backward_cancellation_releases_nested_subscription
+        PASS [   0.011s] ( 651/1007) gpui subscription::tests::dropping_nested_subscription
+        PASS [   0.011s] ( 652/1007) gpui subscription::tests::dropping_single_nested_subscription
+        PASS [   0.011s] ( 653/1007) gpui subscription::tests::single_backward_cancellation_releases_nested_subscription
+        PASS [   0.011s] ( 654/1007) gpui subscription::tests::test_activation_after_drop_during_retain
+        PASS [   0.012s] ( 655/1007) gpui subscription::tests::test_callback_dropped_by_earlier_callback_does_not_fire
+        PASS [   0.012s] ( 656/1007) gpui subscription::tests::test_immediate_and_pending_insertions
+        PASS [   0.013s] ( 657/1007) gpui subscription::tests::test_self_drop_during_callback
+        PASS [   0.012s] ( 658/1007) gpui subscription::tests::test_single_activation_after_drop_during_retain
+        PASS [   0.010s] ( 659/1007) gpui subscription::tests::test_single_immediate_and_pending_insertions
+        PASS [   1.158s] ( 660/1007) gpui scene::bounds_tree::tests::test_zero_and_negative_sizes
+        PASS [   0.011s] ( 661/1007) gpui subscription::tests::test_unsubscribe_during_callback_with_insert
+        PASS [   0.012s] ( 662/1007) gpui subscription::tests::test_subscription_drop
+        PASS [   0.015s] ( 663/1007) gpui svg_renderer::tests::capping_large_svg_rasters_preserves_the_thin_side
+        PASS [   0.017s] ( 664/1007) gpui svg_renderer::tests::generic_family_uses_the_platform_mapping
+        PASS [   0.050s] ( 665/1007) gpui svg_renderer::tests::capped_svg_raster_keeps_the_far_edge
+        PASS [   0.024s] ( 666/1007) gpui svg_renderer::tests::large_svg_raster_has_the_requested_size
+        PASS [   0.015s] ( 667/1007) gpui svg_renderer::tests::missing_family_retains_weight_and_style
+        PASS [   0.017s] ( 668/1007) gpui svg_renderer::tests::parsed_svgs_leave_font_data_reuse_to_the_backend
+        PASS [   0.012s] ( 669/1007) gpui svg_renderer::tests::preserves_aspect_ratio_for_width_constrained_size
+        PASS [   0.062s] ( 670/1007) gpui svg_renderer::tests::measured_text_width_matches_rasterized_advance
+        PASS [   0.011s] ( 671/1007) gpui svg_renderer::tests::renders_gzip_compressed_svg
+        PASS [   0.011s] ( 672/1007) gpui svg_renderer::tests::renders_parsed_svg_at_requested_size
+        PASS [   0.013s] ( 673/1007) gpui svg_renderer::tests::svg_raster_averages_colors_by_coverage
+        PASS [   0.018s] ( 674/1007) gpui svg_renderer::tests::svg_images_only_resolve_inline_data
+        PASS [   0.013s] ( 675/1007) gpui svg_renderer::tests::svg_text_falls_back_to_format_13_glyphs
+        PASS [   0.019s] ( 676/1007) gpui svg_renderer::tests::text_with_split_glyph_clusters_in_mixed_fonts_does_not_panic
+        PASS [   0.029s] ( 677/1007) gpui svg_renderer::tests::wide_svg_supersamples_within_the_pixel_budget
+        PASS [   0.018s] ( 678/1007) gpui taffy::tests::baseline_aligned_items_align_the_first_line_of_their_text
+        PASS [   0.047s] ( 679/1007) gpui svg_renderer::tests::width_constrained_raster_has_the_requested_width
+        PASS [   0.010s] ( 680/1007) gpui taffy::tests::border_widths_to_taffy_use_stroke_snapping
+        PASS [   0.016s] ( 681/1007) gpui taffy::tests::element_ids_reused_by_different_elements
+        PASS [   0.016s] ( 682/1007) gpui taffy::tests::hidden_element_is_laid_out_again_when_shown
+        PASS [   0.017s] ( 683/1007) gpui taffy::tests::measured_leaf_is_measured_again_only_when_its_key_changes
+        PASS [   0.014s] ( 684/1007) gpui taffy::tests::measured_leaf_updates_when_scale_factor_changes
+        PASS [   0.013s] ( 685/1007) gpui taffy::tests::measurement_limit_is_the_largest_size_that_fits
+        PASS [   0.015s] ( 686/1007) gpui taffy::tests::rem_size_changes_resolve_lengths_again
+        PASS [   1.148s] ( 687/1007) gpui svg_renderer::tests::displacement_map_with_layer_wider_than_filter_region_does_not_panic
+        PASS [   0.015s] ( 688/1007) gpui taffy::tests::root_is_detached_from_a_parent_no_longer_requested
+        PASS [   0.013s] ( 689/1007) gpui taffy::tests::stretched_root_style_is_restored_when_its_node_is_reused
+        PASS [   0.016s] ( 690/1007) gpui taffy::tests::text_fits_its_measured_width_at_fractional_scale
+        PASS [   0.022s] ( 691/1007) gpui taffy::tests::text_is_measured_again_only_when_it_changes
+        PASS [   0.016s] ( 692/1007) gpui taffy::tests::text_is_measured_again_when_fonts_are_added
+        PASS [   0.011s] ( 693/1007) gpui text_system::font_face_info::tests::colr_layer_glyphs_are_color_glyphs
+        PASS [   0.014s] ( 694/1007) gpui text_system::font_face_info::tests::colr_paint_graphs_are_color_glyphs_only_where_drawn
+        PASS [   0.011s] ( 695/1007) gpui text_system::font_face_info::tests::empty_bitmap_does_not_borrow_the_next_glyphs_image
+        PASS [   0.014s] ( 696/1007) gpui text_system::font_face_info::tests::fallback_class_follows_fixed_pitch
+        PASS [   0.013s] ( 697/1007) gpui text_system::font_face_info::tests::missing_palette_and_disabled_bitmaps_do_not_mark_color_glyphs
+        PASS [   1.103s] ( 698/1007) gpui taffy::tests::evicted_nodes_do_not_accumulate_when_ids_change_every_frame
+        PASS [   0.011s] ( 699/1007) gpui text_system::font_face_info::tests::sbix_follows_duplicate_images_but_stops_on_cycles
+        PASS [   0.011s] ( 700/1007) gpui text_system::font_face_info::tests::unusable_palettes_do_not_mark_color_glyphs
+        PASS [   0.010s] ( 701/1007) gpui text_system::font_features::tests::deserializing_skips_invalid_tags
+        PASS [   0.010s] ( 702/1007) gpui text_system::font_features::tests::feature_tags_are_four_ascii_letters_or_digits
+        PASS [   0.011s] ( 703/1007) gpui text_system::font_resolution_tests::caches_resolved_font_fallbacks
+        PASS [   0.011s] ( 704/1007) gpui text_system::font_resolution_tests::reverse_lookup_keeps_the_first_direct_match_until_font_installation
+        PASS [   0.011s] ( 705/1007) gpui text_system::font_resolution_tests::window_text_system_caches_font_resolution_and_metrics
+        PASS [   3.846s] ( 706/1007) gpui scene::bounds_tree::tests::test_oracle_random
+        PASS [   0.016s] ( 707/1007) gpui text_system::line::tests::default_color_decorations_continue_while_the_text_color_stays
+        PASS [   0.051s] ( 708/1007) gpui text_system::line::tests::cursor_matches_compacted_source_spans
+        PASS [   0.016s] ( 709/1007) gpui text_system::line::tests::reordered_decorations_follow_source_clusters
+        PASS [   0.015s] ( 710/1007) gpui text_system::line::tests::strikethrough_stays_in_place_on_the_text_as_line_height_grows
+        PASS [   0.018s] ( 711/1007) gpui text_system::line::tests::test_aligned_wrapped_decorations
+        PASS [   0.011s] ( 712/1007) gpui text_system::line::tests::test_cursor_empty_chunks_and_repeated_boundaries
+        PASS [   0.012s] ( 713/1007) gpui text_system::line::tests::test_cursor_matches_successive_splits_at_ordered_boundaries
+        PASS [   0.011s] ( 714/1007) gpui text_system::line::tests::test_cursor_partitions_one_decoration_across_three_chunks
+        PASS [   0.012s] ( 715/1007) gpui text_system::line::tests::test_cursor_preserves_existing_visual_order_splitting
+        PASS [   0.011s] ( 716/1007) gpui text_system::line::tests::test_cursor_preserves_shaping_metadata_across_runs
+        PASS [   0.053s] ( 717/1007) gpui text_system::line::tests::test_cursor_rejects_invalid_boundaries
+        PASS [   0.038s] ( 718/1007) gpui text_system::line::tests::test_lines_outside_the_content_mask_paint_the_same_glyphs
+        PASS [   0.011s] ( 719/1007) gpui text_system::line::tests::test_split_at_decorations
+        PASS [   0.011s] ( 720/1007) gpui text_system::line::tests::test_split_at_descending_glyph_indices
+        PASS [   0.011s] ( 721/1007) gpui text_system::line::tests::test_split_at_glyph_rebasing
+        PASS [   0.011s] ( 722/1007) gpui text_system::line::tests::test_split_at_invariants
+        PASS [   0.027s] ( 723/1007) gpui text_system::line::tests::test_underline_handler_matches_default_paint
+        PASS [   0.015s] ( 724/1007) gpui text_system::line::tests::test_underline_handler_matches_wrapped_paint
+        PASS [   0.015s] ( 725/1007) gpui text_system::line::tests::test_underline_handler_reports_zero_advance_geometry
+        PASS [   1.461s] ( 726/1007) gpui taffy::tests::retained_text_matches_rebuilt_frames
+        PASS [   0.017s] ( 727/1007) gpui text_system::line::tests::wrapped_paint_uses_fractional_row_origins
+        PASS [   0.031s] ( 728/1007) gpui text_system::line_layout::tests::a_full_cache_returns_uncached_layouts
+        PASS [   0.012s] ( 729/1007) gpui text_system::line_layout::tests::aligned_glyph_edges_are_half_open
+        PASS [   0.012s] ( 730/1007) gpui text_system::line_layout::tests::arabic_digits_keep_ltr_digits_between_rtl_letters
+        PASS [   0.156s] ( 731/1007) gpui text_system::line::tests::test_underline_stays_on_its_glyph_on_long_lines
+        PASS [   0.022s] ( 732/1007) gpui text_system::line_layout::tests::binary_search_row_hit_testing_matches_linear_scan
+        PASS [   0.011s] ( 733/1007) gpui text_system::line_layout::tests::closest_caret_uses_the_first_glyph_of_a_cluster
+        PASS [   0.012s] ( 734/1007) gpui text_system::line_layout::tests::closest_index_for_rtl_caret_skips_other_glyphs_in_the_cluster
+        PASS [   0.013s] ( 735/1007) gpui text_system::line_layout::tests::closest_index_outside_mixed_and_wrapped_rows_keeps_existing_edges
+        PASS [   0.011s] ( 736/1007) gpui text_system::line_layout::tests::closest_index_outside_rtl_row_uses_visual_caret_edges
+        PASS [   0.011s] ( 737/1007) gpui text_system::line_layout::tests::emoji_cluster_is_one_visual_step
+        PASS [   0.011s] ( 738/1007) gpui text_system::line_layout::tests::empty_aligned_line_position_for_index_matches_alignment
+        PASS [   0.018s] ( 739/1007) gpui text_system::line_layout::tests::fractional_row_edges_are_half_open
+        PASS [   0.092s] ( 740/1007) gpui text_system::line_layout::tests::churn_and_font_replacement_stay_within_the_byte_budget
+        PASS [   0.011s] ( 741/1007) gpui text_system::line_layout::tests::index_for_position_past_line_width
+        PASS [   0.175s] ( 742/1007) gpui text_system::line_layout::tests::frame_cache_matches_fresh_layouts
+        PASS [   0.012s] ( 743/1007) gpui text_system::line_layout::tests::layouts_held_outside_the_cache_outlive_frames_that_dont_use_them
+        PASS [   0.011s] ( 744/1007) gpui text_system::line_layout::tests::ltr_run_direction_and_visual_steps_follow_increasing_indices
+        PASS [   0.011s] ( 745/1007) gpui text_system::line_layout::tests::mixed_runs_keep_a_direction_per_shaped_cluster
+        PASS [   0.198s] ( 746/1007) gpui text_system::line_layout::tests::layout_buffers_shrink_to_recent_demand_after_a_spike
+        PASS [   0.012s] ( 747/1007) gpui text_system::line_layout::tests::mixed_selection_returns_one_rectangle_per_visual_span
+        PASS [   0.028s] ( 748/1007) gpui text_system::line_layout::tests::repeated_hits_before_the_first_replay_range_keep_bounded_history
+        PASS [   0.012s] ( 749/1007) gpui text_system::line_layout::tests::replay_keeps_layouts_first_requested_outside_the_range
+        PASS [   0.011s] ( 750/1007) gpui text_system::line_layout::tests::rewrapping_above_budget_keeps_the_lookup_text_borrowed
+        PASS [   0.011s] ( 751/1007) gpui text_system::line_layout::tests::rtl_carets_keep_existing_lookup_for_unordered_positions
+        PASS [   0.011s] ( 752/1007) gpui text_system::line_layout::tests::rtl_run_direction_and_visual_steps_follow_paint_order
+        PASS [   0.011s] ( 753/1007) gpui text_system::line_layout::tests::rtl_selection_bounds_keep_a_positive_width
+        PASS [   0.011s] ( 754/1007) gpui text_system::line_layout::tests::shape_line_shares_its_text_with_the_layout_cache
+        PASS [   0.011s] ( 755/1007) gpui text_system::line_layout::tests::shaped_glyphs_tracks_position_order_without_growing
+        PASS [   0.012s] ( 756/1007) gpui text_system::line_layout::tests::single_run_matches_split_style_with_soft_wraps
+        PASS [   0.131s] ( 757/1007) gpui text_system::line_layout::tests::reordered_rows_match_flat_cells
+        PASS [   0.011s] ( 758/1007) gpui text_system::line_layout::tests::split_preserves_glyph_order_across_run_joins
+        PASS [   0.010s] ( 759/1007) gpui text_system::line_layout::tests::test_force_width_base_after_combining_mark
+        PASS [   0.011s] ( 760/1007) gpui text_system::line_layout::tests::test_force_width_combining_mark_after_within_tolerance_base
+        PASS [   0.012s] ( 761/1007) gpui text_system::line_layout::tests::test_force_width_combining_marks_not_advanced
+        PASS [   0.013s] ( 762/1007) gpui text_system::line_layout::tests::test_force_width_corrects_drifted_base_positions
+        PASS [   0.013s] ( 763/1007) gpui text_system::line_layout::tests::test_force_width_latin_unchanged
+        PASS [   0.012s] ( 764/1007) gpui text_system::line_layout::tests::test_force_width_line_ends_after_its_last_cell
+        PASS [   0.011s] ( 765/1007) gpui text_system::line_layout::tests::test_force_width_multiple_combining_marks
+        PASS [   0.011s] ( 766/1007) gpui text_system::line_layout::tests::test_wrap_ignores_breaks_inside_shaped_clusters
+        PASS [   0.014s] ( 767/1007) gpui text_system::line_layout::tests::test_wrap_cache_distinguishes_max_lines
+        PASS [   0.011s] ( 768/1007) gpui text_system::line_layout::tests::test_wrap_ignores_the_sign_of_a_zero_wrap_width_in_the_cache
+        PASS [   0.011s] ( 769/1007) gpui text_system::line_layout::tests::test_wrap_preserves_shaped_clusters
+        PASS [   0.014s] ( 770/1007) gpui text_system::line_layout::tests::test_wrap_right_to_left_text
+        PASS [   0.074s] ( 771/1007) gpui text_system::line_layout::tests::unicode_carets_match_cluster_starts
+        PASS [   0.070s] ( 772/1007) gpui text_system::line_layout::tests::unicode_wrapping_matches_indivisible_spans
+        PASS [   0.012s] ( 773/1007) gpui text_system::line_layout::tests::unicode_wrapping_preserves_overlapping_clusters
+        PASS [   0.013s] ( 774/1007) gpui text_system::line_layout::tests::unwrapped_rtl_and_mixed_end_of_line_caret_matches_alignment
+        PASS [   0.011s] ( 775/1007) gpui text_system::line_layout::tests::visual_row_content_width
+        PASS [   0.012s] ( 776/1007) gpui text_system::line_layout::tests::visual_row_final_caret
+        PASS [   0.011s] ( 777/1007) gpui text_system::line_layout::tests::visual_row_fragments_and_affinity
+        PASS [   0.012s] ( 778/1007) gpui text_system::line_layout::tests::visual_row_source_lookup
+        PASS [   0.011s] ( 779/1007) gpui text_system::line_layout::tests::visual_row_split_rebases_both_halves
+        PASS [   0.012s] ( 780/1007) gpui text_system::line_layout::tests::visual_row_vertical_edges
+        PASS [   0.014s] ( 781/1007) gpui text_system::line_layout::tests::visual_steps_keep_the_first_occurrence_of_each_cluster
+        PASS [   0.013s] ( 782/1007) gpui text_system::line_layout::tests::wrap_fit_checks_out_of_order_glyphs_past_the_line_width
+        PASS [   0.011s] ( 783/1007) gpui text_system::line_layout::tests::wrap_plan_is_lazy_and_shared_across_widths_and_frames
+        PASS [   0.012s] ( 784/1007) gpui text_system::line_layout::tests::wrapped_line_visual_step_crosses_rows
+        PASS [   0.015s] ( 785/1007) gpui text_system::line_layout::tests::wrapped_lines_leave_room_for_unwrapped_ones
+        PASS [   0.014s] ( 786/1007) gpui text_system::line_layout::tests::wrapped_mixed_bidi_visual_step_crosses_rows
+        PASS [   0.012s] ( 787/1007) gpui text_system::line_layout::tests::wrapped_rtl_compares_the_same_fractional_width_that_it_paints
+        PASS [   0.013s] ( 788/1007) gpui text_system::line_layout::tests::wrapped_rtl_keeps_a_cluster_split_across_fonts_on_one_row
+        PASS [   0.011s] ( 789/1007) gpui text_system::line_layout::tests::wrapped_rtl_prefers_words_and_clamps_the_logical_tail
+        PASS [   0.011s] ( 790/1007) gpui text_system::line_layout::tests::wrapped_rtl_puts_the_logical_prefix_in_the_first_row
+        PASS [   0.012s] ( 791/1007) gpui text_system::line_layout::tests::wrapped_rtl_steps_past_zero_width_marks_in_source_order
+        PASS [   0.013s] ( 792/1007) gpui text_system::line_layout::tests::wrapped_rtl_visual_step_crosses_rows
+        PASS [   0.012s] ( 793/1007) gpui text_system::line_layout::tests::wrapped_selection_keeps_first_cluster_positions_across_runs
+        PASS [   0.013s] ( 794/1007) gpui text_system::line_layout::tests::wrapped_selection_splits_start_and_end_onto_their_rows
+        PASS [   0.012s] ( 795/1007) gpui text_system::line_layout::tests::wrapped_word_is_split_again_if_it_still_overflows
+        PASS [   0.028s] ( 796/1007) gpui text_system::line_wrapper::tests::clamping_counts_hard_and_soft_rows
+        PASS [   0.014s] ( 797/1007) gpui text_system::line_wrapper::tests::font_installation_evicts_idle_widths_and_rejects_late_returns
+        PASS [   0.016s] ( 798/1007) gpui text_system::line_wrapper::tests::oversized_width_cache_is_discarded_only_on_return
+        PASS [   0.012s] ( 799/1007) gpui text_system::line_wrapper::tests::test_emergency_wrap_elements_and_graphemes
+        PASS [   0.011s] ( 800/1007) gpui text_system::line_wrapper::tests::test_emergency_wrap_exact_boundaries
+        PASS [   0.088s] ( 801/1007) gpui text_system::line_layout::tests::wrapping_matches_greedy_word_fit
+        PASS [   0.013s] ( 802/1007) gpui text_system::line_wrapper::tests::test_emergency_wrap_preserves_graphemes
+        PASS [   0.014s] ( 803/1007) gpui text_system::line_wrapper::tests::test_extra_columns_overflow_guard
+        PASS [   0.014s] ( 804/1007) gpui text_system::line_wrapper::tests::test_multiline_truncation_fits_within_wrapped_lines
+        PASS [   0.014s] ( 805/1007) gpui text_system::line_wrapper::tests::test_multiline_truncation_newline_fits_exactly
+        PASS [   0.014s] ( 806/1007) gpui text_system::line_wrapper::tests::test_multiline_truncation_newline_on_last_line
+        PASS [   0.013s] ( 807/1007) gpui text_system::line_wrapper::tests::test_multiline_truncation_no_truncation_needed
+        PASS [   0.012s] ( 808/1007) gpui text_system::line_wrapper::tests::test_multiline_truncation_preserves_breaks_after_empty_lines
+        PASS [   0.013s] ( 809/1007) gpui text_system::line_wrapper::tests::test_multiline_truncation_preserves_graphemes
+        PASS [   0.013s] ( 810/1007) gpui text_system::line_wrapper::tests::test_multiline_truncation_three_lines
+        PASS [   0.013s] ( 811/1007) gpui text_system::line_wrapper::tests::test_multiline_truncation_trailing_newline
+        PASS [   0.012s] ( 812/1007) gpui text_system::line_wrapper::tests::test_multiline_truncation_with_newlines
+        PASS [   0.012s] ( 813/1007) gpui text_system::line_wrapper::tests::test_truncate_line_end
+        PASS [   0.013s] ( 814/1007) gpui text_system::line_wrapper::tests::test_truncate_line_middle
+        PASS [   0.014s] ( 815/1007) gpui text_system::line_wrapper::tests::test_truncate_line_start
+        PASS [   0.014s] ( 816/1007) gpui text_system::line_wrapper::tests::test_truncate_multiple_runs_end
+        PASS [   0.014s] ( 817/1007) gpui text_system::line_wrapper::tests::test_truncate_multiple_runs_start
+        PASS [   0.012s] ( 818/1007) gpui text_system::line_wrapper::tests::test_truncate_runs_preserves_affix_style
+        PASS [   0.014s] ( 819/1007) gpui text_system::line_wrapper::tests::test_truncation_preserves_graphemes
+        PASS [   0.015s] ( 820/1007) gpui text_system::line_wrapper::tests::test_wrap_line
+        PASS [   0.012s] ( 821/1007) gpui text_system::line_wrapper::tests::test_wrap_line_break_opportunities
+        PASS [   0.013s] ( 822/1007) gpui text_system::line_wrapper::tests::truncation_respects_hard_breaks
+        PASS [   0.085s] ( 823/1007) gpui text_system::line_wrapper::tests::truncation_matches_styled_graphemes
+        PASS [   0.083s] ( 824/1007) gpui text_system::line_wrapper::tests::wrapped_truncation_fits_without_a_second_clamp
+        PASS [   0.012s] ( 825/1007) gpui text_system::line_wrapper_pool_tests::pooled_line_wrappers_do_not_retain_text_system
+        PASS [   0.013s] ( 826/1007) gpui text_system::line_wrapper_pool_tests::wrapper_pool_evicts_the_least_recently_returned_size
+        PASS [   0.018s] ( 827/1007) gpui text_system::line_wrapper_pool_tests::wrapper_pool_is_bounded_across_sizes
+        PASS [   0.016s] ( 828/1007) gpui text_system::missing_glyph_tests::bounds_retained_missing_glyphs
+        PASS [   0.011s] ( 829/1007) gpui text_system::missing_glyph_tests::dropping_receiver_closes_and_clears_reports
+        PASS [   0.092s] ( 830/1007) gpui text_system::line_wrapper::tests::wrapping_agrees_with_shaping
+        PASS [   0.011s] ( 831/1007) gpui text_system::missing_glyph_tests::missing_glyphs_are_reported_once_per_grapheme_with_their_run_class
+        PASS [   0.013s] ( 832/1007) gpui text_system::raster_bounds_tests::add_fonts_clears_cached_raster_bounds
+        PASS [   0.014s] ( 833/1007) gpui util::tests::test_device_pixel_helpers
+        PASS [   0.012s] ( 834/1007) gpui util::tests::test_round_half_toward_zero
+        PASS [   0.011s] ( 835/1007) gpui util::tests::test_round_half_toward_zero_f64
+        PASS [   0.013s] ( 836/1007) gpui util::tests::test_with_timeout
+        PASS [   0.011s] ( 837/1007) gpui window::a11y::tests::accessibility_enabled_is_independent_of_activation
+        PASS [   0.010s] ( 838/1007) gpui window::a11y::tests::active_descendant_honored_for_deep_descendant
+        PASS [   0.011s] ( 839/1007) gpui window::a11y::tests::active_descendant_honored_when_container_focused
+        PASS [   0.012s] ( 840/1007) gpui window::a11y::tests::active_descendant_ignored_when_focus_in_other_subtree
+        PASS [   0.106s] ( 841/1007) gpui text_system::raster_bounds_tests::raster_bounds_never_exceeds_its_cap
+        PASS [   0.011s] ( 842/1007) gpui window::a11y::tests::active_descendant_ignored_when_nothing_focused
+        PASS [   0.014s] ( 843/1007) gpui window::a11y::tests::active_descendant_in_unfocused_subtree_keeps_real_focus
+        PASS [   0.012s] ( 844/1007) gpui window::a11y::tests::focus_is_ancestor_excludes_self_and_non_ancestors
+        PASS [   0.014s] ( 845/1007) gpui window::a11y::tests::inner_rollback_preserves_the_open_parent_and_earlier_children
+        PASS [   0.013s] ( 846/1007) gpui window::a11y::tests::nested_rollbacks_restore_each_focus_mapping_in_reverse_order
+        PASS [   0.019s] ( 847/1007) gpui window::a11y::tests::outer_rollback_discards_committed_inner_nodes_and_registrations
+        PASS [   0.054s] ( 848/1007) gpui window::a11y::tests::multiple_active_descendant_claims_panic_in_debug
+        PASS [   0.013s] ( 849/1007) gpui window::a11y::tests::regular_focus_used_when_no_active_descendant
+        PASS [   0.015s] ( 850/1007) gpui window::a11y::tests::rollback_keeps_an_earlier_active_descendant
+        PASS [   0.054s] ( 851/1007) gpui window::a11y::tests::rejected_duplicate_preserves_existing_bounds
+        PASS [   0.056s] ( 852/1007) gpui window::a11y::tests::set_active_descendant_on_focused_node
+        PASS [   0.050s] ( 853/1007) gpui window::a11y::tests::set_focus_without_set_focusable
+        PASS [   0.049s] ( 854/1007) gpui window::a11y::tests::setting_focus_twice_panics_in_debug
+        PASS [   0.018s] ( 855/1007) gpui window::focus::tests::test_focus_handle_dispatch_keeps_the_callers_propagation
+        PASS [   0.014s] ( 856/1007) gpui window::frame_records::tests::finish_frame_sweeps_deep_tree_iteratively
+        PASS [   0.051s] ( 857/1007) gpui window::a11y::tests::two_siblings_claiming_active_descendant
+        PASS [   0.013s] ( 858/1007) gpui window::frame_records::tests::rollback_preserves_reused_child_inside_newly_allocated_parent
+        PASS [   0.011s] ( 859/1007) gpui window::image_atlas::tests::dropping_an_animation_releases_its_weak_reference_with_the_last_tile
+        PASS [   0.063s] ( 860/1007) gpui window::image_atlas::tests::capped_svg_crops_include_the_last_texel
+        PASS [   0.014s] ( 861/1007) gpui window::image_atlas::tests::exact_svg_crop_stays_inside_the_fractional_image_edge
+        PASS [   0.015s] ( 862/1007) gpui window::image_atlas::tests::fully_clipped_svg_skips_requests_and_releases_active_tiles
+        PASS [   0.013s] ( 863/1007) gpui window::image_atlas::tests::image_crop_skips_empty_source_tile
+        PASS [   0.014s] ( 864/1007) gpui window::image_atlas::tests::monochrome_svg_respects_atlas_limit
+        PASS [   0.015s] ( 865/1007) gpui window::image_atlas::tests::svg_image_respects_atlas_limit
+        PASS [   0.015s] ( 866/1007) gpui window::image_atlas::tests::test_app_drop_image_with_none_reaches_current_window_and_respects_cached_paint
+        PASS [   0.014s] ( 867/1007) gpui window::image_atlas::tests::test_drop_image_survives_repaint_until_inactive
+        PASS [   0.014s] ( 868/1007) gpui window::image_atlas::tests::test_dropping_last_render_image_arc_reaps_atlas_entry
+        PASS [   0.014s] ( 869/1007) gpui window::image_atlas::tests::test_fully_clipped_images_skip_atlas_and_paint_recording
+        PASS [   0.011s] ( 870/1007) gpui window::image_atlas::tests::test_inactive_budget_accounts_for_retained_texture_bytes
+        PASS [   0.018s] ( 871/1007) gpui window::image_atlas::tests::test_inactive_static_images_evict_lru_above_budget
+        PASS [   0.010s] ( 872/1007) gpui window::image_atlas::tests::test_large_animated_frame_is_charged_for_its_whole_texture
+        PASS [   0.013s] ( 873/1007) gpui window::image_atlas::tests::test_large_animated_image_evicts_inactive_frames
+        PASS [   0.012s] ( 874/1007) gpui window::image_atlas::tests::test_paint_image_skips_missing_atlas_tile
+        PASS [   0.012s] ( 875/1007) gpui window::image_atlas::tests::test_scale_factor_change_evicts_stale_glyphs_and_svgs
+        PASS [   0.013s] ( 876/1007) gpui window::image_atlas::tests::test_small_animated_image_retains_frames_within_budget
+        PASS [   0.017s] ( 877/1007) gpui window::inspector_tests::inspector_only_tracks_its_open_window
+        PASS [   0.015s] ( 878/1007) gpui window::native_view::tests::cached_native_view_updates_blocking_when_earlier_copy_toggles
+        PASS [   0.013s] ( 879/1007) gpui window::native_view::tests::changing_the_background_repaints_the_native_view
+        PASS [   0.015s] ( 880/1007) gpui window::native_view::tests::focusing_a_native_view_ends_a_composition
+        PASS [   0.014s] ( 881/1007) gpui window::native_view::tests::focusing_a_native_view_gives_it_keyboard_input
+        PASS [   0.013s] ( 882/1007) gpui window::native_view::tests::invisible_duplicate_does_not_steal_blocking
+        PASS [   0.014s] ( 883/1007) gpui window::native_view::tests::mouse_press_on_a_native_view_reaches_nothing_behind_it
+        PASS [   0.014s] ( 884/1007) gpui window::native_view::tests::mouse_reaches_a_native_view_only_where_nothing_blocks_it
+        PASS [   0.012s] ( 885/1007) gpui window::native_view::tests::native_view_is_drawn_in_paint_order
+        PASS [   0.013s] ( 886/1007) gpui window::native_view::tests::native_view_painted_twice_across_deferred_rounds_takes_input
+        PASS [   0.014s] ( 887/1007) gpui window::native_view::tests::native_view_painted_twice_shows_where_it_was_painted_first
+        PASS [   0.016s] ( 888/1007) gpui window::native_view::tests::native_view_shows_nothing_in_another_window
+        PASS [   0.012s] ( 889/1007) gpui window::native_view::tests::native_view_stays_attached_until_its_last_handle_is_dropped
+        PASS [   0.014s] ( 890/1007) gpui window::native_view::tests::only_reserved_and_pending_bindings_apply_before_a_native_view
+        PASS [   0.013s] ( 891/1007) gpui window::native_view::tests::platform_focus_of_a_native_view_focuses_its_handle
+        PASS [   0.013s] ( 892/1007) gpui window::prompts::tests::fallback_prompt_keeps_clicks_from_the_window_beneath
+        PASS [   0.010s] ( 893/1007) gpui window::tab_stop::tests::test_equal_tab_indices_keep_insertion_order
+        PASS [   0.010s] ( 894/1007) gpui window::tab_stop::tests::test_insert_after_sorting
+        PASS [   0.010s] ( 895/1007) gpui window::tab_stop::tests::test_nested_group
+        PASS [   0.009s] ( 896/1007) gpui window::tab_stop::tests::test_node_equality_agrees_with_ordering
+        PASS [   0.010s] ( 897/1007) gpui window::tab_stop::tests::test_sibling_groups
+        PASS [   0.010s] ( 898/1007) gpui window::tab_stop::tests::test_sibling_nested_groups
+        PASS [   0.010s] ( 899/1007) gpui window::tab_stop::tests::test_sibling_nested_groups_out_of_order
+        PASS [   0.010s] ( 900/1007) gpui window::tab_stop::tests::test_tab_group_functionality
+        PASS [   0.010s] ( 901/1007) gpui window::tab_stop::tests::test_tab_handles
+        PASS [   0.010s] ( 902/1007) gpui window::tab_stop::tests::test_tab_non_stop_filtering
+        PASS [   0.010s] ( 903/1007) gpui window::tab_stop::tests::test_with_disabled_tab_stop
+        PASS [   0.011s] ( 904/1007) gpui window::tab_stop::tests::test_with_multiple_disabled_tab_stops
+        PASS [   0.012s] ( 905/1007) gpui window::tests::a11y_adapter_is_told_about_the_window_bounds
+        PASS [   0.018s] ( 906/1007) gpui window::tests::a11y_click_only_reaches_the_visible_part_of_a_node
+        PASS [   0.016s] ( 907/1007) gpui window::tests::a11y_root_node_covers_the_window
+        PASS [   0.012s] ( 908/1007) gpui window::tests::a_prompt_can_respond_before_its_builder_returns
+        PASS [   0.012s] ( 909/1007) gpui window::tests::a_reused_prompt_view_only_answers_the_active_request
+        PASS [   0.012s] ( 910/1007) gpui window::tests::animation_frame_requested_outside_a_view_draw_redraws_the_window
+        PASS [   0.012s] ( 911/1007) gpui window::tests::auto_sized_window_root_fills_the_window
+        PASS [   0.012s] ( 912/1007) gpui window::tests::back_gesture_is_claimed_by_the_innermost_listener
+        PASS [   0.012s] ( 913/1007) gpui window::tests::borrowed_and_owned_element_state_share_a_slot
+        PASS [   0.053s] ( 914/1007) gpui window::tests::borrowed_element_state_cannot_be_left_empty
+        PASS [   2.741s] ( 915/1007) gpui text_system::line::tests::row_culling_preserves_masked_sprites
+        PASS [   0.017s] ( 916/1007) gpui window::tests::cached_view_follows_inherited_opacity
+        PASS [   0.013s] ( 917/1007) gpui window::tests::cached_view_follows_rem_size
+        PASS [   0.018s] ( 918/1007) gpui window::tests::cached_view_preserves_a11y_nodes_when_active
+        PASS [   0.012s] ( 919/1007) gpui window::tests::cached_view_replay_after_ancestor_stops_caching
+        PASS [   0.018s] ( 920/1007) gpui window::tests::cached_view_preserves_window_control_hitboxes
+        PASS [   0.014s] ( 921/1007) gpui window::tests::cached_view_replay_after_hidden_ancestor
+        PASS [   0.014s] ( 922/1007) gpui window::tests::cached_view_replay_after_prepaint_retry
+        PASS [   0.014s] ( 923/1007) gpui window::tests::cached_view_retains_taffy_layout_nodes_across_reuse
+        PASS [   0.016s] ( 924/1007) gpui window::tests::cached_view_survives_transact_rollback
+        PASS [   0.014s] ( 925/1007) gpui window::tests::callback_queued_during_a_frame_requests_a_follow_up
+        PASS [   0.015s] ( 926/1007) gpui window::tests::claimed_touch_drag_receives_movement_and_release
+        PASS [   0.013s] ( 927/1007) gpui window::tests::default_window_fits_in_the_visible_area_of_its_display
+        PASS [   0.014s] ( 928/1007) gpui window::tests::deferred_draw_inside_tooltip_does_not_panic
+        PASS [   0.017s] ( 929/1007) gpui window::tests::dispatch_queries_during_render_and_prepaint_see_committed_frame
+        PASS [   0.012s] ( 930/1007) gpui window::tests::drag_survives_a_click_of_another_button
+        PASS [   0.013s] ( 931/1007) gpui window::tests::drag_survives_release_of_a_button_held_before_it_started
+        PASS [   0.014s] ( 932/1007) gpui window::tests::explicitly_sized_window_root_keeps_its_size
+        PASS [   0.016s] ( 933/1007) gpui window::tests::file_drag_hands_the_platform_absolute_paths
+        PASS [   0.022s] ( 934/1007) gpui window::tests::file_drag_is_promoted_once_and_restored_in_source_window
+        PASS [   0.011s] ( 935/1007) gpui window::tests::frame_limits_combine_enabled_intervals
+        PASS [   0.010s] ( 936/1007) gpui window::tests::frame_throttle_preserves_cadence_without_catching_up_after_stalls
+        PASS [   0.011s] ( 937/1007) gpui window::tests::frame_throttle_tracks_display_refreshes
+        PASS [   0.013s] ( 938/1007) gpui window::tests::global_action_propagation
+        PASS [   0.019s] ( 939/1007) gpui window::tests::hidden_cached_view_clears_actions_and_reuploads_evicted_image
+        PASS [   0.013s] ( 940/1007) gpui window::tests::left_release_with_control_completes_drag_while_right_is_held
+        PASS [   0.014s] ( 941/1007) gpui window::tests::long_press_is_claimed_only_when_started_prevents_default
+        PASS [   0.015s] ( 942/1007) gpui window::tests::nested_cached_child_updates_when_ancestor_group_changes
+        PASS [   0.019s] ( 943/1007) gpui window::tests::notifying_a_shared_view_refreshes_every_cached_copy
+        PASS [   0.102s] ( 944/1007) gpui window::tests::glyph_cache_reuses_tiles_until_cleared
+        PASS [   0.015s] ( 945/1007) gpui window::tests::only_the_active_prompt_can_close_and_restore_focus
+        PASS [   0.013s] ( 946/1007) gpui window::tests::pending_presentation_wakes_a_parked_render_loop
+        PASS [   0.010s] ( 947/1007) gpui window::tests::power_modes_preserve_frame_limits
+        PASS [   0.012s] ( 948/1007) gpui window::tests::recorded_opacity_is_not_squared_by_paint_layer
+        PASS [   0.014s] ( 949/1007) gpui window::tests::queued_frame_callback_wakes_a_parked_render_loop
+        PASS [   0.014s] ( 950/1007) gpui window::tests::release_reported_as_an_unpressed_button_completes_the_drag
+        PASS [   0.015s] ( 951/1007) gpui window::tests::removing_duplicate_view_mount_preserves_cached_invalidation
+        PASS [   0.014s] ( 952/1007) gpui window::tests::resolved_touch_cancels_scheduled_long_press
+        PASS [   0.014s] ( 953/1007) gpui window::tests::rollback_preserves_surviving_cached_state_and_focus
+        PASS [   0.013s] ( 954/1007) gpui window::tests::stale_default_prevention_does_not_claim_long_press
+        PASS [   0.013s] ( 955/1007) gpui window::tests::stale_long_press_timer_cannot_affect_replacement_touch
+        PASS [   0.016s] ( 956/1007) gpui window::tests::test_action_availability_includes_global_listeners
+        PASS [   0.013s] ( 957/1007) gpui window::tests::test_appearance_change_runs_after_app_update
+        PASS [   0.012s] ( 958/1007) gpui window::tests::test_async_app_open_window
+        PASS [   0.018s] ( 959/1007) gpui window::tests::test_clamped_quad_radii_fit_snapped_bounds
+        PASS [   0.016s] ( 960/1007) gpui window::tests::test_collapsed_inset_shadow_hole_is_an_empty_point_on_the_pixel_grid
+        PASS [   0.012s] ( 961/1007) gpui window::tests::test_content_masks_ignore_float_error_at_fractional_scales
+        PASS [   0.014s] ( 962/1007) gpui window::tests::test_debug_state_reports_cached_and_platform_values
+        PASS [   0.012s] ( 963/1007) gpui window::tests::test_display_tracking
+        PASS [   0.016s] ( 964/1007) gpui window::tests::test_drag_cursor_applies_before_next_paint
+        PASS [   0.015s] ( 965/1007) gpui window::tests::test_dropped_focus_handle_blurs_only_its_windows
+        PASS [   0.013s] ( 966/1007) gpui window::tests::test_dropped_open_window_task_does_not_create_window
+        PASS [   0.012s] ( 967/1007) gpui window::tests::test_dropping_completed_open_window_task_keeps_window
+        PASS [   0.013s] ( 968/1007) gpui window::tests::test_empty_shadow_bounds_are_not_painted
+        PASS [   0.020s] ( 969/1007) gpui window::tests::test_empty_content_masks_remain_empty_when_snapped
+        PASS [   0.013s] ( 970/1007) gpui window::tests::test_external_file_drop_after_key_down
+        PASS [   0.017s] ( 971/1007) gpui window::tests::test_focus_moved_by_focus_listener_is_dispatched
+        PASS [   0.013s] ( 972/1007) gpui window::tests::test_frame_waker_fires_on_frame_demand
+        PASS [   0.015s] ( 973/1007) gpui window::tests::test_fullscreen_toggle_reports_current_bounds
+        PASS [   0.014s] ( 974/1007) gpui window::tests::test_fully_visible_bounds_preserve_layout_viewport
+        PASS [   0.013s] ( 975/1007) gpui window::tests::test_native_close_defers_app_access
+        PASS [   0.013s] ( 976/1007) gpui window::tests::test_nonempty_content_masks_keep_covering_fractional_edges
+        PASS [   0.012s] ( 977/1007) gpui window::tests::test_pending_next_frame_callbacks_are_not_stranded
+        PASS [   0.017s] ( 978/1007) gpui window::tests::test_open_window_cascades_after_active_window_update
+        PASS [   0.013s] ( 979/1007) gpui window::tests::test_scale_factor_change_preserves_bounds_and_survives_resize
+        PASS [   0.016s] ( 980/1007) gpui window::tests::test_shadow_corners_follow_the_spread
+        PASS [   0.013s] ( 981/1007) gpui window::tests::test_standalone_modifier_sequence_dispatches_before_timeout
+        PASS [   0.014s] ( 982/1007) gpui window::tests::test_standalone_modifier_sequence_timeout_and_recovery
+        PASS [   0.014s] ( 983/1007) gpui window::tests::test_unclamped_quad_radii_are_kept
+        PASS [   0.015s] ( 984/1007) gpui window::tests::test_underline_exclusions_preserve_content_mask_and_opacity
+        PASS [   0.055s] ( 985/1007) gpui window::tests::test_underline_exclusions_preserve_device_geometry
+        PASS [   0.014s] ( 986/1007) gpui window::tests::test_underline_exclusions_preserve_helvetica_warning_edge
+        PASS [   0.016s] ( 987/1007) gpui window::tests::test_wavy_underline_wave_does_not_depend_on_scale_factor
+        PASS [   0.013s] ( 988/1007) gpui window::tests::test_window_opened_during_draw_defers_arena_clear
+        PASS [   0.014s] ( 989/1007) gpui window::tests::test_window_opened_from_bounds_observer_uses_new_bounds
+        PASS [   0.013s] ( 990/1007) gpui window::tests::test_window_reports_no_raw_handle_instead_of_panicking
+        PASS [   0.013s] ( 991/1007) gpui window::tests::test_window_requested_during_draw
+        PASS [   0.167s] ( 992/1007) gpui window::tests::test_underline_exclusions_adversarial_permutations
+        PASS [   0.013s] ( 993/1007) gpui window::tests::test_window_resize_updates_viewport_size
+        PASS [   0.014s] ( 994/1007) gpui window::tests::test_window_set_bounds_and_stable_display_uuid
+        PASS [   0.013s] ( 995/1007) gpui window::tests::test_window_visibility
+        PASS [   0.014s] ( 996/1007) gpui window::tests::tooltip_that_fits_neither_side_stays_against_the_far_window_edges
+        PASS [   0.007s] ( 997/1007) gpui::action_macros test_action_macros
+        PASS [   0.008s] ( 998/1007) gpui::eq_hash font_weight_keys_agree_on_signed_zero_and_nan
+        PASS [   0.007s] ( 999/1007) gpui::eq_hash gradients_with_nan_are_reflexive
+        PASS [   0.007s] (1000/1007) gpui::eq_hash highlight_fade_agrees_on_signed_zero_and_nan
+        PASS [   0.008s] (1001/1007) gpui::eq_hash pixels_hash_agrees_with_equality_on_signed_zero
+        PASS [   0.008s] (1002/1007) gpui::eq_hash pixels_nan_agrees_with_ordering
+        PASS [   0.007s] (1003/1007) gpui::eq_hash render_glyph_params_keys_agree_on_signed_zero_and_nan
+        PASS [   0.007s] (1004/1007) gpui::eq_hash scaled_pixels_equality_matches_ordering
+        PASS [   0.007s] (1005/1007) gpui::eq_hash transformations_with_nan_are_reflexive
+        PASS [   3.762s] (1006/1007) gpui text_system::line::tests::decoration_coverage_matches_source_cells
+        PASS [   1.952s] (1007/1007) gpui window::image_atlas::tests::equivalent_capped_svg_sizes_reuse_the_raster
+────────────
+     Summary [  21.471s] 1007 tests run: 1007 passed, 3 skipped
+info: component rustfmt is up to date
+info: component clippy is up to date
+crates/gpui/src/platform/test/window.rs
+    Checking wayland-protocols-plasma v0.3.12
+    Checking tempfile v3.27.0
+    Checking wait-timeout v0.2.1
+    Checking is_terminal_polyfill v1.70.2
+    Checking anstyle v1.0.15
+    Checking anstyle-query v1.1.6
+    Checking colorchoice v1.0.6
+    Checking fnv v1.0.7
+    Checking quick-error v1.2.3
+    Checking rusty-fork v0.3.1
+    Checking anstream v1.0.1
+    Checking env_filter v2.1.0
+    Checking chacha20 v0.10.2
+    Checking rand v0.10.4
+    Checking zed-xim v0.4.0-zed (https://github.com/zed-industries/xim-rs.git?rev=16f35a2c881b815a2b6cdfd6687988e84f8447d8#16f35a2c)
+    Checking rand_xorshift v0.5.0
+    Checking crossbeam-queue v0.3.14
+    Checking atomic v0.5.3
+    Checking pollster v0.2.5
+    Checking unarray v0.1.4
+    Checking fixedbitset v0.5.9
+    Checking proptest v1.12.0
+    Checking futures-concurrency v7.7.1
+    Checking postage v0.5.0
+    Checking env_logger v0.11.13
+    Checking lyon_extra v1.1.0
+    Checking gpui_renderer_wgpu v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_renderer_wgpu)
+    Checking gpui_platform_linux v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_platform_linux)
+    Checking gpui_platform v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_platform)
+    Finished `dev` profile [unoptimized] target(s) in 1m 20s
