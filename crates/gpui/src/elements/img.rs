@@ -1057,6 +1057,43 @@ mod tests {
         window.update(|window, _| assert!(window.has_image_frame_atlas_entry(still.id, 0)));
     }
 
+    #[gpui::test]
+    fn replaced_animation_starts_at_its_first_frame(cx: &mut TestAppContext) {
+        struct View(Arc<RenderImage>);
+
+        impl Render for View {
+            fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+                img(ImageSource::Render(self.0.clone())).id(TEST_IMG_ID)
+            }
+        }
+
+        let delay = Duration::from_millis(100);
+        let animation = || {
+            Arc::new(RenderImage::from_frames([0, 1, 2].map(|shade| {
+                crate::ImageFrame::from_bgra(1, 1, vec![shade, 0, 0, 255], delay).expect("frame")
+            })))
+        };
+        let (first, second) = (animation(), animation());
+        let (view, window) = cx.add_window_view(|_, _| View(first.clone()));
+        window.update(|window, _| window.activate_window());
+        window.update(|window, cx| window.draw(cx).clear(cx));
+        window.background_executor.advance_clock(delay);
+        window.update(|window, cx| {
+            window.draw(cx).clear(cx);
+            assert!(window.has_image_frame_atlas_entry(first.id, 1));
+        });
+
+        view.update(window, |view, cx| {
+            view.0 = second.clone();
+            cx.notify();
+        });
+        window.update(|window, cx| {
+            window.draw(cx).clear(cx);
+            assert!(window.has_image_frame_atlas_entry(second.id, 0));
+            assert!(!window.has_image_frame_atlas_entry(second.id, 1));
+        });
+    }
+
     fn record_frame_index(observed: Arc<std::sync::atomic::AtomicUsize>) -> impl IntoElement {
         canvas(
             |_, _, _| (),
