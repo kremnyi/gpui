@@ -507,10 +507,12 @@ struct MissingGlyphCallbackSlot {
 impl MissingGlyphCallbackSlot {
     fn replace(&self, callback: MissingGlyphCallback) -> Rc<()> {
         let registration = Rc::new(());
-        self.entry.borrow_mut().replace(MissingGlyphCallbackEntry {
+        // The replaced callback may own its subscription, so release the borrow before dropping it.
+        let replaced = self.entry.replace(Some(MissingGlyphCallbackEntry {
             registration: registration.clone(),
             callback: Some(callback),
-        });
+        }));
+        drop(replaced);
         registration
     }
 
@@ -544,9 +546,9 @@ impl MissingGlyphCallbackSlot {
         let is_current = entry
             .as_ref()
             .is_some_and(|entry| Rc::ptr_eq(&entry.registration, registration));
-        if is_current {
-            entry.take();
-        }
+        let removed = if is_current { entry.take() } else { None };
+        drop(entry);
+        drop(removed);
         is_current
     }
 }
