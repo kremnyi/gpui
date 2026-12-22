@@ -839,6 +839,14 @@ impl PlatformWindow for WebWindow {
     }
 
     fn text_input_state_changed(&self, change: TextInputStateChange) {
+        // The IME edits the mirror, so it must not keep the text of the previous
+        // input, or the text from before an edit by the app.
+        match change {
+            TextInputStateChange::FocusGained
+            | TextInputStateChange::SelectionChanged
+            | TextInputStateChange::ContentChanged => self.inner.schedule_ime_mirror_sync(),
+            TextInputStateChange::FocusLost => {}
+        }
         // React to editability transitions, not each frame: manually dismissing
         // the keyboard must remain effective until another editing gesture.
         // On desktop, the DOM input remains the keyboard event receiver even
@@ -877,7 +885,11 @@ impl PlatformWindow for WebWindow {
     }
 
     fn activate(&self) {
-        self.inner.state.borrow_mut().is_active = true;
+        // The browser decides whether the page gets the focus. Marking the window
+        // active here would hide the later transition from `refresh_active_status`.
+        if !self.is_active() {
+            self.inner.focus_ime_mirror();
+        }
     }
 
     fn is_active(&self) -> bool {

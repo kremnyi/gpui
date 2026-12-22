@@ -1,5 +1,6 @@
-use gpui::{Modifiers, TouchId};
+use gpui::{Modifiers, Pixels, ScrollDelta, Size, TouchId, point, px};
 use gpui_util::collections::FxHashMap;
+use unicode_script::{Script, UnicodeScript};
 
 #[derive(Default)]
 pub(crate) struct TouchIds {
@@ -25,8 +26,28 @@ impl TouchIds {
     }
 }
 
+/// The scroll delta of a wheel event with this DOM `deltaMode` in a window of `page` size.
+/// The DOM and GPUI scroll in opposite directions.
+pub(crate) fn wheel_delta(delta_mode: u32, x: f64, y: f64, page: Size<Pixels>) -> ScrollDelta {
+    let (x, y) = (-x as f32, -y as f32);
+    match delta_mode {
+        1 => ScrollDelta::Lines(point(x, y)),
+        // One screen at a time, a mouse setting on Windows.
+        2 => ScrollDelta::Pixels(point(page.width * x, page.height * y)),
+        _ => ScrollDelta::Pixels(point(px(x), px(y))),
+    }
+}
+
 /// `keyCode` of a key press that an input method is handling.
 const INPUT_METHOD_KEY_CODE: u32 = 229;
+
+/// Whether an input method has taken a key press, so that GPUI must not act on it too.
+///
+/// `isComposing` cannot tell: it is still false for the key that starts a composition, and
+/// Safari clears it before the key that commits one.
+pub(crate) fn input_method_handles_key(key_code: u32) -> bool {
+    key_code == INPUT_METHOD_KEY_CODE
+}
 
 /// The text that a key with this DOM `key` value types. Named keys such as `Enter` are
 /// longer than one character. A non-ASCII character that an input method is composing
@@ -49,6 +70,50 @@ pub(crate) fn keystroke_modifiers(key: &str, mut modifiers: Modifiers) -> Modifi
         modifiers.shift = false;
     }
     modifiers
+}
+
+/// Names a key by its US layout character when the active layout types another script, as
+/// GPUI's other platforms do. Without this, `ctrl-c` arrives as `ctrl-с` on a Russian layout.
+///
+/// Latin letters such as `ö` keep their own name.
+pub(crate) fn latin_key(key: String, code: &str, shift: bool) -> String {
+    let mut characters = key.chars();
+    let (Some(character), None) = (characters.next(), characters.next()) else {
+        return key;
+    };
+    if !character.is_alphabetic()
+        || matches!(
+            character.script(),
+            Script::Latin | Script::Common | Script::Inherited
+        )
+    {
+        return key;
+    }
+    if let Some(letter) = code.strip_prefix("Key") {
+        return letter.to_lowercase();
+    }
+    match (code, shift) {
+        ("BracketLeft", false) => "[",
+        ("BracketLeft", true) => "{",
+        ("BracketRight", false) => "]",
+        ("BracketRight", true) => "}",
+        ("Semicolon", false) => ";",
+        ("Semicolon", true) => ":",
+        ("Quote", false) => "'",
+        ("Quote", true) => "\"",
+        ("Backquote", false) => "`",
+        ("Backquote", true) => "~",
+        ("Backslash", false) => "\\",
+        ("Backslash", true) => "|",
+        ("Comma", false) => ",",
+        ("Comma", true) => "<",
+        ("Period", false) => ".",
+        ("Period", true) => ">",
+        ("Slash", false) => "/",
+        ("Slash", true) => "?",
+        _ => return key,
+    }
+    .to_string()
 }
 
 /// Whether the key name of a keyboard event is not a keystroke by itself.
@@ -80,6 +145,15 @@ mod tests {
     }
 
     #[test]
+    fn a_page_of_wheel_scrolling_is_the_window_size() {
+        let page = gpui::size(px(800.), px(600.));
+        let pixels = |delta_mode| wheel_delta(delta_mode, 0., 1., page).pixel_delta(px(20.));
+        assert_eq!(pixels(0), point(px(0.), px(-1.)));
+        assert_eq!(pixels(1), point(px(0.), px(-20.)));
+        assert_eq!(pixels(2), point(px(0.), px(-600.)));
+    }
+
+    #[test]
     fn non_ascii_keys_type_their_character() {
         let key_chars = [
             ("a", 65),
@@ -99,6 +173,15 @@ mod tests {
     }
 
     #[test]
+    fn keys_of_an_input_method_are_left_to_it() {
+        // macOS browsers name the key, such as `n` or `Enter`, but report this code.
+        assert!(input_method_handles_key(229));
+        for key_code in [8, 13, 27, 78] {
+            assert!(!input_method_handles_key(key_code), "{key_code}");
+        }
+    }
+
+    #[test]
     fn shift_is_dropped_only_from_symbol_keys() {
         let shift = Modifiers::shift();
         assert_eq!(keystroke_modifiers("!", shift), Modifiers::none());
@@ -110,6 +193,22 @@ mod tests {
             keystroke_modifiers("!", control_shift),
             Modifiers::control()
         );
+    }
+
+    #[test]
+    fn keys_of_other_scripts_are_named_by_the_us_layout() {
+        for (key, code, shift, expected) in [
+            ("с", "KeyC", false, "c"),
+            ("ψ", "KeyC", false, "c"),
+            ("ㅎ", "KeyG", false, "g"),
+            ("б", "Comma", false, ","),
+            ("б", "Comma", true, "<"),
+            ("ö", "Semicolon", false, "ö"),
+            ("a", "KeyQ", false, "a"),
+            ("enter", "Enter", false, "enter"),
+        ] {
+            assert_eq!(latin_key(key.to_string(), code, shift), expected, "{key}");
+        }
     }
 
     #[test]
