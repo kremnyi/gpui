@@ -111,6 +111,27 @@ fn dark_oklab_gradients_use_the_srgb_transfer_function() -> Result<()> {
 }
 
 #[test]
+fn translucent_borders_blend_with_oklab_colors_outside_srgb() -> Result<()> {
+    let mut renderer = headless_renderer()?;
+    // Halfway from blue to lime, Oklab has less red than sRGB can show.
+    let mut quad = solid_quad(0., 0., 65., 4., gpui::black());
+    quad.background = linear_gradient(
+        90.,
+        linear_color_stop(gpui::blue(), 0.),
+        linear_color_stop(gpui::rgb(0x00ff00), 1.),
+    )
+    .color_space(ColorSpace::Oklab);
+    quad.border_color = gpui::white().opacity(0.5);
+    quad.border_widths = Edges::all(2.0.into());
+    let mut scene = Scene::default();
+    scene.insert_primitive(quad);
+    scene.finish();
+    let image = renderer.render_scene_to_image(&scene, device_size(65, 4))?;
+    assert_pixel(&image, 32, 1, [128, 212, 223, 255]);
+    Ok(())
+}
+
+#[test]
 fn gradient_angle_is_independent_of_aspect_ratio() -> Result<()> {
     let mut renderer = headless_renderer()?;
     let background = linear_gradient(
