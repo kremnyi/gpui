@@ -586,6 +586,20 @@ impl LineWrapper {
         truncation_affix: &str,
         runs: &'a [TextRun],
     ) -> (SharedString, Cow<'a, [TextRun]>) {
+        // A trailing line break has no content after it, so it gives up its row first.
+        let mut end = text.len();
+        while !self.wraps_within(&text[..end], wrap_width, max_lines)
+            && let Some(line) = text[..end].strip_suffix('\n')
+        {
+            end = line.strip_suffix('\r').unwrap_or(line).len();
+        }
+        let (text, runs) = if end < text.len() {
+            let runs = truncate_runs(runs, end..text.len(), "", TruncateFrom::End);
+            (SharedString::new(&text[..end]), Cow::Owned(runs))
+        } else {
+            (text, Cow::Borrowed(runs))
+        };
+
         // The combined width of the rows and the number of hard lines bound what can
         // be kept. Word wrapping can leave less room than that.
         let flat_cut = self
@@ -602,7 +616,7 @@ impl LineWrapper {
             .map_or(0, |(ix, _)| ix + 1);
         let min_cut = flat_cut.max(hard_cut);
         if min_cut == 0 && self.wraps_within(&text, wrap_width, max_lines) {
-            return (text, Cow::Borrowed(runs));
+            return (text, runs);
         }
 
         let cut = text
@@ -618,7 +632,7 @@ impl LineWrapper {
             })
             .unwrap_or(text.len());
         let result = SharedString::from(format!("{truncation_affix}{}", &text[cut..]));
-        let runs = truncate_runs(runs, 0..cut, truncation_affix, TruncateFrom::Start);
+        let runs = truncate_runs(&runs, 0..cut, truncation_affix, TruncateFrom::Start);
         (result, Cow::Owned(runs))
     }
 
