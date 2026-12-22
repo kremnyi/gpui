@@ -1135,7 +1135,9 @@ fn quadratic_velocity_at_newest(times: &[f64], values: &[f64]) -> Option<f64> {
     let determinant = count * (sum_t2 * sum_t4 - sum_t3 * sum_t3)
         - sum_t1 * (sum_t1 * sum_t4 - sum_t3 * sum_t2)
         + sum_t2 * (sum_t1 * sum_t3 - sum_t2 * sum_t2);
-    if determinant.abs() < 1e-12 {
+    // The determinant grows with the sixth power of the time the samples span.
+    let span = times.last().copied().unwrap_or(0.);
+    if determinant.abs() <= 1e-3 * span.powi(6) {
         return None;
     }
     let linear_determinant = count * (sum_vt * sum_t4 - sum_t3 * sum_vt2)
