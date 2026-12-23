@@ -1971,7 +1971,9 @@ mod test {
     use gpui::{FocusHandle, ScrollDelta, ScrollEvent, StatefulInteractiveElement};
     use std::cell::{Cell, RefCell};
     use std::rc::Rc;
+    use std::sync::{Arc, atomic::Ordering};
 
+    use crate::text_system::font_resolution_tests::CountingTextSystem;
     use crate::{
         self as gpui, AnyElement, AppContext, Bounds, BoxShadow, Context, Element, FollowMode,
         InteractiveElement, IntoElement, List, ListOffset, ListSizingBehavior, ListState,
@@ -2036,6 +2038,57 @@ mod test {
 
         draw(20., cx);
         assert_eq!(state.bounds_for_item(1).unwrap().top(), px(20.));
+    }
+
+    #[gpui::test]
+    fn overdraw_rows_are_shaped_once_until_they_leave_the_overdraw(cx: &mut TestAppContext) {
+        let text_system = Arc::new(CountingTextSystem::new(1));
+        let mut cx = TestAppContext::build_with_text_system(
+            cx.dispatcher.clone(),
+            None,
+            text_system.clone(),
+        );
+        let window_cx = cx.add_empty_window();
+        let state = ListState::new(1000, crate::ListAlignment::Top, px(100.));
+        let draw = |first_name: usize, cx: &mut VisualTestContext| {
+            draw_list(
+                &state,
+                200.,
+                move |ix| {
+                    let name = format!("row {}", first_name + ix);
+                    div().h(px(20.)).child(name).into_any()
+                },
+                cx,
+            );
+            text_system.layout_line_calls.swap(0, Ordering::SeqCst)
+        };
+
+        state.scroll_to(list_offset(500, 0.));
+        // Ten visible rows and five on each side.
+        assert_eq!(draw(1000, window_cx), 20);
+        for _ in 0..20 {
+            state.scroll_by(px(20.));
+            assert_eq!(draw(1000, window_cx), 1);
+        }
+
+        state.scroll_to(list_offset(300, 0.));
+        assert_eq!(draw(1000, window_cx), 20);
+        for _ in 0..20 {
+            state.scroll_by(px(-20.));
+            assert_eq!(draw(1000, window_cx), 1);
+        }
+
+        // The rows keep their text when rows above them are added.
+        state.splice(0..0, 100);
+        state.scroll_by(px(-20.));
+        assert_eq!(draw(900, window_cx), 1);
+
+        // Rows that left the overdraw keep their size, but not their text.
+        state.scroll_to(list_offset(800, 0.));
+        assert_eq!(draw(900, window_cx), 20);
+        state.scroll_to(list_offset(385, 0.));
+        assert_eq!(draw(900, window_cx), 10);
+        cx.quit();
     }
 
     #[gpui::test]
