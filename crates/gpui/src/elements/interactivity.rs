@@ -2079,7 +2079,7 @@ impl Interactivity {
 
     #[inline]
     pub(super) fn discard_resolved_style(&mut self) {
-        self.resolved_style = None;
+
     }
 
     fn request_layout_with_state(
@@ -3410,7 +3410,7 @@ impl Interactivity {
     ) -> Option<ElementBox<ResolvedStyle>> {
         self.resolved_style
             .take()
-            .filter(|resolved| resolved.conditions == conditions && !cx.has_active_drag())
+            .filter(|resolved| !cx.has_active_drag())
     }
 
     /// Decides which conditional styles apply.
