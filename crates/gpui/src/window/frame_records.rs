@@ -19,7 +19,7 @@ use crate::{
     MonochromeSprite, NativeViewId, Scene, SharedString, WindowControlArea,
     element::PathHash,
     key_dispatch::DispatchNodeId,
-    scene::{OpenLayer, PaintOperation, Primitive, SpriteAnimation},
+    scene::{OpenLayer, PaintOperations, Primitive, SpriteAnimation},
     text_system::LineLayoutIndex,
 };
 use gpui_util::collections::{FxBuildHasher, FxHashSet};
@@ -132,8 +132,8 @@ struct RecordedLineLayouts {
 pub(crate) struct FrameRecord {
     pub(crate) hitboxes: Vec<Hitbox>,
     pub(crate) mouse_listeners: Vec<AnyMouseListener>,
-    /// Primitives, layers, and [`PaintOperation::Child`] markers in exact paint order.
-    pub(crate) paint_operations: Vec<PaintOperation<FrameRecordId>>,
+    /// Primitives, layers, and markers for child records in exact paint order.
+    pub(crate) paint_operations: PaintOperations<FrameRecordId>,
     pub(crate) dispatch_nodes: Vec<DispatchNodeId>,
     pub(crate) element_states: Vec<ElementStateId>,
     pub(crate) layout_scopes: Vec<PathHash>,
@@ -734,8 +734,8 @@ impl FrameRecords {
         parent.prepaint_children.push(Child { record: id, offset });
     }
 
-    /// Begins painting into `id` and inserts a child link + [`PaintOperation::Child`]
-    /// into the current parent record.
+    /// Begins painting into `id` and inserts a child link and a paint operation
+    /// for it into the current parent record.
     pub(crate) fn begin_paint(&mut self, id: FrameRecordId) {
         self.attach_paint_child(id);
         self.open.push(self.current);
@@ -757,14 +757,14 @@ impl FrameRecords {
         let offset = parent.mouse_listeners.len() as u32;
         parent.paint_children.push(Child { record: id, offset });
         // Root streams directly into Scene, so only non-root cached records buffer
-        // `PaintOperation::Child` markers for later replay.
+        // child markers for later replay.
         if !is_root {
             if let Some((record_id, layer)) = self.open_layers.last_mut()
                 && *record_id == current
             {
                 layer.invalidate();
             }
-            parent.paint_operations.push(PaintOperation::Child(id));
+            parent.paint_operations.push_child(id);
         }
     }
 
@@ -850,25 +850,20 @@ impl FrameRecords {
         {
             outer.invalidate();
         }
-        let ops = &mut self.records[current].paint_operations;
-        let start_ix = ops.len();
-        ops.push(PaintOperation::StartLayer);
-        self.open_layers.push((current, OpenLayer::new(start_ix)));
+        let layer = self.records[current].paint_operations.push_layer();
+        self.open_layers.push((current, layer));
     }
 
     pub(crate) fn pop_layer(&mut self) {
         let current = self.current;
-        if let Some((record_id, layer)) = self.open_layers.pop() {
+        let layer = self.open_layers.pop().and_then(|(record_id, layer)| {
             debug_assert_eq!(record_id, current);
-            if record_id == current {
-                layer.finish(&mut self.records[current].paint_operations);
-            }
-        }
-        self.records[current]
-            .paint_operations
-            .push(PaintOperation::EndLayer);
+            (record_id == current).then_some(layer)
+        });
+        self.records[current].paint_operations.pop_layer(layer);
     }
 
+    #[inline]
     pub(crate) fn insert_primitive(&mut self, primitive: impl Into<Primitive>) -> bool {
         let primitive = primitive.into();
         let clipped_bounds = primitive.clipped_bounds();
@@ -883,7 +878,7 @@ impl FrameRecords {
         }
         self.records[current]
             .paint_operations
-            .push(PaintOperation::Primitive(primitive));
+            .push_primitive(primitive);
         true
     }
 
@@ -900,7 +895,7 @@ impl FrameRecords {
         }
         self.records[current]
             .paint_operations
-            .push(PaintOperation::AnimatedSprite(sprite, animation));
+            .push_animated_sprite(sprite, animation);
     }
 
     // --- Transaction checkpoint & rollback ---

@@ -19,7 +19,7 @@ use serde::{Deserialize, Serialize};
 use crate::{
     AtlasTextureId, AtlasTile, BackdropEffect, Background, Bounds, Corners, Edges, Hsla, Path,
     PathCurve, PathTile, Pixels, PlacedEffect, Point, ScaledPixels, TimedTransformation,
-    TransformationMatrix, path::PathTiles,
+    TransformationMatrix, path::PathTiles, point, size,
 };
 use smallvec::SmallVec;
 use std::{
@@ -768,22 +768,36 @@ impl Scene {
 
     pub(crate) fn replay_operations<C: Copy>(
         &mut self,
-        mut operations: &[PaintOperation<C>],
+        recorded: &PaintOperations<C>,
         on_child: &mut impl FnMut(&mut Self, C),
     ) {
         self.has_activity = true;
+        let mut operations = recorded.operations.as_slice();
         while let [operation, rest @ ..] = operations {
             match operation {
                 PaintOperation::Primitive(primitive) => {
                     self.try_insert_primitive(Cow::Borrowed(primitive), None);
                     operations = rest;
                 }
-                PaintOperation::AnimatedSprite(sprite, animation) => {
-                    self.insert_animated_sprite(*sprite, *animation);
+                PaintOperation::MonochromeSprites(range) => {
+                    for sprite in &recorded.monochrome_sprites[range.as_range()] {
+                        self.try_insert_primitive(Cow::Owned((*sprite).into()), None);
+                    }
+                    operations = rest;
+                }
+                PaintOperation::SubpixelSprites(range) => {
+                    for sprite in &recorded.subpixel_sprites[range.as_range()] {
+                        self.try_insert_primitive(Cow::Owned((*sprite).into()), None);
+                    }
+                    operations = rest;
+                }
+                PaintOperation::AnimatedSprite(animated) => {
+                    let (sprite, animation) = **animated;
+                    self.insert_animated_sprite(sprite, animation);
                     operations = rest;
                 }
                 PaintOperation::FlatLayer(header) => {
-                    let body_len = header.len as usize;
+                    let body_len = header.len;
                     if self.layer_stack.is_empty() && !self.composite.recording {
                         if body_len > 0 {
                             let order = self.primitive_bounds.insert(
@@ -792,8 +806,38 @@ impl Scene {
                                 header.max_shared_kind,
                             );
                             for op in &rest[..body_len] {
-                                if let PaintOperation::Primitive(primitive) = op {
-                                    self.push_primitive(primitive, order);
+                                match op {
+                                    PaintOperation::Primitive(primitive) => {
+                                        self.push_primitive(primitive, order);
+                                    }
+                                    PaintOperation::MonochromeSprites(range) => {
+                                        let sprites =
+                                            &recorded.monochrome_sprites[range.as_range()];
+                                        self.monochrome_sprites.extend(
+                                            sprites.iter().map(|sprite| MonochromeSprite {
+                                                order,
+                                                ..*sprite
+                                            }),
+                                        );
+                                    }
+                                    PaintOperation::SubpixelSprites(range) => {
+                                        let sprites = &recorded.subpixel_sprites[range.as_range()];
+                                        self.subpixel_sprites.extend(
+                                            sprites
+                                                .iter()
+                                                .map(|sprite| SubpixelSprite { order, ..*sprite }),
+                                        );
+                                    }
+                                    PaintOperation::AnimatedSprite(_)
+                                    | PaintOperation::StartLayer
+                                    | PaintOperation::FlatLayer(_)
+                                    | PaintOperation::EndLayer
+                                    | PaintOperation::Child(_) => {
+                                        debug_assert!(
+                                            false,
+                                            "unexpected operation in a flat layer"
+                                        );
+                                    }
                                 }
                             }
                         } else {
@@ -1366,17 +1410,167 @@ pub(crate) struct FlatLayerHeader {
     bounds: Bounds<ScaledPixels>,
     max_kind: PrimitiveKind,
     max_shared_kind: PrimitiveKind,
-    len: u32,
+    /// The number of operations in the layer, where a run of sprites is one.
+    len: usize,
+}
+
+/// Paint operations in exact paint order.
+///
+/// Almost every primitive of a typical view is a glyph. Runs of them are stored apart from
+/// the other operations, so that they take no more memory than the sprite itself, are copied
+/// into the scene together and cost nothing to drop.
+pub(crate) struct PaintOperations<C = ()> {
+    operations: Vec<PaintOperation<C>>,
+    monochrome_sprites: Vec<MonochromeSprite>,
+    subpixel_sprites: Vec<SubpixelSprite>,
+}
+
+impl<C> Default for PaintOperations<C> {
+    fn default() -> Self {
+        Self {
+            operations: Vec::new(),
+            monochrome_sprites: Vec::new(),
+            subpixel_sprites: Vec::new(),
+        }
+    }
+}
+
+impl<C> PaintOperations<C> {
+    pub(crate) fn clear(&mut self) {
+        let Self {
+            operations,
+            monochrome_sprites,
+            subpixel_sprites,
+        } = self;
+        operations.clear();
+        monochrome_sprites.clear();
+        subpixel_sprites.clear();
+    }
+
+    #[inline(always)]
+    pub(crate) fn push_primitive(&mut self, primitive: Primitive) {
+        match primitive {
+            Primitive::MonochromeSprite(sprite) => {
+                let index = self.monochrome_sprites.len() as u32;
+                self.monochrome_sprites.push(sprite);
+                if let Some(PaintOperation::MonochromeSprites(run)) = self.operations.last_mut() {
+                    run.end = index + 1;
+                } else {
+                    self.operations
+                        .push(PaintOperation::MonochromeSprites(SpriteRun::one(index)));
+                }
+            }
+            Primitive::SubpixelSprite(sprite) => {
+                let index = self.subpixel_sprites.len() as u32;
+                self.subpixel_sprites.push(sprite);
+                if let Some(PaintOperation::SubpixelSprites(run)) = self.operations.last_mut() {
+                    run.end = index + 1;
+                } else {
+                    self.operations
+                        .push(PaintOperation::SubpixelSprites(SpriteRun::one(index)));
+                }
+            }
+            primitive => self.operations.push(PaintOperation::Primitive(primitive)),
+        }
+    }
+
+    pub(crate) fn push_animated_sprite(
+        &mut self,
+        sprite: MonochromeSprite,
+        animation: SpriteAnimation,
+    ) {
+        self.operations
+            .push(PaintOperation::AnimatedSprite(Box::new((
+                sprite, animation,
+            ))));
+    }
+
+    pub(crate) fn push_child(&mut self, child: C) {
+        self.operations.push(PaintOperation::Child(child));
+    }
+
+    pub(crate) fn push_layer(&mut self) -> OpenLayer {
+        let layer = OpenLayer::new(self.operations.len());
+        self.operations.push(PaintOperation::StartLayer);
+        layer
+    }
+
+    /// Closes `layer`, or a layer that can't be collapsed if `None`.
+    pub(crate) fn pop_layer(&mut self, layer: Option<OpenLayer>) {
+        if let Some(layer) = layer {
+            layer.finish(&mut self.operations);
+        }
+        self.operations.push(PaintOperation::EndLayer);
+    }
+
+    #[cfg(test)]
+    pub(crate) fn capacity(&self) -> usize {
+        self.operations.capacity()
+            + self.monochrome_sprites.capacity()
+            + self.subpixel_sprites.capacity()
+    }
+}
+
+/// A range of consecutive sprites in one of the vectors of [`PaintOperations`].
+#[derive(Clone, Copy)]
+struct SpriteRun {
+    start: u32,
+    end: u32,
+}
+
+impl SpriteRun {
+    fn one(index: u32) -> Self {
+        Self {
+            start: index,
+            end: index + 1,
+        }
+    }
+
+    fn as_range(self) -> Range<usize> {
+        self.start as usize..self.end as usize
+    }
 }
 
 #[derive(Clone)]
-pub(crate) enum PaintOperation<C = ()> {
+enum PaintOperation<C> {
+    /// Any primitive but the sprites that are kept in runs.
     Primitive(Primitive),
-    AnimatedSprite(MonochromeSprite, SpriteAnimation),
+    MonochromeSprites(SpriteRun),
+    SubpixelSprites(SpriteRun),
+    AnimatedSprite(Box<(MonochromeSprite, SpriteAnimation)>),
     StartLayer,
     FlatLayer(FlatLayerHeader),
     EndLayer,
     Child(C),
+}
+
+/// [`Bounds::intersect`] without its branches, which add up over every glyph.
+#[inline(always)]
+fn clip_bounds(bounds: &Bounds<ScaledPixels>, clip: &Bounds<ScaledPixels>) -> Bounds<ScaledPixels> {
+    let left = bounds.origin.x.0.max(clip.origin.x.0);
+    let top = bounds.origin.y.0.max(clip.origin.y.0);
+    let right = bounds.right().0.min(clip.right().0).max(left);
+    let bottom = bounds.bottom().0.min(clip.bottom().0).max(top);
+    bounds_from_edges(left, top, right, bottom)
+}
+
+/// [`Bounds::union`] without its branches.
+#[inline(always)]
+fn union_bounds(a: &Bounds<ScaledPixels>, b: &Bounds<ScaledPixels>) -> Bounds<ScaledPixels> {
+    bounds_from_edges(
+        a.origin.x.0.min(b.origin.x.0),
+        a.origin.y.0.min(b.origin.y.0),
+        a.right().0.max(b.right().0),
+        a.bottom().0.max(b.bottom().0),
+    )
+}
+
+#[inline(always)]
+fn bounds_from_edges(left: f32, top: f32, right: f32, bottom: f32) -> Bounds<ScaledPixels> {
+    Bounds {
+        origin: point(ScaledPixels(left), ScaledPixels(top)),
+        size: size(ScaledPixels(right - left), ScaledPixels(bottom - top)),
+    }
 }
 
 /// Tracks an open `StartLayer` while recording paint operations so non-nested
@@ -1388,19 +1582,19 @@ pub(crate) struct OpenLayer {
     bounds: Bounds<ScaledPixels>,
     max_kind: PrimitiveKind,
     max_shared_kind: PrimitiveKind,
-    len: u32,
+    is_empty: bool,
     flat: bool,
 }
 
 impl OpenLayer {
     #[inline]
-    pub(crate) fn new(start_ix: usize) -> Self {
+    fn new(start_ix: usize) -> Self {
         Self {
             start_ix,
             bounds: Bounds::default(),
             max_kind: PrimitiveKind::Shadow,
             max_shared_kind: PrimitiveKind::NativeView,
-            len: 0,
+            is_empty: true,
             flat: true,
         }
     }
@@ -1410,7 +1604,7 @@ impl OpenLayer {
         self.flat = false;
     }
 
-    #[inline]
+    #[inline(always)]
     pub(crate) fn record_primitive(
         &mut self,
         primitive: &Primitive,
@@ -1424,28 +1618,25 @@ impl OpenLayer {
             self.flat = false;
             return;
         }
-        let Some(next_len) = self.len.checked_add(1) else {
-            self.flat = false;
-            return;
-        };
-        self.bounds = if self.len == 0 {
+        self.bounds = if self.is_empty {
             clipped_bounds
         } else {
-            self.bounds.join(&clipped_bounds)
+            union_bounds(&self.bounds, &clipped_bounds)
         };
         self.max_kind = self.max_kind.max(kind);
         self.max_shared_kind = self.max_shared_kind.min(kind.max_shared_kind());
-        self.len = next_len;
+        self.is_empty = false;
     }
 
     #[inline]
-    pub(crate) fn finish<C>(self, operations: &mut [PaintOperation<C>]) {
+    fn finish<C>(self, operations: &mut [PaintOperation<C>]) {
         if self.flat {
+            let len = operations.len() - self.start_ix - 1;
             operations[self.start_ix] = PaintOperation::FlatLayer(FlatLayerHeader {
                 bounds: self.bounds,
                 max_kind: self.max_kind,
                 max_shared_kind: self.max_shared_kind,
-                len: self.len,
+                len,
             });
         }
     }
@@ -1477,6 +1668,7 @@ impl Primitive {
         }
     }
 
+    #[inline(always)]
     fn kind(&self) -> PrimitiveKind {
         match self {
             Primitive::Shadow(_) => PrimitiveKind::Shadow,
@@ -1492,6 +1684,7 @@ impl Primitive {
         }
     }
 
+    #[inline(always)]
     pub fn bounds(&self) -> &Bounds<ScaledPixels> {
         match self {
             Primitive::Shadow(shadow) => &shadow.bounds,
@@ -1522,7 +1715,8 @@ impl Primitive {
         }
     }
 
-    #[inline]
+    // Folds to a few instructions where the kind of primitive is known, as for each glyph.
+    #[inline(always)]
     pub(crate) fn clipped_bounds(&self) -> Bounds<ScaledPixels> {
         let bounds = match self {
             Primitive::MonochromeSprite(sprite) if !sprite.transformation.is_unit() => {
@@ -1533,9 +1727,10 @@ impl Primitive {
             }
             _ => *self.bounds(),
         };
-        bounds.intersect(&self.content_mask().bounds)
+        clip_bounds(&bounds, &self.content_mask().bounds)
     }
 
+    #[inline(always)]
     pub fn content_mask(&self) -> &ContentMask<ScaledPixels> {
         match self {
             Primitive::Shadow(shadow) => &shadow.content_mask,
@@ -2605,7 +2800,6 @@ fn is_occluded_by_active(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{point, size};
 
     fn square(x: f32) -> Bounds<ScaledPixels> {
         Bounds {
@@ -2854,29 +3048,24 @@ mod tests {
         direct.insert_primitive(quad(0.));
         direct.pop_layer();
 
-        let mut operations: Vec<PaintOperation<()>> = Vec::new();
+        let mut operations: PaintOperations = PaintOperations::default();
         let mut open_layers: Vec<OpenLayer> = Vec::new();
-        let push_layer = |ops: &mut Vec<PaintOperation<()>>, layers: &mut Vec<OpenLayer>| {
+        let push_layer = |ops: &mut PaintOperations, layers: &mut Vec<OpenLayer>| {
             if let Some(outer) = layers.last_mut() {
                 outer.invalidate();
             }
-            layers.push(OpenLayer::new(ops.len()));
-            ops.push(PaintOperation::StartLayer);
+            layers.push(ops.push_layer());
         };
-        let push_primitive = |ops: &mut Vec<PaintOperation<()>>,
-                              layers: &mut Vec<OpenLayer>,
-                              primitive: Primitive| {
-            let clipped = primitive.clipped_bounds();
-            if let Some(layer) = layers.last_mut() {
-                layer.record_primitive(&primitive, clipped);
-            }
-            ops.push(PaintOperation::Primitive(primitive));
-        };
-        let pop_layer = |ops: &mut Vec<PaintOperation<()>>, layers: &mut Vec<OpenLayer>| {
-            if let Some(layer) = layers.pop() {
-                layer.finish(ops);
-            }
-            ops.push(PaintOperation::EndLayer);
+        let push_primitive =
+            |ops: &mut PaintOperations, layers: &mut Vec<OpenLayer>, primitive: Primitive| {
+                let clipped = primitive.clipped_bounds();
+                if let Some(layer) = layers.last_mut() {
+                    layer.record_primitive(&primitive, clipped);
+                }
+                ops.push_primitive(primitive);
+            };
+        let pop_layer = |ops: &mut PaintOperations, layers: &mut Vec<OpenLayer>| {
+            ops.pop_layer(layers.pop());
         };
 
         push_primitive(&mut operations, &mut open_layers, quad(0.).into());
@@ -2885,7 +3074,10 @@ mod tests {
         push_primitive(&mut operations, &mut open_layers, underline(0.).into());
         push_primitive(&mut operations, &mut open_layers, underline(5.).into());
         pop_layer(&mut operations, &mut open_layers);
-        assert!(matches!(operations[1], PaintOperation::FlatLayer(_)));
+        assert!(matches!(
+            operations.operations[1],
+            PaintOperation::FlatLayer(_)
+        ));
         // Empty layer (collapsed into empty FlatLayer header).
         push_layer(&mut operations, &mut open_layers);
         pop_layer(&mut operations, &mut open_layers);
@@ -3913,14 +4105,17 @@ mod tests {
             Primitive::from(quad_at(0.)),
             Primitive::from(effect_primitive(0.)),
         ];
-        let mut layer = OpenLayer::new(0);
-        let mut operations: Vec<PaintOperation<()>> = vec![PaintOperation::StartLayer];
+        let mut operations: PaintOperations = PaintOperations::default();
+        let mut layer = operations.push_layer();
         for primitive in &primitives {
             layer.record_primitive(primitive, primitive.clipped_bounds());
-            operations.push(PaintOperation::Primitive(primitive.clone()));
+            operations.push_primitive(primitive.clone());
         }
-        layer.finish(&mut operations);
-        assert!(matches!(operations[0], PaintOperation::StartLayer));
+        operations.pop_layer(Some(layer));
+        assert!(matches!(
+            operations.operations[0],
+            PaintOperation::StartLayer
+        ));
     }
 
     #[test]
