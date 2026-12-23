@@ -1669,6 +1669,40 @@ mod tests {
         Styled as _, TestAppContext, TextRenderingMode, div, point, px, size,
     };
 
+    #[test]
+    fn highlighted_runs_match_highlighting_the_text_style() {
+        let style = TextStyle {
+            color: crate::hsla(0.6, 0.5, 0.4, 0.8),
+            underline: Some(crate::UnderlineStyle::default()),
+            ..TextStyle::default()
+        };
+        let highlight = HighlightStyle {
+            color: Some(crate::hsla(0.1, 0.9, 0.5, 0.5)),
+            font_weight: Some(crate::FontWeight::BOLD),
+            font_style: Some(crate::FontStyle::Italic),
+            background_color: Some(crate::red()),
+            underline: None,
+            strikethrough: Some(crate::StrikethroughStyle::default()),
+            fade_out: Some(0.3),
+        };
+        let plain = HighlightStyle::default();
+        let run = |highlight, len| style.clone().highlight(highlight).to_run(len);
+
+        assert_eq!(
+            StyledText::compute_runs("abcdefghij", &style, [(2..4, highlight), (4..7, plain)]),
+            [
+                run(plain, 2),
+                run(highlight, 2),
+                run(plain, 3),
+                run(plain, 3)
+            ]
+        );
+        assert_eq!(
+            StyledText::compute_runs("abc", &style, [(0..3, highlight)]),
+            [run(highlight, 3)]
+        );
+    }
+
     #[crate::test]
     fn text_layout_hit_tests_aligned_text(cx: &mut crate::TestAppContext) {
         let window = cx.add_empty_window();

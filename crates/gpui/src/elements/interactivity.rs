@@ -4200,6 +4200,128 @@ mod tests {
     }
 
     #[gpui::test]
+    fn each_phase_uses_the_current_style(cx: &mut TestAppContext) {
+        type Change = fn(&mut Div, &FocusHandle, &mut Window, &mut App);
+
+        /// Changes what the style of a `div` resolves to between its phases.
+        struct Changing {
+            div: Div,
+            focus: FocusHandle,
+            before_prepaint: Change,
+            before_paint: Change,
+        }
+
+        impl IntoElement for Changing {
+            type Element = Self;
+
+            fn into_element(self) -> Self {
+                self
+            }
+        }
+
+        impl Element for Changing {
+            type RequestLayoutState = <Div as Element>::RequestLayoutState;
+            type PrepaintState = <Div as Element>::PrepaintState;
+
+            fn id(&self) -> Option<ElementId> {
+                None
+            }
+
+            fn source_location(&self) -> Option<&'static core::panic::Location<'static>> {
+                None
+            }
+
+            fn request_layout(
+                &mut self,
+                id: Option<&GlobalElementId>,
+                inspector_id: Option<&InspectorElementId>,
+                window: &mut Window,
+                cx: &mut App,
+            ) -> (LayoutId, Self::RequestLayoutState) {
+                self.div.request_layout(id, inspector_id, window, cx)
+            }
+
+            fn prepaint(
+                &mut self,
+                id: Option<&GlobalElementId>,
+                inspector_id: Option<&InspectorElementId>,
+                bounds: Bounds<Pixels>,
+                layout: &mut Self::RequestLayoutState,
+                window: &mut Window,
+                cx: &mut App,
+            ) -> Self::PrepaintState {
+                (self.before_prepaint)(&mut self.div, &self.focus, window, cx);
+                self.div
+                    .prepaint(id, inspector_id, bounds, layout, window, cx)
+            }
+
+            fn paint(
+                &mut self,
+                id: Option<&GlobalElementId>,
+                inspector_id: Option<&InspectorElementId>,
+                bounds: Bounds<Pixels>,
+                layout: &mut Self::RequestLayoutState,
+                hitbox: &mut Self::PrepaintState,
+                window: &mut Window,
+                cx: &mut App,
+            ) {
+                (self.before_paint)(&mut self.div, &self.focus, window, cx);
+                self.div
+                    .paint(id, inspector_id, bounds, layout, hitbox, window, cx)
+            }
+        }
+
+        let keep: Change = |_, _, _, _| {};
+        let restyle: Change = |div, _, _, _| {
+            div.style().text.color = Some(crate::red());
+        };
+        let add_hover: Change = |div, _, _, _| {
+            div.interactivity().hover_style =
+                Some(conditional_style(|s| s.text_color(crate::red())));
+        };
+        let focus: Change = |_, handle, window, _| window.focus = Some(handle.id);
+        let (black, red, blue) = (crate::black(), crate::red(), crate::blue());
+
+        let cx = cx.add_empty_window();
+        cx.simulate_mouse_move(point(px(5.), px(5.)), None, Modifiers::default());
+        for (before_prepaint, before_paint, prepainted, painted) in [
+            (keep, keep, black, black),
+            (restyle, keep, red, red),
+            (keep, restyle, black, red),
+            (keep, add_hover, black, red),
+            (focus, keep, blue, blue),
+            (keep, focus, black, blue),
+            (restyle, focus, red, blue),
+        ] {
+            let colors = Rc::new(RefCell::new(Vec::new()));
+            let element_colors = colors.clone();
+            cx.update(|window, _| window.focus = None);
+            cx.draw(Point::default(), size(px(50.), px(50.)), |_, cx| {
+                let focus = cx.focus_handle();
+                let prepaint_colors = element_colors.clone();
+                Changing {
+                    div: div()
+                        .size_full()
+                        .track_focus(&focus)
+                        .focus(|style| style.text_color(crate::blue()))
+                        .child(canvas(
+                            move |_, window, _| {
+                                prepaint_colors.borrow_mut().push(window.text_style().color)
+                            },
+                            move |_, _, window, _| {
+                                element_colors.borrow_mut().push(window.text_style().color)
+                            },
+                        )),
+                    focus,
+                    before_prepaint,
+                    before_paint,
+                }
+            });
+            assert_eq!(*colors.borrow(), [prepainted, painted]);
+        }
+    }
+
+    #[gpui::test]
     fn interaction_state_is_allocated_only_for_installed_handlers(cx: &mut TestAppContext) {
         struct View;
 
