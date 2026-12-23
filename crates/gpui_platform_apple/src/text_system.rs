@@ -49,7 +49,7 @@ use objc2_core_text::{CTParagraphStyle, CTParagraphStyleSetting, CTParagraphStyl
 use parking_lot::{RwLock, RwLockUpgradableReadGuard};
 use pathfinder_geometry::{rect::RectF, vector::Vector2F};
 use smallvec::SmallVec;
-use std::{borrow::Cow, char, convert::TryFrom, ptr::NonNull, sync::Arc};
+use std::{borrow::Cow, char, convert::TryFrom, ops::Range, ptr::NonNull, sync::Arc};
 
 #[cfg(target_os = "macos")]
 use {
@@ -161,6 +161,7 @@ struct AppleTextSystemState {
     /// The source face includes its features and fallbacks. The coordinate is clamped.
     variations: FxHashMap<(FontId, u64), FontId>,
     tab_paragraph_styles: FxHashMap<(FontId, Pixels), TabParagraphStyle>,
+    shaped_runs: ShapedRunCache,
     missing_glyph_sink: Option<Arc<dyn MissingGlyphSink>>,
 }
 
@@ -171,6 +172,108 @@ struct SizedFonts(RwLock<FxHashMap<(FontId, u32), CTFont>>);
 
 /// Font sizes can animate, so the cache is cleared rather than left to grow.
 const MAX_SIZED_FONTS: usize = 256;
+
+/// Shaped ASCII font runs, shared by the lines they appear in. Highlighted code repeats most of
+/// its runs, and an edited line keeps all but one.
+///
+/// Runs unused while a whole generation fills up are dropped with the previous generation.
+#[derive(Default)]
+struct ShapedRunCache {
+    current: ShapedRunGeneration,
+    previous: ShapedRunGeneration,
+}
+
+#[derive(Default)]
+struct ShapedRunGeneration {
+    /// Runs by font and exact size, then by text. `None` marks a run that depends on its line.
+    runs: FxHashMap<(FontId, u32), FxHashMap<Box<str>, Option<ShapedFontRun>>>,
+    text_len: usize,
+}
+
+/// How much text a generation of [`ShapedRunCache`] holds, about 700 KiB with its glyphs.
+const MAX_SHAPED_RUN_TEXT: usize = 16 * 1024;
+
+/// Longer lines are always shaped whole, so that a single line can't fill the cache.
+const MAX_LINE_FROM_SHAPED_RUNS: usize = MAX_SHAPED_RUN_TEXT / 4;
+
+/// A font run of an ASCII line.
+struct AsciiRun<'a> {
+    text: &'a str,
+    font_id: FontId,
+    font_size: Pixels,
+}
+
+/// The glyphs of a font run, with positions and indices relative to its start.
+struct ShapedFontRun {
+    glyphs: Box<[ShapedRunGlyph]>,
+    width: CGFloat,
+}
+
+struct ShapedRunGlyph {
+    id: CGGlyph,
+    index: u16,
+    is_emoji: bool,
+    position: CGPoint,
+}
+
+impl ShapedRunCache {
+    /// Marks the run as used. Returns whether it is cached.
+    fn touch(&mut self, run: &AsciiRun) -> bool {
+        let font = run.sized_font();
+        if self
+            .current
+            .runs
+            .get(&font)
+            .is_some_and(|runs| runs.contains_key(run.text))
+        {
+            return true;
+        }
+        let Some((text, shaped)) = self
+            .previous
+            .runs
+            .get_mut(&font)
+            .and_then(|runs| runs.remove_entry(run.text))
+        else {
+            return false;
+        };
+        self.insert(font, text, shaped);
+        true
+    }
+
+    fn insert(&mut self, font: (FontId, u32), text: Box<str>, shaped: Option<ShapedFontRun>) {
+        let text_len = text.len();
+        let replaced = self
+            .current
+            .runs
+            .entry(font)
+            .or_default()
+            .insert(text, shaped);
+        if replaced.is_none() {
+            self.current.text_len += text_len;
+        }
+    }
+
+    fn get(&self, run: &AsciiRun) -> Option<&ShapedFontRun> {
+        self.current
+            .runs
+            .get(&run.sized_font())?
+            .get(run.text)?
+            .as_ref()
+    }
+
+    /// Makes room for another line. The runs of a line are never dropped while it is laid out.
+    fn start_line(&mut self) {
+        if self.current.text_len >= MAX_SHAPED_RUN_TEXT {
+            self.previous = std::mem::take(&mut self.current);
+        }
+    }
+}
+
+impl AsciiRun<'_> {
+    fn sized_font(&self) -> (FontId, u32) {
+        (self.font_id, f32::from(self.font_size).to_bits())
+    }
+}
 
 impl AppleTextSystem {
     /// Create a new AppleTextSystem.
@@ -187,6 +290,7 @@ impl AppleTextSystem {
                 font_ids_by_font_key: FxHashMap::default(),
                 variations: FxHashMap::default(),
                 tab_paragraph_styles: FxHashMap::default(),
+                shaped_runs: ShapedRunCache::default(),
                 missing_glyph_sink: None,
             }),
             sized_fonts: SizedFonts::default(),
@@ -796,6 +900,187 @@ impl SizedFonts {
 }
 
 impl AppleTextSystemState {
+    /// Assembles an ASCII line of several font runs from the runs shaped for earlier lines.
+    ///
+    /// Core Text gives the same glyphs either way: `layout_line` alternates the font size, so
+    /// adjacent runs are never joined or kerned, and ASCII needs no reordering. Returns `None` if
+    /// the line is long or has tabs or characters its fonts lack.
+    fn layout_line_from_shaped_runs(
+        &mut self,
+        text: &str,
+        font_size: Pixels,
+        font_runs: &[FontRun],
+        sized_fonts: &SizedFonts,
+    ) -> Option<LineLayout> {
+        if font_runs.len() < 2
+            || text.len() > MAX_LINE_FROM_SHAPED_RUNS
+            || font_runs.iter().map(|run| run.len).sum::<usize>() != text.len()
+            || text.bytes().any(|byte| byte.is_ascii_control())
+        {
+            return None;
+        }
+        let mut max_ascent = 0.0f32;
+        let mut max_descent = 0.0f32;
+        let mut line_runs = SmallVec::<[AsciiRun; 16]>::new();
+        let mut rest = text;
+        for run in font_runs {
+            let metrics = &self.fonts[run.font_id.0].metrics;
+            let font_scale = f32::from(font_size) / metrics.units_per_em as f32;
+            max_ascent = max_ascent.max(metrics.ascent * font_scale);
+            max_descent = max_descent.max(-metrics.descent * font_scale);
+            if run.len == 0 {
+                continue;
+            }
+            let run_text;
+            (run_text, rest) = rest.split_at(run.len);
+            line_runs.push(AsciiRun {
+                text: run_text,
+                font_id: run.font_id,
+                font_size: if line_runs.len() % 2 == 1 {
+                    px(f32::from(font_size).next_up())
+                } else {
+                    font_size
+                },
+            });
+        }
+
+        self.shaped_runs.start_line();
+        let missing: SmallVec<[usize; 16]> = (0..line_runs.len())
+            .filter(|&ix| !self.shaped_runs.touch(&line_runs[ix]))
+            .collect();
+        // One Core Text line costs less than many short ones.
+        if missing.len() * 2 > line_runs.len() {
+            self.shape_ascii_runs(&line_runs, sized_fonts);
+        } else {
+            for ix in missing {
+                self.shape_ascii_runs(&line_runs[ix..=ix], sized_fonts);
+            }
+        }
+
+        let mut runs = Vec::<ShapedRun>::new();
+        let mut width: CGFloat = 0.0;
+        let mut start = 0;
+        for run in &line_runs {
+            let shaped = self.shaped_runs.get(run)?;
+            if runs.last().is_none_or(|last| last.font_id != run.font_id) {
+                runs.push(ShapedRun {
+                    font_id: run.font_id,
+                    glyphs: ShapedGlyphs::with_capacity(shaped.glyphs.len()),
+                });
+            }
+            let glyphs = &mut runs.last_mut()?.glyphs;
+            for glyph in &shaped.glyphs {
+                let position = glyph.position;
+                glyphs.push(ShapedGlyph {
+                    id: GlyphId(glyph.id.into()),
+                    position: point((width + position.x) as f32, -position.y as f32).map(px),
+                    index: start + usize::from(glyph.index),
+                    is_emoji: glyph.is_emoji,
+                });
+            }
+            width += shaped.width;
+            start += run.text.len();
+        }
+        Some(LineLayout {
+            runs,
+            font_size,
+            width: width.into(),
+            ascent: max_ascent.into(),
+            descent: max_descent.into(),
+            len: text.len(),
+        })
+    }
+
+    /// Shapes adjacent runs of a line in one Core Text line and caches each of them. Runs that need
+    /// a fallback font are cached as `None`, since the fallback is up to the whole line.
+    fn shape_ascii_runs(&mut self, runs: &[AsciiRun], sized_fonts: &SizedFonts) {
+        let text: String = runs.iter().map(|run| run.text).collect();
+        let mut string = CFMutableAttributedString::new();
+        string.replace_str(
+            &utf16_cf_string_with_ascii(&text, true),
+            CFRange::init(0, 0),
+        );
+        struct Source {
+            range: Range<usize>,
+            font: CTFont,
+            glyphs: Vec<ShapedRunGlyph>,
+            width: CGFloat,
+            is_complete: bool,
+        }
+        let mut start = 0;
+        let mut sources: SmallVec<[Source; 16]> = runs
+            .iter()
+            .map(|run| {
+                let range = start..start + run.text.len();
+                start = range.end;
+                let font = sized_fonts.get(run.font_id, run.font_size, || {
+                    self.fonts[run.font_id.0].font.native_font()
+                });
+                let cf_range = CFRange::init(range.start as CFIndex, range.len() as CFIndex);
+                // SAFETY: the range covers this run in the attributed string.
+                unsafe {
+                    string.set_attribute(cf_range, kCTFontAttributeName, &font);
+                }
+                Source {
+                    glyphs: Vec::with_capacity(range.len()),
+                    range,
+                    font,
+                    width: 0.0,
+                    is_complete: true,
+                }
+            })
+            .collect();
+
+        let line = CTLine::new_with_attributed_string(string.as_concrete_TypeRef());
+        // The left edge of the current Core Text run in the line.
+        let mut line_x: CGFloat = 0.0;
+        for glyph_run in line.glyph_runs().iter() {
+            let indices = glyph_run.string_indices();
+            let Some(&first) = indices.first() else {
+                continue;
+            };
+            let source_ix = sources.partition_point(|source| source.range.end <= first as usize);
+            let source = &mut sources[source_ix];
+            let font_id = runs[source_ix].font_id;
+            let run_width = glyph_run.get_typographic_bounds().width;
+            let uses_requested_font = glyph_run.attributes().is_some_and(|attributes| {
+                // SAFETY: `kCTFontAttributeName` is an immutable string constant.
+                attributes
+                    .find(unsafe { kCTFontAttributeName })
+                    .and_then(|font| font.downcast::<CTFont>())
+                    .is_some_and(|font| font == source.font)
+            });
+            source.is_complete &= uses_requested_font;
+            let source_x = line_x - source.width;
+            for ((&id, position), &index) in glyph_run
+                .glyphs()
+                .iter()
+                .zip(glyph_run.positions().iter())
+                .zip(indices.iter())
+            {
+                source.is_complete &= id != 0 && id != INVALID_GLYPH;
+                source.glyphs.push(ShapedRunGlyph {
+                    id,
+                    index: (index as usize - source.range.start) as u16,
+                    is_emoji: self.fonts[font_id.0]
+                        .face_info
+                        .is_color_glyph(GlyphId(id.into())),
+                    position: CGPoint::new(position.x - source_x, position.y),
+                });
+            }
+            source.width += run_width;
+            line_x += run_width;
+        }
+        for (run, source) in runs.iter().zip(sources) {
+            let shaped = source.is_complete.then(|| ShapedFontRun {
+                glyphs: source.glyphs.into(),
+                width: source.width,
+            });
+            self.shaped_runs
+                .insert(run.sized_font(), run.text.into(), shaped);
+        }
+    }
+
     fn layout_line(
         &mut self,
         text: &str,
@@ -810,6 +1095,12 @@ impl AppleTextSystemState {
         let mut max_descent = 0.0f32;
 
         let text_is_ascii = text.is_ascii();
+        if text_is_ascii
+            && let Some(layout) =
+                self.layout_line_from_shaped_runs(text, font_size, font_runs, sized_fonts)
+        {
+            return layout;
+        }
         {
             string.replace_str(
                 &utf16_cf_string_with_ascii(text, text_is_ascii),
@@ -1207,7 +1498,7 @@ mod lenient_font_attributes {
 
 #[cfg(test)]
 mod tests {
-    use super::MAX_SIZED_FONTS;
+    use super::{MAX_SHAPED_RUN_TEXT, MAX_SIZED_FONTS};
     use crate::AppleTextSystem;
     use core_foundation::base::TCFType;
     use core_text::font::CTFontNameSpecifier;
@@ -1497,6 +1788,34 @@ mod tests {
             fonts.layout_line("a", size, &[FontRun { font_id, len: 1 }]);
         }
         assert!(fonts.sized_fonts.0.read().len() <= MAX_SIZED_FONTS);
+    }
+
+    #[test]
+    fn test_shaped_runs_are_kept_while_used_and_bounded() {
+        let fonts = AppleTextSystem::new();
+        let font_id = fonts.font_id(&font("Helvetica")).unwrap();
+        let mut kept = None;
+        for step in 0..MAX_SHAPED_RUN_TEXT {
+            let runs = [FontRun { font_id, len: 3 }, FontRun { font_id, len: 5 }];
+            fonts.layout_line(&format!("let{step:05}"), px(16.), &runs);
+
+            let state = fonts.state.read();
+            let cache = &state.shaped_runs;
+            assert!(cache.current.text_len <= MAX_SHAPED_RUN_TEXT + 8);
+            assert!(cache.previous.text_len <= MAX_SHAPED_RUN_TEXT + 8);
+            let run = [&cache.current, &cache.previous]
+                .into_iter()
+                .find_map(|generation| {
+                    generation
+                        .runs
+                        .get(&(font_id, 16f32.to_bits()))?
+                        .get("let")?
+                        .as_ref()
+                })
+                .unwrap();
+            let glyphs = run.glyphs.as_ptr();
+            assert_eq!(*kept.get_or_insert(glyphs), glyphs);
+        }
     }
 
     #[test]
