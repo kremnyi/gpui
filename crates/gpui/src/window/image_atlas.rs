@@ -917,6 +917,109 @@ mod tests {
         assert!(cx.update(|window, _| window.has_image_frame_atlas_entry(image_id, 0)));
     }
 
+    /// Paints an icon and a glyph at the size in `extent`, in black, and a cached child in white.
+    struct SizedSprites {
+        extent: Rc<Cell<f32>>,
+        child: Option<Entity<SizedSprites>>,
+    }
+
+    impl Render for SizedSprites {
+        fn render(&mut self, _window: &mut Window, _cx: &mut Context<Self>) -> impl IntoElement {
+            let extent = self.extent.get();
+            let color = if self.child.is_some() {
+                crate::black()
+            } else {
+                crate::white()
+            };
+            let sprites = canvas(
+                |_, _, _| {},
+                move |_, _, window, cx| {
+                    let icon = br#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"><path d="M0 0h8v8H0z"/></svg>"#;
+                    window
+                        .paint_svg(
+                            Bounds::new(Point::default(), size(px(extent), px(extent))),
+                            "icon.svg".into(),
+                            Some(icon),
+                            crate::TransformationMatrix::unit(),
+                            color,
+                            cx,
+                        )
+                        .unwrap();
+                    let origin = point(px(20.), px(20.));
+                    window
+                        .paint_glyph(origin, FontId(1), GlyphId(1), px(extent), color)
+                        .unwrap();
+                },
+            )
+            .size_full();
+            let style = crate::StyleRefinement::default().absolute().size_full();
+            div()
+                .size_full()
+                .child(sprites)
+                .children(self.child.clone().map(|child| child.cached(style)))
+        }
+    }
+
+    #[gpui::test]
+    fn sprites_of_past_sizes_leave_the_atlas(cx: &mut TestAppContext) {
+        let text_system = crate::text_system::font_resolution_tests::CountingTextSystem::new(1);
+        let mut test_cx = TestAppContext::build_with_text_system(
+            cx.dispatcher.clone(),
+            None,
+            Arc::new(text_system),
+        );
+        let extent = Rc::new(Cell::new(0.));
+        let (view, cx) = test_cx.add_window_view(|_, cx| SizedSprites {
+            extent: extent.clone(),
+            child: Some(cx.new(|_| SizedSprites {
+                extent: Rc::new(Cell::new(16.)),
+                child: None,
+            })),
+        });
+
+        let mut child_tiles = None;
+        let mut most_sprites = 0;
+        for frame in 0..60 {
+            // Every fourth frame returns to the first size, whose sprites may be gone by then.
+            let step = if frame % 4 == 3 { 0 } else { frame };
+            extent.set(200. + step as f32);
+            view.update(cx, |_, cx| cx.notify());
+            cx.update(|window, cx| {
+                window.draw(cx).clear(cx);
+                let mut keys = Vec::new();
+                window.sprite_atlas.remove_where(&mut |key| {
+                    keys.push(key.clone());
+                    false
+                });
+                most_sprites = most_sprites.max(keys.len());
+                let tiles: Vec<_> = keys
+                    .into_iter()
+                    .filter_map(|key| {
+                        window
+                            .sprite_atlas
+                            .get_or_insert_with(key, &mut || Ok(None))
+                            .unwrap()
+                    })
+                    .collect();
+                let painted = &window.rendered_frame.scene.monochrome_sprites;
+                assert_eq!(painted.len(), 4);
+                assert!(painted.iter().all(|sprite| tiles.contains(&sprite.tile)));
+                let child: Vec<_> = painted
+                    .iter()
+                    .filter(|sprite| sprite.color == crate::white())
+                    .map(|sprite| sprite.tile)
+                    .collect();
+                assert_eq!(child.len(), 2);
+                assert_eq!(*child_tiles.get_or_insert(child.clone()), child);
+            });
+        }
+        assert!(
+            most_sprites < 60,
+            "{most_sprites} sprites stayed in the atlas"
+        );
+        test_cx.quit();
+    }
+
     fn test_svg_image(cx: &TestAppContext) -> Arc<RenderImage> {
         cx.read(crate::App::svg_renderer)
             .render_single_frame(
