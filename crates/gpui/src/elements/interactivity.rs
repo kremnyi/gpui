@@ -2229,6 +2229,10 @@ impl Interactivity {
             |mut element_state, window| {
                 let conditions = self.style_conditions(None, element_state.as_deref(), window, cx);
                 let resolved = self.take_resolved_style(conditions, cx);
+                if let Some(resolved) = &resolved {
+                    let fresh = self.compute_style_for(conditions, None, window, cx);
+                    assert_eq!(format!("{:?}", resolved.style), format!("{fresh:?}"));
+                }
                 let computed;
                 let style = if let Some(resolved) = &resolved {
                     &resolved.style
@@ -2494,6 +2498,10 @@ impl Interactivity {
                 let conditions =
                     self.style_conditions(hitbox, element_state.as_deref(), window, cx);
                 let resolved = self.take_resolved_style(conditions, cx);
+                if let Some(resolved) = &resolved {
+                    let fresh = self.compute_style_for(conditions, hitbox, window, cx);
+                    assert_eq!(format!("{:?}", resolved.style), format!("{fresh:?}"));
+                }
                 let computed;
                 let style = if let Some(resolved) = &resolved {
                     &resolved.style
