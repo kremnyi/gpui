@@ -13,15 +13,15 @@ use super::{
     TooltipRequest,
     tab_stop::{TabStopMap, TabStopOperation},
 };
-#[cfg(any(test, feature = "test-support"))]
-use crate::{Bounds, Pixels};
 use crate::{
-    MonochromeSprite, NativeViewId, Scene, SharedString, WindowControlArea,
+    AtlasTextureId, MonochromeSprite, NativeViewId, Scene, SharedString, TileId, WindowControlArea,
     element::PathHash,
     key_dispatch::DispatchNodeId,
     scene::{OpenLayer, PaintOperation, Primitive, SpriteAnimation},
     text_system::LineLayoutIndex,
 };
+#[cfg(any(test, feature = "test-support"))]
+use crate::{Bounds, Pixels};
 use gpui_util::collections::{FxBuildHasher, FxHashSet};
 use slotmap::{SlotMap, SparseSecondaryMap, new_key_type};
 
@@ -1205,6 +1205,22 @@ impl FrameRecords {
 
     pub(crate) fn extend_layout_scopes(&mut self, scopes: impl IntoIterator<Item = PathHash>) {
         self.records[self.current].layout_scopes.extend(scopes);
+    }
+
+    /// Returns the atlas tiles that the recorded sprites, including those of reused views, show.
+    pub(super) fn painted_tiles(&self) -> FxHashSet<(AtlasTextureId, TileId)> {
+        self.records
+            .values()
+            .flat_map(|record| &record.paint_operations)
+            .filter_map(|operation| match operation {
+                PaintOperation::Primitive(Primitive::MonochromeSprite(sprite))
+                | PaintOperation::AnimatedSprite(sprite, _) => Some(sprite.tile),
+                PaintOperation::Primitive(Primitive::SubpixelSprite(sprite)) => Some(sprite.tile),
+                PaintOperation::Primitive(Primitive::PolychromeSprite(sprite)) => Some(sprite.tile),
+                _ => None,
+            })
+            .map(|tile| (tile.texture_id, tile.tile_id))
+            .collect()
     }
 
     pub(super) fn contains_painted_image(&self, key: ImageTileKey) -> bool {

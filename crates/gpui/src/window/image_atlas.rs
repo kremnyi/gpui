@@ -1,10 +1,13 @@
 use super::frame_records::FrameRecords;
 use crate::{
-    AtlasKey, AtlasTextureId, AtlasTile, DevicePixels, ImageId, ParsedSvg, PlatformAtlas,
-    RenderImage, RenderImageParams, Size, Window,
+    AtlasKey, AtlasTextureId, AtlasTextureKind, AtlasTile, DevicePixels, ImageId, ParsedSvg,
+    PlatformAtlas, RenderImage, RenderImageParams, Size, Window,
 };
 use anyhow::Result;
-use gpui_util::{ResultExt, collections::FxHashMap};
+use gpui_util::{
+    ResultExt,
+    collections::{FxHashMap, FxHashSet},
+};
 use std::{
     borrow::Cow,
     collections::hash_map::Entry,
@@ -12,6 +15,9 @@ use std::{
 };
 
 pub(super) const MAX_INACTIVE_IMAGE_ATLAS_BYTES: usize = 64 * 1024 * 1024;
+
+/// Unused glyphs and SVGs stay in the atlas until at least this many bytes are added.
+pub(super) const MIN_SPRITE_EVICTION_BYTES: usize = 8 * 1024 * 1024;
 
 /// Identifies an image tile in [`WindowImageAtlasCache`].
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
@@ -480,6 +486,57 @@ impl Window {
             .log_err()
             .flatten()?;
         Some((ImageTileKey::Svg(key), params, tile))
+    }
+
+    /// Evicts glyphs and SVGs that the current frame doesn't show, once enough were added since
+    /// the last time. Text and icons that change size add new tiles for every size.
+    pub(super) fn evict_unused_sprites(&mut self) {
+        if self.glyph_cache.added_tile_bytes <= self.glyph_cache.max_added_tile_bytes {
+            return;
+        }
+        // Views that are reused in later frames keep the tiles they were painted with.
+        let painted = self.rendered_frame.records.painted_tiles();
+        let is_painted = |tile: AtlasTile| painted.contains(&(tile.texture_id, tile.tile_id));
+
+        let mut unused = FxHashSet::default();
+        self.sprite_atlas.remove_where(&mut |key| {
+            if !matches!(key, AtlasKey::Image(_)) {
+                unused.insert(key.clone());
+            }
+            false
+        });
+        let mut painted_bytes = 0;
+        unused.retain(|key| {
+            let tile = self
+                .sprite_atlas
+                .get_or_insert_with(key.clone(), &mut || Ok(None))
+                .log_err()
+                .flatten();
+            let Some(tile) = tile.filter(|tile| is_painted(*tile)) else {
+                return true;
+            };
+            let bytes_per_pixel = match key.texture_kind() {
+                AtlasTextureKind::Monochrome => 1,
+                AtlasTextureKind::Polychrome | AtlasTextureKind::Subpixel => 4,
+            };
+            let size = tile.bounds.size;
+            painted_bytes += size.width.0 as usize * size.height.0 as usize * bytes_per_pixel;
+            false
+        });
+
+        // The flag also reports a cleared atlas, whose tiles the glyph cache must forget.
+        if self.sprite_atlas.take_glyphs_invalidated() {
+            self.glyph_cache.clear();
+        }
+        self.sprite_atlas
+            .remove_where(&mut |key| unused.contains(key));
+        self.sprite_atlas.take_glyphs_invalidated();
+        self.glyph_cache
+            .entries
+            .retain(|_, glyph| glyph.tile.is_some_and(is_painted));
+        self.glyph_cache.added_tile_bytes = 0;
+        // Allow for as much as is in use, so that a large frame doesn't evict every time.
+        self.glyph_cache.max_added_tile_bytes = painted_bytes.max(MIN_SPRITE_EVICTION_BYTES);
     }
 
     /// Removes an image from the sprite atlas.

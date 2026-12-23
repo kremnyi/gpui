@@ -1205,17 +1205,24 @@ struct CachedGlyph {
 /// atlas was cleared or glyph tiles were removed.
 struct WindowGlyphCache {
     entries: FxHashMap<RenderGlyphParams, CachedGlyph>,
+    /// Bytes of glyph and SVG tiles added to the atlas since unused ones were last evicted.
+    added_tile_bytes: usize,
+    /// How many bytes may be added before unused tiles are evicted again.
+    max_added_tile_bytes: usize,
 }
 
 impl WindowGlyphCache {
     fn new() -> Self {
         Self {
             entries: FxHashMap::default(),
+            added_tile_bytes: 0,
+            max_added_tile_bytes: image_atlas::MIN_SPRITE_EVICTION_BYTES,
         }
     }
 
     fn clear(&mut self) {
         self.entries.clear();
+        self.added_tile_bytes = 0;
     }
 
     /// Resolve visible ink at the snapped baseline. Before the tile exists, allow
@@ -1264,6 +1271,7 @@ impl WindowGlyphCache {
             .get_or_insert_with(params.clone().into(), &mut || {
                 let (size, bytes) =
                     text_system.rasterize_glyph_with_bounds(&params, raster_bounds)?;
+                self.added_tile_bytes += bytes.len();
                 Ok(Some((size, Cow::Owned(bytes))))
             })?
             .context("missing atlas tile for glyph")?;
@@ -4143,6 +4151,7 @@ impl Window {
             self.sprite_atlas.as_ref(),
             &self.rendered_frame.painted_images,
         );
+        self.evict_unused_sprites();
         debug_assert!(self.rendered_entity_stack.is_empty());
         // Focus listeners may notify views that this frame drew for the first time.
         cx.record_frame_entity_accesses(self.handle, self.invalidator.clone());
@@ -5946,7 +5955,9 @@ impl Window {
         let max_dimension = self.sprite_atlas.max_texture_dimension();
         let Some(entry) = self.sprite_atlas.get_or_insert_svg_with(key, &mut || {
             cx.svg_renderer.with_svg(&path, content, |svg| {
-                svg.render_alpha_mask(mask_size, max_dimension)
+                let mask = svg.render_alpha_mask(mask_size, max_dimension)?;
+                self.glyph_cache.added_tile_bytes += mask.bytes.len();
+                Ok(mask)
             })
         })?
         else {
