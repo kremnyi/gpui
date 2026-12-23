@@ -43,6 +43,24 @@ fn conditional_style(f: impl FnOnce(StyleRefinement) -> StyleRefinement) -> Cond
     ElementBox::new_with(|| style)
 }
 
+/// Which of an element's conditional styles apply, other than those for an active drag.
+#[derive(Clone, Copy, Default, PartialEq)]
+struct StyleConditions {
+    in_focus: bool,
+    focus: bool,
+    focus_visible: bool,
+    group_hover: bool,
+    hover: bool,
+    group_active: bool,
+    active: bool,
+}
+
+/// A style resolved in an earlier phase of the frame, and the conditions it was resolved for.
+struct ResolvedStyle {
+    style: Style,
+    conditions: StyleConditions,
+}
+
 /// An event for when a drag is moving over this element, with the given state type.
 pub struct DragMoveEvent<T> {
     /// The mouse move event that triggered this drag move event.
@@ -1962,6 +1980,7 @@ pub struct Interactivity {
     pub(crate) group_hover_style: Option<GroupStyle>,
     pub(crate) active_style: Option<ConditionalStyle>,
     pub(crate) group_active_style: Option<GroupStyle>,
+    resolved_style: Option<ElementBox<ResolvedStyle>>,
     pub(crate) mouse_listeners: SmallVec<[Box<ElementMouseListener>; 1]>,
     pub(crate) click_listeners: Vec<ClickListener>,
     pub(crate) aux_click_listeners: Vec<ClickListener>,
@@ -2013,6 +2032,63 @@ impl Interactivity {
         window: &mut Window,
         cx: &mut App,
         f: impl FnOnce(Style, &mut Window, &mut App) -> LayoutId,
+    ) -> LayoutId {
+        self.request_layout_with_state(
+            global_id,
+            _inspector_id,
+            window,
+            cx,
+            |this, element_state, window, cx| {
+                let style = this.compute_style_internal(None, element_state, window, cx);
+                f(style, window, cx)
+            },
+        )
+    }
+
+    /// Like [`Self::request_layout`], but keeps the resolved style, so that prepaint and
+    /// paint only resolve it again when a different set of conditional styles applies.
+    ///
+    /// The owner must call [`Self::discard_resolved_style`] whenever it hands out mutable
+    /// access to this `Interactivity`.
+    pub(super) fn request_layout_keeping_style(
+        &mut self,
+        global_id: Option<&GlobalElementId>,
+        inspector_id: Option<&InspectorElementId>,
+        window: &mut Window,
+        cx: &mut App,
+        f: impl FnOnce(&Style, &mut Window, &mut App) -> LayoutId,
+    ) -> LayoutId {
+        self.request_layout_with_state(
+            global_id,
+            inspector_id,
+            window,
+            cx,
+            |this, element_state, window, cx| {
+                let conditions = this.style_conditions(None, element_state, window, cx);
+                let mut resolved = ElementBox::new_with(|| ResolvedStyle {
+                    style: Style::default(),
+                    conditions,
+                });
+                this.refine_style(&mut resolved.style, conditions, None, window, cx);
+                let layout_id = f(&resolved.style, window, cx);
+                this.resolved_style = Some(resolved);
+                layout_id
+            },
+        )
+    }
+
+    #[inline]
+    pub(super) fn discard_resolved_style(&mut self) {
+        self.resolved_style = None;
+    }
+
+    fn request_layout_with_state(
+        &mut self,
+        global_id: Option<&GlobalElementId>,
+        _inspector_id: Option<&InspectorElementId>,
+        window: &mut Window,
+        cx: &mut App,
+        f: impl FnOnce(&mut Self, Option<&InteractiveElementState>, &mut Window, &mut App) -> LayoutId,
     ) -> LayoutId {
         #[cfg(any(feature = "inspector", debug_assertions))]
         window.with_inspector_state(
@@ -2092,8 +2168,7 @@ impl Interactivity {
                     );
                 }
 
-                let style = self.compute_style_internal(None, element_state.as_deref(), window, cx);
-                f(style, window, cx)
+                f(self, element_state.as_deref(), window, cx)
             },
         )
     }
@@ -2152,7 +2227,15 @@ impl Interactivity {
         window.with_optional_state_mut::<InteractiveElementState, _>(
             global_id,
             |mut element_state, window| {
-                let style = self.compute_style_internal(None, element_state.as_deref(), window, cx);
+                let conditions = self.style_conditions(None, element_state.as_deref(), window, cx);
+                let resolved = self.take_resolved_style(conditions, cx);
+                let computed;
+                let style = if let Some(resolved) = &resolved {
+                    &resolved.style
+                } else {
+                    computed = self.compute_style_for(conditions, None, window, cx);
+                    &computed
+                };
 
                 if style.display == Display::None
                     && window.a11y.is_active()
@@ -2193,13 +2276,13 @@ impl Interactivity {
                     }
                 }
 
-                window.with_text_style(style.text_style().cloned(), |window| {
+                let result = window.with_text_style(style.text_style().cloned(), |window| {
                     window.with_content_mask(
                         style.overflow_mask_within_border(bounds, || {
                             window.snapped_border_widths(&style.border_widths)
                         }),
                         |window| {
-                            let hitbox = if self.should_insert_hitbox(&style, window, cx) {
+                            let hitbox = if self.should_insert_hitbox(style, window, cx) {
                                 let hitbox = window.insert_hitbox(bounds, self.hitbox_behavior);
                                 if window.a11y.is_active()
                                     && let Some(global_id) = global_id
@@ -2228,7 +2311,7 @@ impl Interactivity {
                             }
 
                             let scroll_offset =
-                                self.clamp_scroll_position(bounds, content_size, &style, window);
+                                self.clamp_scroll_position(bounds, content_size, style, window);
                             let pushed_group =
                                 if let (Some(group), Some(hitbox)) = (&self.group, &hitbox) {
                                     let contains_mouse = hitbox
@@ -2246,7 +2329,7 @@ impl Interactivity {
                                     false
                                 };
                             let result = window.with_element_opacity(style.opacity, |window| {
-                                f(&style, scroll_offset, hitbox, window, cx)
+                                f(style, scroll_offset, hitbox, window, cx)
                             });
                             if pushed_group {
                                 window.prepaint_group_hover.pop();
@@ -2254,7 +2337,9 @@ impl Interactivity {
                             result
                         },
                     )
-                })
+                });
+                self.resolved_style = resolved;
+                result
             },
         )
     }
@@ -2406,8 +2491,16 @@ impl Interactivity {
         window.with_optional_state_mut::<InteractiveElementState, _>(
             global_id,
             |element_state, window| {
-                let style =
-                    self.compute_style_internal(hitbox, element_state.as_deref(), window, cx);
+                let conditions =
+                    self.style_conditions(hitbox, element_state.as_deref(), window, cx);
+                let resolved = self.take_resolved_style(conditions, cx);
+                let computed;
+                let style = if let Some(resolved) = &resolved {
+                    &resolved.style
+                } else {
+                    computed = self.compute_style_for(conditions, hitbox, window, cx);
+                    &computed
+                };
 
                 #[cfg(any(test, all(debug_assertions, feature = "test-support")))]
                 if let Some(debug_selector) = &self.debug_selector {
@@ -2443,7 +2536,7 @@ impl Interactivity {
                                         if let Some(hitbox) = hitbox {
                                             #[cfg(debug_assertions)]
                                             self.paint_debug_info(
-                                                global_id, hitbox, &style, window, cx,
+                                                global_id, hitbox, style, window, cx,
                                             );
 
                                             if cx.has_active_drag() {
@@ -2473,7 +2566,7 @@ impl Interactivity {
                                                 window,
                                                 cx,
                                             );
-                                            self.paint_scroll_listener(hitbox, &style, window, cx);
+                                            self.paint_scroll_listener(hitbox, style, window, cx);
                                         }
 
                                         self.paint_keyboard_listeners(window, cx);
@@ -2493,7 +2586,7 @@ impl Interactivity {
                                             }
                                         }
 
-                                        f(&style, window, cx);
+                                        f(style, window, cx);
 
                                         if let Some(_hitbox) = hitbox {
                                             #[cfg(any(feature = "inspector", debug_assertions))]
@@ -3292,33 +3385,56 @@ impl Interactivity {
         window: &mut Window,
         cx: &mut App,
     ) -> Style {
+        let conditions = self.style_conditions(hitbox, element_state, window, cx);
+        self.compute_style_for(conditions, hitbox, window, cx)
+    }
+
+    fn compute_style_for(
+        &self,
+        conditions: StyleConditions,
+        hitbox: Option<&Hitbox>,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> Style {
         let mut style = Style::default();
-        style.refine(&self.base_style);
+        self.refine_style(&mut style, conditions, hitbox, window, cx);
+        style
+    }
+
+    /// Takes the style kept from an earlier phase if it is what `conditions` resolve to.
+    /// Drag-over styles are built by callbacks, so nothing is reused during a drag.
+    fn take_resolved_style(
+        &mut self,
+        conditions: StyleConditions,
+        cx: &App,
+    ) -> Option<ElementBox<ResolvedStyle>> {
+        self.resolved_style
+            .take()
+            .filter(|resolved| resolved.conditions == conditions && !cx.has_active_drag())
+    }
+
+    /// Decides which conditional styles apply.
+    fn style_conditions(
+        &self,
+        hitbox: Option<&Hitbox>,
+        element_state: Option<&InteractiveElementState>,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> StyleConditions {
+        let mut conditions = StyleConditions::default();
 
         if let Some(focus_handle) = self.tracked_focus_handle.as_ref() {
-            if let Some(in_focus_style) = self.in_focus_style.as_ref()
-                && focus_handle.within_focused(window, cx)
-            {
-                style.refine(in_focus_style);
-            }
-
-            if let Some(focus_style) = self.focus_style.as_ref()
+            conditions.in_focus =
+                self.in_focus_style.is_some() && focus_handle.within_focused(window, cx);
+            conditions.focus = self.focus_style.is_some() && focus_handle.is_focused(window);
+            conditions.focus_visible = self.focus_visible_style.is_some()
                 && focus_handle.is_focused(window)
-            {
-                style.refine(focus_style);
-            }
-
-            if let Some(focus_visible_style) = self.focus_visible_style.as_ref()
-                && focus_handle.is_focused(window)
-                && window.last_input_was_keyboard()
-            {
-                style.refine(focus_visible_style);
-            }
+                && window.last_input_was_keyboard();
         }
 
         if !cx.has_active_drag() {
             if let Some(group_hover) = self.group_hover_style.as_ref() {
-                let is_group_hovered = if let Some(group_hitbox_id) =
+                conditions.group_hover = if let Some(group_hitbox_id) =
                     GroupHitboxes::get(&group_hover.group, window, cx)
                 {
                     !window.last_input_was_touch() && group_hitbox_id.is_hovered(window)
@@ -3333,14 +3449,10 @@ impl Interactivity {
                 } else {
                     false
                 };
-
-                if is_group_hovered {
-                    style.refine(&group_hover.style);
-                }
             }
 
-            if let Some(hover_style) = self.hover_style.as_ref() {
-                let is_hovered = if let Some(hitbox) = hitbox {
+            if self.hover_style.is_some() {
+                conditions.hover = if let Some(hitbox) = hitbox {
                     !window.last_input_was_touch() && hitbox.is_hovered(window)
                 } else if let Some(element_state) = element_state {
                     !window.last_input_was_touch()
@@ -3353,11 +3465,51 @@ impl Interactivity {
                 } else {
                     false
                 };
-
-                if is_hovered {
-                    style.refine(hover_style);
-                }
             }
+        }
+
+        if let Some(clicked_state) = element_state.and_then(|state| state.clicked_state.as_ref()) {
+            let clicked_state = clicked_state.borrow();
+            conditions.group_active = self.group_active_style.is_some() && clicked_state.group;
+            conditions.active = self.active_style.is_some() && clicked_state.element;
+        }
+
+        conditions
+    }
+
+    fn refine_style(
+        &self,
+        style: &mut Style,
+        conditions: StyleConditions,
+        hitbox: Option<&Hitbox>,
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        let StyleConditions {
+            in_focus,
+            focus,
+            focus_visible,
+            group_hover,
+            hover,
+            group_active,
+            active,
+        } = conditions;
+        style.refine(&self.base_style);
+
+        if in_focus && let Some(in_focus_style) = self.in_focus_style.as_ref() {
+            style.refine(in_focus_style);
+        }
+        if focus && let Some(focus_style) = self.focus_style.as_ref() {
+            style.refine(focus_style);
+        }
+        if focus_visible && let Some(focus_visible_style) = self.focus_visible_style.as_ref() {
+            style.refine(focus_visible_style);
+        }
+        if group_hover && let Some(group_hover) = self.group_hover_style.as_ref() {
+            style.refine(&group_hover.style);
+        }
+        if hover && let Some(hover_style) = self.hover_style.as_ref() {
+            style.refine(hover_style);
         }
 
         if let Some(hitbox) = hitbox
@@ -3389,22 +3541,12 @@ impl Interactivity {
             style.mouse_cursor = cursor_style;
         }
 
-        if let Some(clicked_state) = element_state.and_then(|state| state.clicked_state.as_ref()) {
-            let clicked_state = clicked_state.borrow();
-            if clicked_state.group
-                && let Some(group) = self.group_active_style.as_ref()
-            {
-                style.refine(&group.style)
-            }
-
-            if let Some(active_style) = self.active_style.as_ref()
-                && clicked_state.element
-            {
-                style.refine(active_style)
-            }
+        if group_active && let Some(group) = self.group_active_style.as_ref() {
+            style.refine(&group.style)
         }
-
-        style
+        if active && let Some(active_style) = self.active_style.as_ref() {
+            style.refine(active_style)
+        }
     }
 
     pub(crate) fn a11y_role(&self) -> Option<accesskit::Role> {

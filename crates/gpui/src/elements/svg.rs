@@ -121,12 +121,12 @@ impl Element for Svg {
         window: &mut Window,
         cx: &mut App,
     ) -> (LayoutId, Self::RequestLayoutState) {
-        let layout_id = self.interactivity.request_layout(
+        let layout_id = self.interactivity.request_layout_keeping_style(
             global_id,
             inspector_id,
             window,
             cx,
-            |style, window, cx| window.request_layout(style, None, cx),
+            |style, window, cx| window.request_layout_with_style(style, None, cx),
         );
         (layout_id, ())
     }
@@ -245,12 +245,14 @@ impl Element for Svg {
 
 impl Styled for Svg {
     fn style(&mut self) -> &mut StyleRefinement {
+        self.interactivity.discard_resolved_style();
         &mut self.interactivity.base_style
     }
 }
 
 impl InteractiveElement for Svg {
     fn interactivity(&mut self) -> &mut Interactivity {
+        self.interactivity.discard_resolved_style();
         &mut self.interactivity
     }
 }

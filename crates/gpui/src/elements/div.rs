@@ -101,12 +101,14 @@ pub struct DivFrameState {
 
 impl Styled for Div {
     fn style(&mut self) -> &mut StyleRefinement {
+        self.interactivity.discard_resolved_style();
         &mut self.interactivity.base_style
     }
 }
 
 impl InteractiveElement for Div {
     fn interactivity(&mut self) -> &mut Interactivity {
+        self.interactivity.discard_resolved_style();
         &mut self.interactivity
     }
 }
@@ -166,7 +168,7 @@ impl Element for Div {
             .map(|provider| provider.provide(window, cx));
 
         let layout_id = window.with_image_cache(image_cache, |window| {
-            self.interactivity.request_layout(
+            self.interactivity.request_layout_keeping_style(
                 global_id,
                 inspector_id,
                 window,
@@ -178,7 +180,11 @@ impl Element for Div {
                             .iter_mut()
                             .map(|child| child.request_layout(window, cx))
                             .collect::<SmallVec<_>>();
-                        window.request_layout(style, child_layout_ids.iter().copied(), cx)
+                        window.request_layout_with_style(
+                            style,
+                            child_layout_ids.iter().copied(),
+                            cx,
+                        )
                     })
                 },
             )

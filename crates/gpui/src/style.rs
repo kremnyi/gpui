@@ -487,34 +487,14 @@ impl Default for TextStyle {
 impl TextStyle {
     /// Create a new text style with the given highlighting applied.
     pub fn highlight(mut self, style: impl Into<HighlightStyle>) -> Self {
-        let style = style.into();
-        if let Some(weight) = style.font_weight {
-            self.font_weight = weight;
-        }
-        if let Some(style) = style.font_style {
-            self.font_style = style;
-        }
-
-        if let Some(color) = style.color {
-            self.color = self.color.blend(color);
-        }
-
-        if let Some(factor) = style.fade_out {
-            self.color.fade_out(factor);
-        }
-
-        if let Some(background_color) = style.background_color {
-            self.background_color = Some(background_color);
-        }
-
-        if let Some(underline) = style.underline {
-            self.underline = Some(underline);
-        }
-
-        if let Some(strikethrough) = style.strikethrough {
-            self.strikethrough = Some(strikethrough);
-        }
-
+        style.into().apply(
+            &mut self.font_weight,
+            &mut self.font_style,
+            &mut self.color,
+            &mut self.background_color,
+            &mut self.underline,
+            &mut self.strikethrough,
+        );
         self
     }
 
@@ -551,6 +531,20 @@ impl TextStyle {
             strikethrough: self.strikethrough,
         }
     }
+
+    /// `self.clone().highlight(highlight).to_run(len)` without copying the whole style.
+    pub(crate) fn to_highlighted_run(&self, highlight: HighlightStyle, len: usize) -> TextRun {
+        let mut run = self.to_run(len);
+        highlight.apply(
+            &mut run.font.weight,
+            &mut run.font.style,
+            &mut run.color,
+            &mut run.background_color,
+            &mut run.underline,
+            &mut run.strikethrough,
+        );
+        run
+    }
 }
 
 /// A highlight style to apply, similar to a `TextStyle` except
@@ -580,6 +574,32 @@ pub struct HighlightStyle {
 }
 
 impl HighlightStyle {
+    fn apply(
+        self,
+        weight: &mut FontWeight,
+        style: &mut FontStyle,
+        color: &mut Hsla,
+        background_color: &mut Option<Hsla>,
+        underline: &mut Option<UnderlineStyle>,
+        strikethrough: &mut Option<StrikethroughStyle>,
+    ) {
+        if let Some(font_weight) = self.font_weight {
+            *weight = font_weight;
+        }
+        if let Some(font_style) = self.font_style {
+            *style = font_style;
+        }
+        if let Some(highlight) = self.color {
+            *color = color.blend(highlight);
+        }
+        if let Some(factor) = self.fade_out {
+            color.fade_out(factor);
+        }
+        *background_color = self.background_color.or(*background_color);
+        *underline = self.underline.or(*underline);
+        *strikethrough = self.strikethrough.or(*strikethrough);
+    }
+
     fn key(&self) -> impl Eq + Hash {
         let Self {
             color,
