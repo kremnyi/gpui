@@ -912,6 +912,11 @@ impl WindowTextSystem {
         self.line_layout_cache.reuse_layouts(index)
     }
 
+    /// Keeps the layouts used since `start` cached until the returned value is dropped.
+    pub(crate) fn hold_layouts(&self, start: LineLayoutIndex) -> HeldLineLayouts {
+        self.line_layout_cache.hold_layouts(start)
+    }
+
     pub(crate) fn truncate_layouts(&self, index: LineLayoutIndex) {
         self.line_layout_cache.truncate_layouts(index)
     }

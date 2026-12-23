@@ -3303,6 +3303,12 @@ impl<T> LayoutTable<T> {
         }
     }
 
+    fn used_since(&self, start: usize) -> impl Iterator<Item = &T> {
+        self.current[start..]
+            .iter()
+            .filter_map(|key| self.entries.get(key))
+    }
+
     fn finish_frame(
         &mut self,
         retained_bytes: &mut usize,
@@ -3634,6 +3640,13 @@ pub(crate) struct LineLayoutIndex {
     wrapped_lines_index: usize,
 }
 
+/// Layouts that stay cached while this value exists, even in frames that don't use them.
+#[derive(Default)]
+pub(crate) struct HeldLineLayouts {
+    _lines: Box<[Arc<LineLayout>]>,
+    _wrapped_lines: Box<[Arc<WrappedLineLayout>]>,
+}
+
 impl LineLayoutIndex {
     /// Returns where `range` ended up after [`LineLayoutCache::reuse_layouts`] replayed `from`
     /// as `to`, or `None` if it wasn't part of it.
@@ -3699,6 +3712,25 @@ impl LineLayoutCache {
         state
             .wrapped_lines
             .reuse(range.start.wrapped_lines_index..range.end.wrapped_lines_index);
+    }
+
+    pub(super) fn hold_layouts(&self, start: LineLayoutIndex) -> HeldLineLayouts {
+        if start.font_generation != self.clear_if_font_generation_changed() {
+            return HeldLineLayouts::default();
+        }
+        let state = self.state.borrow();
+        HeldLineLayouts {
+            _lines: state
+                .lines
+                .used_since(start.lines_index)
+                .map(|line| line.layout.clone())
+                .collect(),
+            _wrapped_lines: state
+                .wrapped_lines
+                .used_since(start.wrapped_lines_index)
+                .cloned()
+                .collect(),
+        }
     }
 
     pub(super) fn truncate_layouts(&self, index: LineLayoutIndex) {
