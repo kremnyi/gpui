@@ -1212,8 +1212,8 @@ mod tests {
     use core_foundation::base::TCFType;
     use core_text::font::CTFontNameSpecifier;
     use gpui::{
-        DevicePixels, FontFallbacks, FontRun, FontWeight, PlatformTextSystem, RenderGlyphParams,
-        font, point, px,
+        DevicePixels, FontFallbacks, FontRun, FontWeight, LineLayout, PlatformTextSystem,
+        RenderGlyphParams, font, point, px,
     };
     use std::{borrow::Cow, sync::Arc};
 
@@ -1386,6 +1386,84 @@ mod tests {
                     );
                 }
             }
+        }
+    }
+
+    #[test]
+    fn test_layout_line_shapes_repeated_runs_like_the_whole_line() {
+        const TOKENS: [&str; 20] = [
+            "self", ".", "(", ")", " ", "    ", "->", "=>", "!=", "::", "fi", "ffi", "AV", "To",
+            "let", "0x1F", "//", "\"a b\"", "www", "-",
+        ];
+        let fonts = AppleTextSystem::new();
+        fonts
+            .add_fonts(vec![
+                Cow::Borrowed(include_bytes!(
+                    "../../../assets/fonts/lilex/Lilex-Regular.ttf"
+                )),
+                Cow::Borrowed(include_bytes!("../../gpui/test_fonts/GpuiTestColor.ttf")),
+            ])
+            .unwrap();
+        // The last font lacks most of the characters.
+        let font_ids = ["Lilex", ".SystemUIFont", "Helvetica", "GpuiTestColor"]
+            .map(|family| fonts.font_id(&font(family)).unwrap());
+        let mut seed = 1u32;
+        let mut random = |end: usize| {
+            seed = seed.wrapping_mul(1_103_515_245).wrapping_add(12_345);
+            (seed >> 16) as usize % end
+        };
+        for line_index in 0..2_000 {
+            let font_size = px([12., 13.5, 15.][random(3)]);
+            let mut text = String::new();
+            let mut runs = Vec::new();
+            for _ in 0..2 + random(6) {
+                let start = text.len();
+                for _ in 0..random(3) {
+                    text.push_str(TOKENS[random(TOKENS.len())]);
+                }
+                // Most lines use one font, like highlighted code.
+                let font_id = font_ids[if line_index % 2 == 0 {
+                    line_index / 2 % font_ids.len()
+                } else {
+                    random(font_ids.len())
+                }];
+                let len = text.len() - start;
+                runs.push(FontRun { font_id, len });
+            }
+            let line = fonts.layout_line(&text, font_size, &runs);
+
+            // Only ASCII runs are shaped on their own, so another letter has the whole line shaped.
+            runs.push(FontRun {
+                font_id: font_ids[0],
+                len: "é".len(),
+            });
+            let whole = fonts.layout_line(&format!("{text}é"), font_size, &runs);
+
+            let glyphs = |line: &LineLayout| {
+                line.runs
+                    .iter()
+                    .flat_map(|run| run.glyphs.iter().map(|glyph| (run.font_id, glyph.clone())))
+                    .collect::<Vec<_>>()
+            };
+            let mut expected = glyphs(&whole);
+            let (_, end) = expected.pop().unwrap();
+            let actual = glyphs(&line);
+            assert_eq!(actual.len(), expected.len(), "{text:?} {runs:?}");
+            for ((font_id, glyph), (expected_font_id, expected)) in actual.iter().zip(&expected) {
+                assert_eq!(font_id, expected_font_id, "{text:?} {runs:?}");
+                assert_eq!(glyph.id, expected.id, "{text:?} {runs:?}");
+                assert_eq!(glyph.index, expected.index, "{text:?} {runs:?}");
+                assert_eq!(glyph.is_emoji, expected.is_emoji, "{text:?} {runs:?}");
+                let offset = glyph.position - expected.position;
+                assert!(
+                    offset.x.abs() < px(0.001) && offset.y.abs() < px(0.001),
+                    "{text:?} {runs:?}: {glyph:?} instead of {expected:?}"
+                );
+            }
+            assert!(
+                (line.width - end.position.x).abs() < px(0.001),
+                "{text:?} {runs:?}"
+            );
         }
     }
 
