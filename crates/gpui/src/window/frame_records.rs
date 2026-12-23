@@ -1465,6 +1465,13 @@ impl FrameRecords {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::{
+        AtlasTextureId, AtlasTextureKind, AtlasTile, ContentMask, Quad, ScaledPixels,
+        SpriteAnimationId, SubpixelSprite, TileId, TimedTransformation, TransformationMatrix,
+        Underline, hsla, point, px, size,
+    };
+    use rand::{Rng as _, SeedableRng as _, rngs::StdRng};
+    use std::time::Duration;
 
     #[test]
     fn rollback_preserves_reused_child_inside_newly_allocated_parent() {
@@ -1510,6 +1517,147 @@ mod tests {
         freed.clear();
         records.finish_frame(prev_root, &mut freed);
         assert!(records.get(reused_child).is_none());
+    }
+
+    /// Paints random primitives, layers and nested records into both a record and a scene.
+    fn paint_randomly(
+        rng: &mut StdRng,
+        depth: usize,
+        records: &mut FrameRecords,
+        scene: &mut Scene,
+    ) {
+        let square = |x: f32, y: f32| Bounds {
+            origin: point(ScaledPixels(x), ScaledPixels(y)),
+            size: size(ScaledPixels(10.), ScaledPixels(10.)),
+        };
+        // Some primitives lie outside the mask and are culled.
+        let content_mask = ContentMask {
+            bounds: Bounds {
+                origin: point(ScaledPixels(0.), ScaledPixels(0.)),
+                size: size(ScaledPixels(90.), ScaledPixels(90.)),
+            },
+        };
+        for _ in 0..rng.random_range(0..12) {
+            let bounds = square(
+                rng.random_range(0..12) as f32 * 8.,
+                rng.random_range(0..12) as f32 * 8.,
+            );
+            let color = hsla(rng.random_range(0. ..1.), 1., 0.5, 1.);
+            let tile = AtlasTile {
+                texture_id: AtlasTextureId {
+                    index: rng.random_range(0..2),
+                    kind: AtlasTextureKind::Monochrome,
+                },
+                tile_id: TileId(0),
+                padding: 0,
+                bounds: Bounds::default(),
+            };
+            let monochrome_sprite = MonochromeSprite {
+                order: 0,
+                animation: SpriteAnimationId::NONE,
+                tile,
+                bounds,
+                content_mask,
+                color,
+                transformation: TransformationMatrix::unit(),
+            };
+            let primitive = match rng.random_range(0..12) {
+                0..=2 => monochrome_sprite.into(),
+                3..=5 => SubpixelSprite {
+                    order: 0,
+                    pad: 0,
+                    tile,
+                    bounds,
+                    content_mask,
+                    color,
+                    transformation: TransformationMatrix::unit(),
+                }
+                .into(),
+                6 => Quad {
+                    bounds,
+                    content_mask,
+                    background: color.into(),
+                    ..Default::default()
+                }
+                .into(),
+                7 => Underline {
+                    order: 0,
+                    wave_thickness: ScaledPixels(1.),
+                    bounds,
+                    content_mask,
+                    color,
+                    thickness: ScaledPixels(1.),
+                    wavy: false.into(),
+                }
+                .into(),
+                8 => {
+                    let animation = SpriteAnimation::new(
+                        TimedTransformation::new(Duration::from_secs(1)),
+                        point(px(0.), px(0.)),
+                        1.,
+                    );
+                    records.insert_animated_sprite(monochrome_sprite, animation);
+                    scene.insert_animated_sprite(monochrome_sprite, animation);
+                    continue;
+                }
+                9 | 10 if depth < 4 => {
+                    records.push_layer();
+                    scene.push_layer();
+                    paint_randomly(rng, depth + 1, records, scene);
+                    records.pop_layer();
+                    scene.pop_layer();
+                    continue;
+                }
+                11 if depth < 4 => {
+                    let child = records.begin_prepaint();
+                    records.end_record();
+                    records.begin_paint(child);
+                    paint_randomly(rng, depth + 1, records, scene);
+                    records.end_record();
+                    continue;
+                }
+                _ => continue,
+            };
+            let primitive: Primitive = primitive;
+            records.insert_primitive(primitive.clone());
+            scene.insert_primitive(primitive);
+        }
+    }
+
+    #[test]
+    fn a_replayed_record_matches_painting_into_the_scene() {
+        for seed in 0..500 {
+            let mut rng = StdRng::seed_from_u64(seed);
+            let mut records = FrameRecords::default();
+            // Later rounds paint into recycled records.
+            for _ in 0..3 {
+                let prev = records.begin_frame();
+                let record = records.begin_prepaint();
+                records.end_record();
+                let mut painted = Scene::default();
+                records.begin_paint(record);
+                paint_randomly(&mut rng, 0, &mut records, &mut painted);
+                records.end_record();
+                records.finish_frame(prev, &mut FreedRecords::default());
+                painted.finish();
+
+                for _ in 0..2 {
+                    let mut replayed = Scene::default();
+                    records.flatten_record(record, &mut replayed);
+                    replayed.finish();
+                    assert_eq!(replayed.quads, painted.quads, "seed {seed}");
+                    assert_eq!(replayed.underlines, painted.underlines, "seed {seed}");
+                    assert_eq!(
+                        replayed.monochrome_sprites, painted.monochrome_sprites,
+                        "seed {seed}"
+                    );
+                    assert_eq!(
+                        replayed.subpixel_sprites, painted.subpixel_sprites,
+                        "seed {seed}"
+                    );
+                }
+            }
+        }
     }
 
     #[test]
