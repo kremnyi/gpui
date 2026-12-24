@@ -194,24 +194,25 @@ fn is_supported_zwj_sequence(grapheme: &str) -> bool {
     }
     if matches!(
         grapheme,
-        "🏳️‍🌈" | "🏳️‍⚧️"
-            | "🏴‍☠️"
-            | "❤️‍🔥"
-            | "❤️‍🩹"
-            | "👁️‍🗨️"
-            | "🐻‍❄️"
-            | "🐕‍🦺"
-            | "🐈‍⬛"
-            | "🐦‍⬛"
-            | "🐦‍🔥"
-            | "🍋‍🟩"
-            | "🍄‍🟫"
-            | "⛓️‍💥"
-            | "😮‍💨"
-            | "😵‍💫"
-            | "😶‍🌫️"
-            | "🙂‍↔️"
-            | "🙂‍↕️"
+        "🏳\u{fe0f}\u{200d}🌈"
+            | "🏳\u{fe0f}\u{200d}⚧\u{fe0f}"
+            | "🏴\u{200d}☠\u{fe0f}"
+            | "❤\u{fe0f}\u{200d}🔥"
+            | "❤\u{fe0f}\u{200d}🩹"
+            | "👁\u{fe0f}\u{200d}🗨\u{fe0f}"
+            | "🐻\u{200d}❄\u{fe0f}"
+            | "🐕\u{200d}🦺"
+            | "🐈\u{200d}⬛"
+            | "🐦\u{200d}⬛"
+            | "🐦\u{200d}🔥"
+            | "🍋\u{200d}🟩"
+            | "🍄\u{200d}🟫"
+            | "⛓\u{fe0f}\u{200d}💥"
+            | "😮\u{200d}💨"
+            | "😵\u{200d}💫"
+            | "😶\u{200d}🌫\u{fe0f}"
+            | "🙂\u{200d}↔\u{fe0f}"
+            | "🙂\u{200d}↕\u{fe0f}"
     ) {
         return true;
     }
@@ -261,8 +262,11 @@ fn is_family(grapheme: &str) -> bool {
         _ => rest,
     };
     match parent {
-        "👨" | "👩" => matches!(children, "👦" | "👧" | "👦‍👦" | "👧‍👦" | "👧‍👧"),
-        "🧑" => matches!(children, "🧒" | "🧒‍🧒"),
+        "👨" | "👩" => matches!(
+            children,
+            "👦" | "👧" | "👦\u{200d}👦" | "👧\u{200d}👦" | "👧\u{200d}👧"
+        ),
+        "🧑" => matches!(children, "🧒" | "🧒\u{200d}🧒"),
         _ => false,
     }
 }
@@ -283,7 +287,7 @@ fn is_pair_of_people(grapheme: &str) -> bool {
         && is_person(second)
         && matches!(
             rest.strip_suffix(second),
-            Some("❤\u{fe0f}‍" | "❤\u{fe0f}‍💋‍" | "🤝‍")
+            Some("❤\u{fe0f}\u{200d}" | "❤\u{fe0f}\u{200d}💋\u{200d}" | "🤝\u{200d}")
         )
 }
 
