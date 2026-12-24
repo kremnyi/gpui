@@ -3355,7 +3355,8 @@ impl Window {
             target_os = "macos",
             target_os = "windows",
             target_os = "linux",
-            target_os = "freebsd"
+            target_os = "freebsd",
+            target_family = "wasm"
         )) {
             self.hovered.get()
         } else {
@@ -6426,7 +6427,8 @@ impl Window {
     }
 
     fn reset_cursor_style(&self, cx: &mut App) {
-        if self.is_window_hovered() {
+        // The web cursor is set on the page body, so a focused page also changes it off the canvas.
+        if self.is_window_hovered() || (cfg!(target_family = "wasm") && self.is_window_active()) {
             // A drag can start before the next paint records its cursor in the frame.
             let style = cx
                 .active_drag_cursor_style()
