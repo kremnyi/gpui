@@ -200,6 +200,22 @@ try {
     await key("Backspace");
     assert.equal(await readText(), text.slice(0, -"👨‍👩‍👧‍👦Z".length));
 
+    // The textarea turns a carriage return into a line feed. The document must keep it.
+    await key("a", true);
+    await evaluate(`{
+        const clipboardData = new DataTransfer();
+        clipboardData.setData("text/plain", "one\\rtwo");
+        document.querySelector("textarea").dispatchEvent(
+            new ClipboardEvent("paste", { clipboardData, bubbles: true, cancelable: true }),
+        );
+    }`);
+    // A key press makes GPUI write the new text into the textarea.
+    await key("ArrowRight");
+    await delay(200);
+    await insert("!");
+    await delay(200);
+    assert.equal(await readText(), "one\rtwo!");
+
     await key("a", true);
     await evaluate("canvasCalls = []");
     await insert("ش");

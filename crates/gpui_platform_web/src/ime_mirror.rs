@@ -404,12 +404,13 @@ impl ImeMirror {
                     .max(window_range.start);
             }
             let mut adjusted = None;
-            let text = window
+            let document_text = window
                 .with_input_handler(|handler| {
                     handler.text_for_range(window_range.clone(), &mut adjusted)
                 })
                 .flatten()
                 .unwrap_or_default();
+            let text = crate::line_endings::mirrored_text(document_text);
             let window_start = adjusted.unwrap_or(window_range).start;
 
             if *mirror.text.borrow() != text || mirror.element.value() != text {
