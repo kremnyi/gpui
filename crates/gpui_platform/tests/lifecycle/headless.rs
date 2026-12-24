@@ -99,7 +99,14 @@ async fn exercise(cx: &mut AsyncApp) {
         .update(cx, |_, window, cx| {
             assert_eq!(window.bounds(), moved);
 
-            // The no-op text system gives every character the same width.
+            // Linux and FreeBSD builds without a display backend use the no-op text system,
+            // which gives every character the same width.
+            if cfg!(all(
+                any(target_os = "linux", target_os = "freebsd"),
+                not(any(feature = "wayland", feature = "x11"))
+            )) {
+                return;
+            }
             cx.text_system()
                 .add_fonts(vec![Cow::Borrowed(IBM_PLEX)])
                 .unwrap();
