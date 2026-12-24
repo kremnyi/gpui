@@ -175,14 +175,14 @@ struct PointerDeviceState {
 struct ScrollAxisState {
     /// Valuator number for looking up this axis's scroll value.
     valuator_number: Option<u16>,
-    /// Conversion factor from scroll units to lines.
+    /// Conversion factor from raw 32.32 units to lines.
     multiplier: f32,
     /// Last scroll value for calculating scroll delta.
     ///
     /// This gets set to `None` whenever it might be invalid - when devices change or when window focus changes.
     /// The logic errs on the side of invalidating this, since the consequence is just skipping the delta of one scroll event.
     /// The consequence of not invalidating it can be large invalid deltas, which are much more user visible.
-    scroll_value: Option<f32>,
+    scroll_value: Option<i64>,
 }
 
 pub(crate) struct X11ClientState {
@@ -988,13 +988,21 @@ impl X11Client {
                     window.handle_input(PlatformInput::FileDrop(FileDropEvent::Exited {}));
                     self.0.borrow_mut().xdnd_state = Xdnd::default();
                 } else if event.type_ == state.atoms.XdndPosition {
+                    // XdndPosition carries the root coordinates reported by the source.
+                    // The pointer may have moved by the time we process this message.
+                    let root = state.xcb_connection.setup().roots[state.x_root_index].root;
                     if let Ok(pos) = get_reply(
-                        || "Failed to query pointer position",
-                        state.xcb_connection.query_pointer(event.window),
+                        || "Failed to translate XDnD position",
+                        state.xcb_connection.translate_coordinates(
+                            root,
+                            event.window,
+                            (arg2 >> 16) as i16,
+                            arg2 as i16,
+                        ),
                     ) {
                         state.xdnd_state.position = Point::new(
-                            px(pos.win_x as f32 / state.scale_factor),
-                            px(pos.win_y as f32 / state.scale_factor),
+                            px(pos.dst_x as f32 / state.scale_factor),
+                            px(pos.dst_y as f32 / state.scale_factor),
                         );
                     }
                     if !state.xdnd_state.retrieved {
@@ -2263,8 +2271,8 @@ fn handle_visibility_changed(mut state: RefMut<'_, X11ClientState>, x_window: xp
     window.set_visibility(visibility);
 }
 
-fn fp3232_to_f32(value: xinput::Fp3232) -> f32 {
-    value.integral as f32 + value.frac as f32 / u32::MAX as f32
+fn fp3232_bits(value: xinput::Fp3232) -> i64 {
+    (i64::from(value.integral) << 32) | i64::from(value.frac)
 }
 
 fn detect_compositor_gpu(
@@ -2532,7 +2540,7 @@ fn scroll_data_to_axis_state(
 ) -> ScrollAxisState {
     ScrollAxisState {
         valuator_number: Some(data.number),
-        multiplier: SCROLL_LINES / fp3232_to_f32(data.increment),
+        multiplier: SCROLL_LINES / fp3232_bits(data.increment) as f32,
         scroll_value: old_axis_state_with_valid_scroll_value.and_then(|state| state.scroll_value),
     }
 }
@@ -2570,10 +2578,12 @@ fn get_axis_scroll_delta_and_update_state(
 ) -> Option<f32> {
     let axis_index = get_valuator_axis_index(&event.valuator_mask, axis.valuator_number?)?;
     if let Some(axis_value) = event.axisvalues.get(axis_index) {
-        let new_scroll = fp3232_to_f32(*axis_value);
+        // XInput reports cumulative positions. Rounding them to f32 before
+        // subtraction loses small wheel movements as the position grows.
+        let new_scroll = fp3232_bits(*axis_value);
         let delta_scroll = axis
             .scroll_value
-            .map(|old_scroll| (old_scroll - new_scroll) * axis.multiplier);
+            .map(|old_scroll| old_scroll.wrapping_sub(new_scroll) as f32 * axis.multiplier);
         axis.scroll_value = Some(new_scroll);
         delta_scroll
     } else {
@@ -2910,6 +2920,39 @@ fn xkb_state_for_key_event(xkb: &xkbc::State, event_state: xproto::KeyButMask) -
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn fractional_scroll_at_large_valuator_positions() {
+        let mut pointer = PointerDeviceState {
+            horizontal: ScrollAxisState::default(),
+            vertical: scroll_data_to_axis_state(
+                &xinput::DeviceClassDataScroll {
+                    number: 3,
+                    scroll_type: xinput::ScrollType::VERTICAL,
+                    flags: xinput::ScrollFlags::default(),
+                    increment: xinput::Fp3232 {
+                        integral: 1,
+                        frac: 0,
+                    },
+                },
+                None,
+            ),
+        };
+        let mut motion = |step: u32| {
+            let mut event = xinput::MotionEvent::default();
+            event.valuator_mask = vec![1 << 3];
+            event.axisvalues = vec![xinput::Fp3232 {
+                integral: (1 << 21) + (step / 8) as i32,
+                frac: (step % 8) << 29,
+            }];
+            get_scroll_delta_and_update_state(&mut pointer, &event).map(|delta| delta.y)
+        };
+        assert_eq!(motion(0), None);
+        for step in 1..=8 {
+            assert_eq!(motion(step), Some(-SCROLL_LINES / 8.0));
+        }
+        assert_eq!(motion(7), Some(SCROLL_LINES / 8.0));
+    }
 
     #[test]
     fn xdnd_enter_prefers_uri_list_for_inline_and_property_offers() {

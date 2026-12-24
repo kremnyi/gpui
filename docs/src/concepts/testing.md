@@ -137,9 +137,9 @@ Use `cx.executor().timer(duration)` with `TestAppContext`, or
 `cx.background_executor().timer(duration)` with `App`, to schedule a timer
 the GPUI test clock can drive. Call `cx.run_until_parked()` on `TestAppContext`
 to start ready tasks without advancing time, then
-`cx.executor().advance_clock(duration)` to move the clock forward.
+`cx.advance_clock(duration)` to move the clock forward.
 
-You can also call `run_until_parked()` on a `VisualTestContext` through
+You can also call both methods on a `VisualTestContext` through
 its `TestAppContext`.
 
 ## Reproduce a failure by seed {#reproduce-a-failure-by-seed}

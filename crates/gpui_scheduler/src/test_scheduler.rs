@@ -1,6 +1,6 @@
 use crate::{
     BackgroundExecutor, Clock, Instant, LocalDispatch, LocalExecutor, Priority, RunnableMeta,
-    Scheduler, SessionId, TestClock, ThreadPriority, Timer, executor::discard_local,
+    Scheduler, SessionId, TestClock, Timer, executor::discard_local,
 };
 use async_task::{Runnable, WeakWaker};
 use backtrace::{Backtrace, BacktraceFrame};
@@ -215,7 +215,6 @@ impl TestScheduler {
     }
 
     fn new(config: TestSchedulerConfig) -> Self {
-        crate::TEST_SCHEDULER_CREATED.store(true, std::sync::atomic::Ordering::Relaxed);
         Self {
             rng: Arc::new(Mutex::new(StdRng::seed_from_u64(config.seed))),
             state: Arc::new(Mutex::new(SchedulerState {
@@ -868,23 +867,6 @@ impl Scheduler for TestScheduler {
             return;
         }
         self.schedule_background(runnable);
-    }
-
-    fn spawn_dedicated_thread(
-        &self,
-        _name: String,
-        _priority: ThreadPriority,
-        _body: Box<dyn FnOnce() + Send>,
-    ) {
-        panic!("TestScheduler runs dedicated sessions on its own queue, not OS threads");
-    }
-
-    fn spawn_realtime(&self, f: Box<dyn FnOnce() + Send>) {
-        let (runnable, task) = async_task::Builder::new()
-            .metadata(RunnableMeta::new_with_callers_location())
-            .spawn(move |_| async move { f() }, |runnable| drop(runnable));
-        task.detach();
-        self.schedule_local(self.allocate_session_id(), runnable, LocalDispatch::Normal);
     }
 
     #[track_caller]

@@ -1,8 +1,7 @@
 use crate::{
     Action, AnyWindowHandle, App, AppContext, ApplicationHandle, AssetSource, Bounds, Entity,
     Global, GlobalContext, InputEvent, Keystroke, Modifiers, MouseButton, Pixels, Platform, Point,
-    Render, Result, Size, TestBackgroundExecutorExt as _, VisualTestPlatform, Window, WindowBounds,
-    WindowHandle, WindowOptions,
+    Render, Result, Size, VisualTestPlatform, Window, WindowBounds, WindowHandle, WindowOptions,
     app::{test_context::start_test_app, test_input},
 };
 use gpui_scheduler::TestRuntime;
@@ -26,7 +25,7 @@ use std::{rc::Rc, sync::Arc, time::Duration};
 pub struct VisualTestAppContext {
     /// Declared before `app`, so that tasks release their entity handles before
     /// the app checks for leaked ones.
-    _runtime: Rc<TestRuntime>,
+    runtime: Rc<TestRuntime>,
     app: ApplicationHandle,
     platform: Rc<VisualTestPlatform>,
 }
@@ -71,7 +70,7 @@ impl VisualTestAppContext {
         ));
         let app = start_test_app(platform.clone(), asset_source);
         Self {
-            _runtime: runtime,
+            runtime,
             app,
             platform,
         }
@@ -123,14 +122,14 @@ impl VisualTestAppContext {
     /// Runs all pending foreground and background tasks until there's nothing left to do.
     /// This is essential for processing async operations like tooltip timers.
     pub fn run_until_parked(&self) {
-        self.app.background_executor().run_until_parked();
+        self.runtime.scheduler().run();
     }
 
     /// Advances the simulated clock by the given duration and processes any tasks
     /// that become ready. This is essential for testing time-based behaviors like
     /// tooltip delays.
     pub fn advance_clock(&self, duration: Duration) {
-        self.app.background_executor().advance_clock(duration);
+        self.runtime.scheduler().advance_clock(duration);
     }
 
     /// Updates the app state.
@@ -261,7 +260,7 @@ impl VisualTestAppContext {
         predicate: impl Fn(&T) -> bool,
         timeout: Duration,
     ) -> Result<()> {
-        crate::test::wait_for(self.app.background_executor(), timeout, || {
+        crate::test::wait_for(self.runtime.scheduler(), timeout, || {
             self.read(|cx| predicate(entity.read(cx)))
         })
         .await

@@ -367,6 +367,16 @@ impl TestAppContext {
         self.scheduler.run();
     }
 
+    /// Advance virtual time and run tasks as timers expire.
+    pub fn advance_clock(&self, duration: Duration) {
+        self.scheduler.advance_clock(duration);
+    }
+
+    /// Run one task, returning whether there was work to do.
+    pub fn tick(&self) -> bool {
+        self.scheduler.tick()
+    }
+
     /// Deliver one display tick to each scheduled window in this app.
     ///
     /// Returns whether any tick was delivered. This does not drain tasks or advance

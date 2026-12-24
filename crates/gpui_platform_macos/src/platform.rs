@@ -595,6 +595,10 @@ impl Platform for MacPlatform {
         self.0.lock().application_created = false;
     }
 
+    fn quits_after_last_window_by_default(&self) -> bool {
+        false
+    }
+
     fn quit(&self) {
         // Quitting the app causes us to close windows, which invokes `Window::on_close` callbacks
         // synchronously before this method terminates. If we call `Platform::quit` while holding a

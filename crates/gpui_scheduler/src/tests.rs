@@ -519,6 +519,19 @@ fn cancelling_a_parked_dedicated_root_does_not_retain_the_test_scheduler() {
 }
 
 #[test]
+fn unpolled_dedicated_roots_do_not_retain_the_test_scheduler() {
+    let runtime = TestRuntime::new(Default::default());
+    let weak = Arc::downgrade(runtime.scheduler());
+    let background = runtime.scheduler().background();
+    let run = || async { panic!("cancelled work must not start") };
+    background.spawn_dedicated(move |_| run()).detach();
+    drop(runtime);
+    background.spawn_dedicated(move |_| run()).detach();
+    drop(background);
+    assert!(weak.upgrade().is_none());
+}
+
+#[test]
 fn test_scheduler_drops_with_stalled_detached_foreground_task() {
     let runtime = TestRuntime::new(TestSchedulerConfig::default());
     let scheduler = runtime.scheduler().clone();

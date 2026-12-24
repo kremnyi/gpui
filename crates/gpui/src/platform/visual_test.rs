@@ -73,6 +73,10 @@ impl Platform for VisualTestPlatform {
         on_finish_launching();
     }
 
+    fn quits_after_last_window_by_default(&self) -> bool {
+        self.platform.quits_after_last_window_by_default()
+    }
+
     fn quit(&self) {
         self.quit_callback.request(&self.foreground_executor);
     }

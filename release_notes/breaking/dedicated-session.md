@@ -7,12 +7,15 @@ sessions through `start_dedicated_session`, and `Task::downcast` is removed.
 If you implement `Scheduler`, replace `Scheduler::spawn_dedicated` and
 `Scheduler::spawn_dedicated_with` with `Scheduler::start_dedicated_session`.
 Allocate a fresh session ID and call
-`DedicatedExecutor::start_thread(self, session_id, options)` instead of the
-free `spawn_dedicated_thread` helpers.
+`DedicatedExecutor::start_thread(session_id, options, spawn_thread)` instead of
+the free `spawn_dedicated_thread` helpers. `spawn_thread` receives a name, a
+`ThreadPriority` and a body. It must start the body on a new thread without
+blocking the caller. On the web, create a worker there; `wasm-threads` alone no
+longer creates workers.
 For a custom queue, use `DedicatedExecutor::from_dispatch(session_id, dispatch)`
 to enqueue runnables without blocking. Run and drop them on the same session
 thread. Keep draining the queue while any submitted future can still wake.
-Dropping a worker startup callback before it runs cancels the queued work.
+Dropping the thread body before it runs cancels the queued work.
 
 The `gpui_scheduler` feature `wasm-threads` is deprecated and has no effect.
 Remove it from your dependency features. `gpui_platform_web` still uses

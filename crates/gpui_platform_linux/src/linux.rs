@@ -5,7 +5,7 @@ mod platform;
 #[cfg(any(feature = "wayland", feature = "x11"))]
 mod power;
 mod system_notifications;
-#[cfg(any(feature = "wayland", feature = "x11"))]
+#[cfg(feature = "text-system")]
 mod text_system;
 #[cfg(feature = "wayland")]
 mod wayland;
@@ -19,7 +19,7 @@ pub(crate) use dispatcher::*;
 pub(crate) use display_connection::{Backend, DisplayConnection, select_backend};
 pub(crate) use keyboard::*;
 pub(crate) use platform::*;
-#[cfg(any(feature = "wayland", feature = "x11"))]
+#[cfg(feature = "text-system")]
 pub(crate) use text_system::*;
 #[cfg(feature = "wayland")]
 pub(crate) use wayland::*;
