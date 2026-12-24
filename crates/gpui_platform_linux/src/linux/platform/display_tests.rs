@@ -76,6 +76,8 @@ async fn exercise_display(cx: &mut AsyncApp) {
         #[cfg(feature = "x11")]
         check_input_region(handle, cx);
         check_pointer(handle, &mut received, cx).await;
+        #[cfg(feature = "x11")]
+        check_xdnd_position(handle, &mut received, cx).await;
         check_minimize_without_unmapping(cx).await;
     }
     handle
@@ -326,6 +328,58 @@ async fn check_pointer(
             Some(Event::Scroll(end, ScrollSource::Pointer, delta))
         );
     }
+}
+
+#[cfg(feature = "x11")]
+async fn check_xdnd_position(
+    handle: WindowHandle<Probe>,
+    events: &mut mpsc::UnboundedReceiver<Event>,
+    cx: &mut AsyncApp,
+) {
+    use x11rb::connection::Connection as _;
+    use x11rb::protocol::xproto::{ClientMessageEvent, ConnectionExt as _, EventMask};
+
+    let (connection, screen) = x11rb::connect(None).unwrap();
+    let atoms = crate::linux::XcbAtoms::new(&connection)
+        .unwrap()
+        .reply()
+        .unwrap();
+    let window = x11_window(handle, cx).parse().unwrap();
+    let root = connection.setup().roots[screen].root;
+    // Leave the pointer at the end of check_pointer's drag. The source sent
+    // this position before the pointer moved there.
+    let scale = handle
+        .update(cx, |_, window, _| window.scale_factor())
+        .unwrap();
+    let at = device_point(point(px(240.), px(140.)), scale);
+    let pos = connection
+        .translate_coordinates(window, root, at.x as i16, at.y as i16)
+        .unwrap()
+        .reply()
+        .unwrap();
+    let packed = (u32::from(pos.dst_x as u16) << 16) | u32::from(pos.dst_y as u16);
+    let send = |kind, data: [u32; 5]| {
+        let event = ClientMessageEvent::new(32, window, kind, data);
+        connection
+            .send_event(false, window, EventMask::NO_EVENT, event)
+            .unwrap();
+    };
+
+    // Hold the selection so we can check the position while the data is pending.
+    connection
+        .set_selection_owner(window, atoms.XdndSelection, x11rb::CURRENT_TIME)
+        .unwrap();
+    send(atoms.XdndEnter, [window, 5 << 24, atoms.TextUriList, 0, 0]);
+    send(
+        atoms.XdndPosition,
+        [window, 0, packed, 0, atoms.XdndActionCopy],
+    );
+    connection.flush().unwrap();
+    assert_eq!(events.next().await, Some(Event::Drag(at, false)));
+    send(atoms.XdndLeave, [window, 0, 0, 0, 0]);
+    connection.flush().unwrap();
+    // Keep the source connected until GPUI reports the last position on leave.
+    assert_eq!(events.next().await, Some(Event::Drag(at, false)));
 }
 
 struct CountRenders(Rc<Cell<usize>>);

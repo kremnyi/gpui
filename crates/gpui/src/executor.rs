@@ -1,13 +1,11 @@
 use crate::{App, PlatformDispatcher, platform_scheduler::PlatformScheduler};
 use futures::{FutureExt as _, future::LocalBoxFuture};
-use gpui_scheduler::{Scheduler, SystemTime};
+use gpui_scheduler::{
+    DedicatedBuilder, DedicatedExecutor, Instant, LocalExecutor as SchedulerLocalExecutor,
+    Priority, Scheduler, SystemTime, Task, ThreadPriority, Timer,
+};
 use gpui_util::{TryFutureExt, TryFutureExtBacktrace};
 use std::{fmt, future::Future, sync::Arc, time::Duration};
-
-pub use gpui_scheduler::{
-    DedicatedBuilder, DedicatedExecutor, FallibleTask, Instant,
-    LocalExecutor as SchedulerLocalExecutor, Priority, Task, ThreadPriority, Timer,
-};
 
 /// A pointer to the executor that is currently running,
 /// for spawning background tasks.
@@ -445,7 +443,7 @@ mod test {
         let start = executor.now();
         clock.set_utc_now(SystemTime::UNIX_EPOCH);
         let elapsed = Duration::from_secs(10);
-        executor.advance_clock(elapsed);
+        scheduler.advance_clock(elapsed);
         assert_eq!(executor.now(), start + elapsed);
         assert_eq!(executor.utc_now(), SystemTime::UNIX_EPOCH + elapsed);
     }
@@ -491,7 +489,7 @@ mod test {
 
         assert!(first.is_main_thread());
         let task = first.spawn(async move { second.is_main_thread() });
-        first.run_until_parked();
+        scheduler.run();
         assert_eq!(task.now_or_never(), Some(false));
         assert!(first.is_main_thread());
     }
@@ -529,7 +527,7 @@ mod test {
             assert!(local.is_test());
             local.session_id()
         });
-        background.run_until_parked();
+        runtime.scheduler().run();
         assert_ne!(task.now_or_never().unwrap(), foreground.inner.session_id());
     }
 

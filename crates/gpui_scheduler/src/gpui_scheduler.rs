@@ -9,6 +9,10 @@ mod test_scheduler;
 #[cfg(test)]
 mod tests;
 
+pub use async_task::{
+    Builder as RunnableBuilder, FallibleTask as AsyncFallibleTask, Runnable, Schedule,
+    ScheduleInfo, Task as AsyncTask, WeakWaker, WithInfo,
+};
 pub use clock::*;
 pub use executor::*;
 #[cfg(any(test, feature = "test-support"))]
@@ -16,21 +20,6 @@ pub use test_clock::*;
 #[cfg(any(test, feature = "test-support"))]
 pub use test_scheduler::*;
 
-static TEST_SCHEDULER_CREATED: std::sync::atomic::AtomicBool =
-    std::sync::atomic::AtomicBool::new(false);
-
-/// Whether this process has created a `TestScheduler`.
-///
-/// Test harnesses create one before the test body runs, and applications never
-/// do. Code with no executor at hand, such as expensive data-structure invariant
-/// checks, can use this to run only in test processes. Code that has an
-/// executor should prefer [`BackgroundExecutor::is_test`], which is correct per
-/// executor.
-pub fn test_scheduler_created() -> bool {
-    TEST_SCHEDULER_CREATED.load(std::sync::atomic::Ordering::Relaxed)
-}
-
-use async_task::Runnable;
 use futures::channel::oneshot;
 use std::{
     future::Future,
@@ -185,21 +174,6 @@ pub trait Scheduler: Send + Sync {
     /// Use a separate blocking pool where available. Single-threaded schedulers
     /// can explicitly delegate to [`Self::schedule_background`].
     fn schedule_blocking(&self, runnable: Runnable<RunnableMeta>);
-
-    /// Spawn a closure on a dedicated realtime thread for audio processing.
-    #[deprecated(since = "0.4.0", note = "use BackgroundExecutor::dedicated instead")]
-    fn spawn_realtime(&self, f: Box<dyn FnOnce() + Send>) {
-        self.spawn_dedicated_thread("realtime".into(), ThreadPriority::High, f);
-    }
-
-    /// Starts a dedicated session's run loop on a fresh thread without
-    /// blocking the caller. Apply `priority` where supported.
-    fn spawn_dedicated_thread(
-        &self,
-        name: String,
-        priority: ThreadPriority,
-        body: Box<dyn FnOnce() + Send>,
-    );
 
     /// Schedule a background task with default (medium) priority.
     fn schedule_background(&self, runnable: Runnable<RunnableMeta>) {

@@ -1,7 +1,8 @@
 use crate::{
     Bounds, Capslock, CursorStyle, Empty, EmptyView, FileDropEvent, FocusHandle, Global, Modifiers,
-    MouseButton, MouseExitEvent, Platform as _, PlatformWindow as _, TestAppContext,
-    VisualTestContext, Window, WindowBounds, WindowOptions, div, point, prelude::*, px, size,
+    MouseButton, MouseExitEvent, OperatingSystem, Platform as _, PlatformInfo, PlatformTarget,
+    PlatformWindow as _, QuitMode, TestAppContext, VisualTestContext, Window, WindowBounds,
+    WindowOptions, div, point, prelude::*, px, size,
 };
 use std::{
     cell::{Cell, RefCell},
@@ -584,4 +585,36 @@ fn window_manager_requests_are_recorded(cx: &mut TestAppContext) {
     assert_eq!(window.minimize_count(), 1);
     assert_eq!(window.window_move_count(), 1);
     assert_eq!(window.window_menu_position(), Some(position));
+}
+
+#[test]
+fn platform_decides_whether_the_default_quit_mode_quits() {
+    for (os, quits) in [
+        (OperatingSystem::Mac, false),
+        (OperatingSystem::Windows, true),
+        (OperatingSystem::Linux, true),
+    ] {
+        let mut cx = TestAppContext::single();
+        cx.platform().set_platform_info(PlatformInfo {
+            os,
+            target: PlatformTarget::Native,
+        });
+        let quit = Rc::new(Cell::new(false));
+        cx.update(|cx| {
+            cx.set_quit_mode(QuitMode::Default);
+            let quit = quit.clone();
+            cx.on_app_quit(move |_| {
+                quit.set(true);
+                async {}
+            })
+            .detach();
+        });
+
+        let window = cx.add_window(|_, _| Empty);
+        window
+            .update(&mut cx, |_, window, _| window.remove_window())
+            .unwrap();
+        cx.run_until_parked();
+        assert_eq!(quit.get(), quits, "{os:?}");
+    }
 }

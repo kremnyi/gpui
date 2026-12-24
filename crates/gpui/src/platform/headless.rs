@@ -488,7 +488,7 @@ impl PlatformWindow for HeadlessWindow {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{TestAppContext, TestBackgroundExecutorExt as _, WindowKind, point, px, size};
+    use crate::{TestAppContext, WindowKind, point, px, size};
     use std::cell::Cell;
 
     fn headless_windows(cx: &TestAppContext) -> HeadlessWindows {
@@ -530,7 +530,7 @@ mod tests {
         }));
         let wake = window.frame_waker().unwrap();
 
-        cx.executor().advance_clock(FRAME_INTERVAL * 3);
+        cx.advance_clock(FRAME_INTERVAL * 3);
         assert_eq!(frames.get(), 0, "nothing requested a frame");
 
         window.schedule_frame();
@@ -541,15 +541,15 @@ mod tests {
         wake();
         cx.run_until_parked();
         assert_eq!(frames.get(), 1, "the next frame waits for the interval");
-        cx.executor().advance_clock(FRAME_INTERVAL);
+        cx.advance_clock(FRAME_INTERVAL);
         assert_eq!(frames.get(), 2);
 
-        cx.executor().advance_clock(FRAME_INTERVAL * 3);
+        cx.advance_clock(FRAME_INTERVAL * 3);
         assert_eq!(frames.get(), 2, "an idle window gets no frames");
 
         window.schedule_frame();
         drop(window);
-        cx.executor().advance_clock(FRAME_INTERVAL);
+        cx.advance_clock(FRAME_INTERVAL);
         assert_eq!(frames.get(), 2, "a closed window gets no frames");
     }
 

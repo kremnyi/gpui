@@ -68,7 +68,6 @@ path = "src/gpui.rs"
 [dependencies]
 accesskit.workspace = true
 anyhow.workspace = true
-async-task.workspace = true
 backtrace.workspace = true
 bitflags.workspace = true
 

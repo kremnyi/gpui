@@ -342,6 +342,11 @@ impl Platform for WebPlatform {
         });
     }
 
+    fn quits_after_last_window_by_default(&self) -> bool {
+        // A page cannot quit itself.
+        false
+    }
+
     fn quit(&self) {
         log::warn!("WebPlatform::quit called, but quitting is not supported in the browser .");
     }

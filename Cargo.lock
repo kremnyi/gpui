@@ -2150,7 +2150,6 @@ dependencies = [
  "anyhow",
  "async-channel",
  "async-io",
- "async-task 4.8.0 (git+https://github.com/Veykril/async-task?rev=e91a66cfe9fbdbebe189d86a30d7957cececdc71)",
  "async-tungstenite",
  "backtrace",
  "bitflags",
@@ -2303,7 +2302,6 @@ name = "gpui_platform_apple"
 version = "0.3.0"
 dependencies = [
  "anyhow",
- "async-task 4.8.0 (git+https://github.com/Veykril/async-task?rev=e91a66cfe9fbdbebe189d86a30d7957cececdc71)",
  "block2 0.6.2",
  "core-foundation",
  "core-foundation-sys",

@@ -78,7 +78,7 @@ pub(crate) enum SystemPowerEvent {
 }
 
 pub(crate) type LinuxTextSystem = cfg_select! {
-    any(feature = "wayland", feature = "x11") => crate::linux::CosmicTextSystem,
+    feature = "text-system" => crate::linux::CosmicTextSystem,
     _ => gpui::NoopTextSystem,
 };
 
@@ -124,7 +124,7 @@ impl LinuxCommon {
         let (power_sender, power_receiver) = calloop::channel::channel();
 
         let text_system = Arc::new(cfg_select! {
-            any(feature = "wayland", feature = "x11") => LinuxTextSystem::new("IBM Plex Sans"),
+            feature = "text-system" => LinuxTextSystem::new("IBM Plex Sans"),
             _ => LinuxTextSystem::new(),
         });
 
@@ -685,6 +685,10 @@ impl Platform for LinuxPlatform {
         }
         #[cfg(feature = "x11")]
         crate::linux::wait_for_clipboard_handovers();
+    }
+
+    fn quits_after_last_window_by_default(&self) -> bool {
+        true
     }
 
     fn quit(&self) {
@@ -1424,9 +1428,9 @@ fn guess_ascii(keycode: Keycode, shift: bool) -> Option<char> {
         (57, _) => 'n',
         (58, _) => 'm',
         (59, false) => ',',
-        (59, true) => '>',
+        (59, true) => '<',
         (60, false) => '.',
-        (60, true) => '<',
+        (60, true) => '>',
         (61, false) => '/',
         (61, true) => '?',
 
@@ -1550,9 +1554,11 @@ pub(super) fn keystroke_from_xkb(
         }
     }
 
-    // Ignore control characters (and DEL) for the purposes of key_char
-    let key_char =
-        (key_utf32 >= 32 && key_utf32 != 127 && !key_utf8.is_empty()).then_some(key_utf8);
+    // Ignore control characters (and DEL) for the purposes of key_char. AltGr is a separate
+    // modifier here, so ctrl-alt is always a shortcut and types nothing.
+    let types_text = !(modifiers.control && modifiers.alt);
+    let key_char = (types_text && key_utf32 >= 32 && key_utf32 != 127 && !key_utf8.is_empty())
+        .then_some(key_utf8);
 
     gpui::Keystroke {
         modifiers,
@@ -1792,6 +1798,77 @@ mod tests {
         );
     }
 
+    #[cfg(any(feature = "wayland", feature = "x11"))]
+    fn xkb_state(layout: &str, shift: bool) -> State {
+        let context = xkb::Context::new(xkb::CONTEXT_NO_FLAGS);
+        let keymap = xkb::Keymap::new_from_names(
+            &context,
+            "",
+            "pc105",
+            layout,
+            "",
+            None,
+            xkb::COMPILE_NO_FLAGS,
+        )
+        .expect("test keymap should compile");
+        let mut state = State::new(&keymap);
+        if shift {
+            let shift = keymap.mod_get_index(xkb::MOD_NAME_SHIFT);
+            state.update_mask(1 << shift, 0, 0, 0, 0, 0);
+        }
+        state
+    }
+
+    #[cfg(any(feature = "wayland", feature = "x11"))]
+    #[test]
+    fn non_latin_layout_maps_shifted_comma_and_period_to_angle_brackets() {
+        let state = xkb_state("ru", true);
+        for (key_name, key, key_char) in [("AB08", "<", "Б"), ("AB09", ">", "Ю")] {
+            let keycode = state.get_keymap().key_by_name(key_name).unwrap();
+            let keystroke = keystroke_from_xkb(&state, modifiers_from_xkb(&state), keycode);
+            assert_eq!(keystroke.key, key);
+            assert_eq!(keystroke.key_char.as_deref(), Some(key_char));
+        }
+    }
+
+    #[cfg(any(feature = "wayland", feature = "x11"))]
+    #[test]
+    fn control_shortcuts_report_non_ascii_characters_unless_alt_is_held() {
+        let state = xkb_state("de", false);
+        let keycode = state.get_keymap().key_by_name("AC10").unwrap();
+        for (modifiers, key_char) in [
+            (gpui::Modifiers::control(), Some("ö")),
+            (gpui::Modifiers::alt(), Some("ö")),
+            (
+                gpui::Modifiers {
+                    control: true,
+                    alt: true,
+                    ..Default::default()
+                },
+                None,
+            ),
+        ] {
+            let keystroke = keystroke_from_xkb(&state, modifiers, keycode);
+            assert_eq!(keystroke.key, ";");
+            assert_eq!(keystroke.modifiers, modifiers);
+            assert_eq!(keystroke.key_char.as_deref(), key_char, "{modifiers:?}");
+        }
+    }
+
+    #[cfg(any(feature = "wayland", feature = "x11"))]
+    #[test]
+    fn guess_ascii_matches_the_us_layout() {
+        for shift in [false, true] {
+            let state = xkb_state("us", shift);
+            for keycode in (0..=255).map(Keycode::new) {
+                if let Some(guess) = guess_ascii(keycode, shift) {
+                    let keystroke = keystroke_from_xkb(&state, modifiers_from_xkb(&state), keycode);
+                    assert_eq!(keystroke.key, guess.to_string(), "{keycode:?} {shift}");
+                }
+            }
+        }
+    }
+
     #[test]
     fn test_is_within_click_distance() {
         let zero = Point::new(px(0.0), px(0.0));
@@ -1815,7 +1892,7 @@ mod tests {
         use super::super::await_idle_sleep_prevention;
         use anyhow::{Result, anyhow};
         use futures::channel::oneshot;
-        use gpui::{ActivityGuard, TestAppContext, TestBackgroundExecutorExt as _};
+        use gpui::{ActivityGuard, TestAppContext};
         use std::{
             sync::{
                 Arc,
@@ -1875,12 +1952,10 @@ mod tests {
                 async move { await_idle_sleep_prevention(guard_rx, &executor).await }
             });
             cx.run_until_parked();
-            cx.background_executor()
-                .advance_clock(Duration::from_secs(9));
+            cx.advance_clock(Duration::from_secs(9));
             cx.run_until_parked();
             assert!(!guard_tx.is_canceled());
-            cx.background_executor()
-                .advance_clock(Duration::from_secs(1));
+            cx.advance_clock(Duration::from_secs(1));
             assert_eq!(
                 task.await
                     .err()

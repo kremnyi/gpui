@@ -2252,6 +2252,7 @@ impl Interactivity {
                 drag.drag_listener.is_some()
                     || !drag.drop_listeners.is_empty()
                     || !drag.drag_over_styles.is_empty()
+                    || !drag.group_drag_over_styles.is_empty()
             })
             || self.tooltip_builder.is_some()
             || window.is_inspector_picking(cx)
@@ -2803,6 +2804,11 @@ impl Interactivity {
                                 let is_activation_key = (stroke.key.eq("enter")
                                     || stroke.key.eq("space"))
                                     && !stroke.modifiers.modified();
+                                // A repeat belongs to the press that started it, which may
+                                // have been on an element that has since lost focus.
+                                if is_activation_key && event.is_held {
+                                    return;
+                                }
                                 *pending_keyboard_down.borrow_mut() =
                                     is_activation_key.then_some(window.focus_generation());
                             }
@@ -3240,7 +3246,10 @@ impl Interactivity {
                 {
                     !window.last_input_was_touch() && group_hitbox_id.is_hovered(window)
                 } else if let Some(element_state) = element_state {
+                    // Layout runs before there is a hitbox, so it has to ignore hover after a key
+                    // press here, as `HitboxId::is_hovered` does for paint.
                     !window.last_input_was_touch()
+                        && !window.last_input_was_keyboard()
                         && element_state
                             .hover_state
                             .as_ref()
@@ -3260,6 +3269,7 @@ impl Interactivity {
                     !window.last_input_was_touch() && hitbox.is_hovered(window)
                 } else if let Some(element_state) = element_state {
                     !window.last_input_was_touch()
+                        && !window.last_input_was_keyboard()
                         && element_state
                             .hover_state
                             .as_ref()
@@ -4021,7 +4031,6 @@ impl ScrollHandle {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::TestBackgroundExecutorExt as _;
     use crate::{
         AnyWindowHandle, AppContext as _, Context, Div, GestureTuning, InputEvent, IntoElement,
         Keystroke, Modifiers, MouseMoveEvent, ScrollDelta, TestAppContext, TouchEvent, TouchId,
@@ -4400,6 +4409,87 @@ mod tests {
         cx.update_window(any_window, |_, window, cx| window.draw(cx).clear(cx))
             .unwrap();
         assert_eq!(*hover_transitions.borrow(), [true, false]);
+    }
+
+    /// White text on black, swapped while hovered. The underline takes the text color.
+    struct HoverColorsTestRow {
+        group: bool,
+    }
+
+    impl Render for HoverColorsTestRow {
+        fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+            let swap = |style: StyleRefinement| style.bg(crate::white()).text_color(crate::black());
+            let row = div()
+                .id("row")
+                .size_full()
+                .bg(crate::black())
+                .text_color(crate::white())
+                .underline()
+                .child("Row");
+            div().size_full().group("list").child(if self.group {
+                row.group_hover("list", swap)
+            } else {
+                row.hover(swap)
+            })
+        }
+    }
+
+    struct HoverColorsTestView {
+        row: crate::Entity<HoverColorsTestRow>,
+        cached: bool,
+    }
+
+    impl Render for HoverColorsTestView {
+        fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+            let row = crate::AnyView::from(self.row.clone());
+            let size = StyleRefinement::default().w(px(100.)).h(px(40.));
+            div().size_full().child(if self.cached {
+                row.cached(size).into_any_element()
+            } else {
+                div().w(px(100.)).h(px(40.)).child(row).into_any_element()
+            })
+        }
+    }
+
+    #[gpui::test]
+    fn hover_text_and_background_agree_after_key_press(cx: &mut TestAppContext) {
+        let normal = (crate::black().into(), crate::white());
+        let hovered = (crate::white().into(), crate::black());
+        let inside = point(px(10.), px(10.));
+        let outside = point(px(300.), px(300.));
+
+        for (group, cached) in [(false, false), (false, true), (true, false), (true, true)] {
+            let (_, mut cx) = cx.add_window_view(|_, cx| HoverColorsTestView {
+                row: cx.new(|_| HoverColorsTestRow { group }),
+                cached,
+            });
+            // Draws any pending frame, then returns the row's background and text color.
+            let painted_colors = |cx: &mut VisualTestContext| {
+                cx.run_frame();
+                cx.update(|window, _| {
+                    let (quads, underlines) = (window.painted_quads(), window.painted_underlines());
+                    assert_eq!((quads.len(), underlines.len()), (1, 1));
+                    (quads[0].background, underlines[0].color)
+                })
+            };
+            let case = format!("group hover: {group}, cached view: {cached}");
+
+            // The simulated pointer starts at the origin, over the row. Redraw after moving it
+            // away, so that no hover is left from the first frame.
+            cx.simulate_mouse_move(outside, None, Modifiers::default());
+            cx.update(|window, _| window.refresh());
+            assert_eq!(painted_colors(&mut cx), normal, "{case}");
+            cx.simulate_mouse_move(inside, None, Modifiers::default());
+            assert_eq!(painted_colors(&mut cx), hovered, "{case}");
+
+            // The pointer rests on the row while a key goes down.
+            cx.simulate_keystrokes("a");
+            assert_eq!(painted_colors(&mut cx), normal, "{case}");
+
+            // The next pointer movement brings the hover back.
+            cx.simulate_mouse_move(inside + point(px(1.), px(0.)), None, Modifiers::default());
+            assert_eq!(painted_colors(&mut cx), hovered, "{case}");
+        }
     }
 
     struct HoverListenerModeLayoutTestView {
@@ -4833,6 +4923,61 @@ mod tests {
     }
 
     #[gpui::test]
+    fn group_drag_over_applies_to_elements_without_other_interactivity(cx: &mut TestAppContext) {
+        struct DraggedItem;
+        struct View;
+
+        impl Render for View {
+            fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+                div()
+                    .size_full()
+                    .child(
+                        div()
+                            .id("source")
+                            .size(px(20.))
+                            .on_drag(DraggedItem, |_, _, _, cx| cx.new(|_| crate::Empty)),
+                    )
+                    .child(
+                        div().size(px(50.)).group("target").child(
+                            div()
+                                .size(px(10.))
+                                .bg(crate::red())
+                                .group_drag_over::<DraggedItem>("target", |style| {
+                                    style.bg(crate::blue())
+                                }),
+                        ),
+                    )
+            }
+        }
+
+        fn paints(cx: &mut VisualTestContext, color: crate::Hsla) -> bool {
+            cx.update(|window, cx| {
+                window.refresh();
+                window.draw(cx).clear(cx);
+                window
+                    .painted_quads()
+                    .iter()
+                    .any(|quad| quad.background == color.into())
+            })
+        }
+
+        let (_, mut cx) = cx.add_window_view(|_, _| View);
+        let cx = &mut cx;
+        let left = crate::MouseButton::Left;
+        cx.simulate_mouse_down(point(px(5.), px(5.)), left, Modifiers::none());
+        cx.simulate_mouse_move(point(px(15.), px(15.)), left, Modifiers::none());
+        assert!(cx.update(|_, cx| cx.has_active_drag()));
+        assert!(paints(cx, crate::red()) && !paints(cx, crate::blue()));
+
+        // Over the group, but not over the styled child.
+        cx.simulate_mouse_move(point(px(40.), px(60.)), left, Modifiers::none());
+        assert!(paints(cx, crate::blue()) && !paints(cx, crate::red()));
+
+        cx.simulate_mouse_move(point(px(200.), px(200.)), left, Modifiers::none());
+        assert!(paints(cx, crate::red()) && !paints(cx, crate::blue()));
+    }
+
+    #[gpui::test]
     fn scroll_handle_skips_rows_outside_the_viewport(cx: &mut TestAppContext) {
         let cx = &mut cx.add_empty_window();
         let column = ScrollColumn {
@@ -5030,7 +5175,6 @@ mod tests {
             })
             .unwrap();
         test_app
-            .background_executor()
             .advance_clock(GestureTuning::default().long_press_duration + Duration::from_millis(1));
         test_app.run_until_parked();
 
@@ -5177,9 +5321,7 @@ mod tests {
         let weak_active_tooltip = captured_active_tooltip.borrow().clone().unwrap();
         let active_tooltip = weak_active_tooltip.upgrade().unwrap();
 
-        test_app
-            .background_executor()
-            .advance_clock(DEFAULT_TOOLTIP_SHOW_DELAY);
+        test_app.advance_clock(DEFAULT_TOOLTIP_SHOW_DELAY);
         test_app.run_until_parked();
 
         assert!(matches!(
@@ -5187,7 +5329,7 @@ mod tests {
             Some(ActiveTooltip::WaitingForShow { .. })
         ));
 
-        test_app.background_executor().advance_clock(extra_delay);
+        test_app.advance_clock(extra_delay);
         test_app.run_until_parked();
 
         assert!(matches!(
@@ -5203,9 +5345,7 @@ mod tests {
         let weak_active_tooltip = captured_active_tooltip.borrow().clone().unwrap();
         let active_tooltip = weak_active_tooltip.upgrade().unwrap();
 
-        test_app
-            .background_executor()
-            .advance_clock(DEFAULT_TOOLTIP_SHOW_DELAY);
+        test_app.advance_clock(DEFAULT_TOOLTIP_SHOW_DELAY);
         test_app.run_until_parked();
 
         assert!(matches!(
@@ -5251,9 +5391,7 @@ mod tests {
 
         assert!(active_tooltip.borrow().is_none());
 
-        test_app
-            .background_executor()
-            .advance_clock(DEFAULT_TOOLTIP_SHOW_DELAY);
+        test_app.advance_clock(DEFAULT_TOOLTIP_SHOW_DELAY);
         test_app.run_until_parked();
 
         assert!(active_tooltip.borrow().is_none());
@@ -5262,9 +5400,7 @@ mod tests {
     #[test]
     fn tooltip_hides_when_parent_clips_the_pointer() {
         let (mut test_app, any_window, captured_active_tooltip) = setup_tooltip_owner_test(None);
-        test_app
-            .background_executor()
-            .advance_clock(DEFAULT_TOOLTIP_SHOW_DELAY);
+        test_app.advance_clock(DEFAULT_TOOLTIP_SHOW_DELAY);
         test_app.run_until_parked();
 
         let active_tooltip = captured_active_tooltip
@@ -5319,9 +5455,7 @@ mod tests {
                 window.draw(cx).clear(cx);
             })
             .unwrap();
-        test_app
-            .background_executor()
-            .advance_clock(DEFAULT_TOOLTIP_SHOW_DELAY);
+        test_app.advance_clock(DEFAULT_TOOLTIP_SHOW_DELAY);
         test_app.run_until_parked();
         test_app
             .update_window(any_window, |_, window, cx| window.draw(cx).clear(cx))
@@ -5336,9 +5470,7 @@ mod tests {
         let weak_active_tooltip = captured_active_tooltip.borrow().clone().unwrap();
         let active_tooltip = weak_active_tooltip.upgrade().unwrap();
 
-        test_app
-            .background_executor()
-            .advance_clock(DEFAULT_TOOLTIP_SHOW_DELAY);
+        test_app.advance_clock(DEFAULT_TOOLTIP_SHOW_DELAY);
         test_app.run_until_parked();
         test_app.run_frame();
 
@@ -5705,13 +5837,27 @@ mod tests {
     }
 
     fn key_down(cx: &mut TestAppContext, window: AnyWindowHandle, key: &str) {
+        dispatch_key_down(cx, window, key, false);
+    }
+
+    /// A key-down the platform generated by auto-repeating a held key.
+    fn key_repeat(cx: &mut TestAppContext, window: AnyWindowHandle, key: &str) {
+        dispatch_key_down(cx, window, key, true);
+    }
+
+    fn dispatch_key_down(
+        cx: &mut TestAppContext,
+        window: AnyWindowHandle,
+        key: &str,
+        is_held: bool,
+    ) {
         let os = cx.read(|cx| cx.platform_info().os);
         let keystroke = Keystroke::parse_with_os(key, os).unwrap();
         cx.update_window(window, |_, window, cx| {
             window.dispatch_event(
                 KeyDownEvent {
                     keystroke,
-                    is_held: false,
+                    is_held,
                     prefer_character_input: false,
                 }
                 .to_platform_input(),
@@ -5807,6 +5953,49 @@ mod tests {
 
         // ...so neither element is clicked: "a" never saw the up, and "b"
         // never saw the down.
+        assert!(clicks.borrow().is_empty(), "clicks: {:?}", clicks.borrow());
+    }
+
+    /// An auto-repeat of a key that was pressed on another element must not
+    /// arm the newly focused element, so releasing the key doesn't click it.
+    #[test]
+    fn keyboard_activation_ignores_repeats_after_focus_change() {
+        let (mut cx, window, clicks, focus_a, focus_b) = setup_keyboard_activation_test();
+
+        focus_and_draw(&mut cx, window, &focus_a);
+        key_down(&mut cx, window, "enter");
+        focus_and_draw(&mut cx, window, &focus_b);
+        key_repeat(&mut cx, window, "enter");
+        key_up(&mut cx, window, "enter");
+
+        assert!(clicks.borrow().is_empty(), "clicks: {:?}", clicks.borrow());
+    }
+
+    /// Holding an activation key on one element still clicks it once on release.
+    #[test]
+    fn keyboard_activation_survives_its_own_repeats() {
+        let (mut cx, window, clicks, focus_a, _focus_b) = setup_keyboard_activation_test();
+
+        focus_and_draw(&mut cx, window, &focus_a);
+        key_down(&mut cx, window, "space");
+        key_repeat(&mut cx, window, "space");
+        key_repeat(&mut cx, window, "space");
+        key_up(&mut cx, window, "space");
+
+        assert_eq!(*clicks.borrow(), vec!["a"]);
+    }
+
+    /// Repeats of another held key still cancel the activation, like its first press.
+    #[test]
+    fn keyboard_activation_cleared_by_repeats_of_another_key() {
+        let (mut cx, window, clicks, focus_a, _focus_b) = setup_keyboard_activation_test();
+
+        focus_and_draw(&mut cx, window, &focus_a);
+        key_down(&mut cx, window, "a");
+        key_down(&mut cx, window, "enter");
+        key_repeat(&mut cx, window, "a");
+        key_up(&mut cx, window, "enter");
+
         assert!(clicks.borrow().is_empty(), "clicks: {:?}", clicks.borrow());
     }
 
