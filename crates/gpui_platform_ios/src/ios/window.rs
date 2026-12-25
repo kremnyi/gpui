@@ -761,11 +761,10 @@ impl IosWindowState {
     }
 
     pub(crate) fn notify_visibility_change(&self, visibility: WindowVisibility) {
-        if self.visibility.replace(visibility) != visibility {
-            self.callbacks
-                .visibility_change
-                .with(|callback| callback(visibility));
-        }
+        self.visibility.set(visibility);
+        self.callbacks
+            .visibility_change
+            .with(|callback| callback(visibility));
     }
 
     fn handle_layout_change(&self) {

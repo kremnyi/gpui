@@ -51,9 +51,6 @@ pub(crate) use window::*;
 
 pub use platform::MacPlatform;
 pub use system_symbol::{SystemSymbol, system_symbol};
-#[cfg(feature = "test-support")]
-#[doc(hidden)]
-pub use window::set_hidden_window_keeps_buffers;
 
 trait BoolExt {
     fn to_objc(self) -> Bool;

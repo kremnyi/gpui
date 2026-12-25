@@ -872,7 +872,7 @@ async fn display_link_rebuild_handles_reentrant_state_changes(cx: &mut AsyncApp)
 #[cfg(feature = "test-support")]
 #[test]
 async fn a_hidden_window_gives_back_its_buffers(cx: &mut AsyncApp) {
-    use gpui_platform_macos::set_hidden_window_keeps_buffers;
+    use gpui::BufferRelease;
     use objc2::runtime::AnyObject;
     use objc2_foundation::NSSize;
     use std::time::Duration;
@@ -913,7 +913,7 @@ async fn a_hidden_window_gives_back_its_buffers(cx: &mut AsyncApp) {
 
     // A corner that windows of other apps leave free more often.
     native.setFrameOrigin(objc2_foundation::NSPoint::ZERO);
-    set_hidden_window_keeps_buffers(Some(Duration::from_secs(2)));
+    BufferRelease::set_delay(Duration::from_secs(2));
     for _ in 0..2 {
         native.orderBack(None);
         wait_for_visibility(handle, WindowVisibility::Visible, cx).await;
@@ -957,5 +957,5 @@ async fn a_hidden_window_gives_back_its_buffers(cx: &mut AsyncApp) {
     cx.background_executor()
         .timer(Duration::from_millis(2300))
         .await;
-    set_hidden_window_keeps_buffers(None);
+    BufferRelease::set_delay(Duration::from_secs(30));
 }

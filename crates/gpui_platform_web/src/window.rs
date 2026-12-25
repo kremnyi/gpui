@@ -25,7 +25,6 @@ pub(crate) struct WebWindowMutableState {
     pub(crate) max_texture_dimension: u32,
     pub(crate) is_fullscreen: bool,
     pub(crate) is_active: bool,
-    pub(crate) visibility: WindowVisibility,
     pub(crate) is_hovered: bool,
     pub(crate) mouse_position: Point<Pixels>,
     pub(crate) modifiers: Modifiers,
@@ -180,7 +179,6 @@ impl WebWindow {
             max_texture_dimension,
             is_fullscreen: false,
             is_active: document_is_active(&browser_window),
-            visibility: document_visibility(&browser_window),
             is_hovered: false,
             mouse_position: Point::default(),
             modifiers: Modifiers::default(),
@@ -497,17 +495,11 @@ impl WebWindowInner {
             document.as_ref(),
             "visibilitychange",
             move |_event: JsValue| {
-                let visibility = document_visibility(&this.browser_window);
-                let visibility_changed = {
-                    let mut state = this.state.borrow_mut();
-                    std::mem::replace(&mut state.visibility, visibility) != visibility
-                };
                 this.refresh_active_status();
-                if visibility_changed {
-                    this.callbacks
-                        .visibility_change
-                        .with(|callback| callback(visibility));
-                }
+                let visibility = document_visibility(&this.browser_window);
+                this.callbacks
+                    .visibility_change
+                    .with(|callback| callback(visibility));
             },
         ))
     }
@@ -870,7 +862,7 @@ impl PlatformWindow for WebWindow {
     }
 
     fn visibility(&self) -> WindowVisibility {
-        self.inner.state.borrow().visibility
+        document_visibility(&self.inner.browser_window)
     }
 
     fn is_hovered(&self) -> bool {

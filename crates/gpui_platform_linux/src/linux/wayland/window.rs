@@ -37,7 +37,7 @@ use crate::linux::wayland::{display::WaylandDisplay, serial::SerialKind};
 use crate::linux::{
     Globals, ImeInput, Output, PendingActivation, Renderer, RendererContext, TitlebarDoubleClick,
     WaylandClientStatePtr, get_window,
-    window::{HIDDEN_WINDOW_KEEPS_BUFFERS, WindowEvents, WindowState},
+    window::{WindowEvents, WindowState},
 };
 use gpui::{
     AnyWindowHandle, Bounds, Capslock, Corners, Decorations, DevicePixels, ExternalDragPayload,
@@ -1323,7 +1323,7 @@ impl WaylandWindow {
 
         if starts_hidden {
             this.0
-                .release_buffers_after(HIDDEN_WINDOW_KEEPS_BUFFERS, &mut this.borrow_mut());
+                .keep_buffers_while(WindowVisibility::Hidden, &mut this.borrow_mut());
         }
 
         // Kick things off
@@ -1342,7 +1342,7 @@ impl std::ops::Deref for WaylandWindowStatePtr {
 }
 
 impl WaylandWindowStatePtr {
-    crate::linux::window::window_methods!(WaylandWindowState);
+    crate::linux::window::window_methods!();
 
     pub(crate) fn handle(&self) -> AnyWindowHandle {
         self.state.borrow().handle
@@ -1662,18 +1662,18 @@ impl WaylandWindowStatePtr {
         self.state.borrow().limit_size();
     }
 
-    fn release_buffers_after(&self, delay: Duration, state: &mut WaylandWindowState) {
+    fn keep_buffers_while(&self, visibility: WindowVisibility, state: &mut WaylandWindowState) {
         let window = self.clone();
-        state
-            .common
-            .release_buffers_after(&state.globals.executor, delay, move || {
-                let mut state = window.state.borrow_mut();
-                state.common.release_buffers();
-                if let Some(backend) = state.surface.backend().upgrade() {
-                    let connection = wayland_client::Connection::from_backend(backend);
-                    connection.flush().ok();
-                }
-            });
+        let release = async move {
+            let mut state = window.state.borrow_mut();
+            state.common.release_buffers();
+            if let Some(backend) = state.surface.backend().upgrade() {
+                let connection = wayland_client::Connection::from_backend(backend);
+                connection.flush().ok();
+            }
+        };
+        let buffers = &mut state.common.buffer_release;
+        buffers.keep_while(visibility.is_visible(), &state.globals.executor, release);
     }
 
     /// Draws the first frame of a window that was opened with `show: false`.
@@ -1681,7 +1681,7 @@ impl WaylandWindowStatePtr {
         {
             let mut state = self.state.borrow_mut();
             if state.common.visibility.is_visible() {
-                state.common.buffer_release = None;
+                state.common.buffer_release = Default::default();
             }
         }
         match self.frame_loop.get() {
