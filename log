@@ -1,0 +1,121 @@
+    Updating crates.io index
+    Updating git repository `https://github.com/Veykril/async-task`
+ Downloading crates ...
+  Downloaded blocking v1.6.2
+   Compiling hashbrown v0.17.2
+   Compiling blocking v1.6.2
+   Compiling async-task v4.8.0 (https://github.com/Veykril/async-task?rev=e91a66cfe9fbdbebe189d86a30d7957cececdc71#e91a66cf)
+   Compiling indexmap v2.14.2
+   Compiling gpui_scheduler v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_scheduler)
+    Finished `test` profile [unoptimized] target(s) in 2.78s
+────────────
+ Nextest run ID e2f04065-8040-48ea-8b24-15679e4b86a4 with nextest profile: default
+    Starting 80 tests across 1 binary
+        PASS [   0.006s] ( 1/80) gpui_scheduler executor::tests::finished_dedicated_tasks_are_no_longer_tracked
+        PASS [   0.007s] ( 2/80) gpui_scheduler tests::block_with_timeout_does_not_wait_for_a_later_timer
+        PASS [   0.008s] ( 3/80) gpui_scheduler tests::block_on_releases_the_session_after_a_panic
+        PASS [   0.010s] ( 4/80) gpui_scheduler cancel_or_wake_after_dedicated_thread_panics
+        PASS [   0.006s] ( 5/80) gpui_scheduler tests::cancelling_a_parked_dedicated_root_does_not_retain_the_test_scheduler
+        PASS [   0.008s] ( 6/80) gpui_scheduler tests::block_with_timeout_polls_the_future_without_any_ticks
+        PASS [   0.009s] ( 7/80) gpui_scheduler tests::custom_dedicated_queue_propagates_panics_to_the_awaiter
+        PASS [   0.006s] ( 8/80) gpui_scheduler tests::dedicated_executor_submits_each_task_directly_to_its_session
+        PASS [   0.009s] ( 9/80) gpui_scheduler tests::dedicated_dispatch_lives_until_cleanup_not_until_the_last_waker
+        PASS [   0.006s] (10/80) gpui_scheduler tests::dedicated_task_that_drops_its_executor_is_cancelled_after_the_current_poll
+        PASS [   0.007s] (11/80) gpui_scheduler tests::dedicated_task_wakes_after_background_task_resumes
+        PASS [   0.008s] (12/80) gpui_scheduler tests::detached_dedicated_submission_panics_fail_the_test
+        PASS [   0.009s] (13/80) gpui_scheduler tests::detached_submission_is_not_destroyed_inside_wake_or_executor_drop
+        PASS [   0.010s] (14/80) gpui_scheduler tests::detached_dedicated_root_panics_fail_the_test
+        PASS [   0.006s] (15/80) gpui_scheduler tests::dropping_a_dedicated_executor_cancels_its_tasks
+        PASS [   0.006s] (16/80) gpui_scheduler tests::dropping_dedicated_executor_from_its_session_cancels_queued_tasks
+        PASS [   0.007s] (17/80) gpui_scheduler tests::dropping_the_runtime_reclaims_parked_tasks_while_the_scheduler_is_shared
+        PASS [   0.009s] (18/80) gpui_scheduler tests::dropping_a_dedicated_executor_cancels_its_tasks_in_a_fixed_order
+        PASS [   0.006s] (19/80) gpui_scheduler tests::idle_polls_stay_on_the_custom_destination
+        PASS [   0.010s] (20/80) gpui_scheduler tests::every_test_exit_reclaims_parked_tasks
+        PASS [   0.006s] (21/80) gpui_scheduler tests::late_dedicated_wake_does_not_offload_nested_local_cancellation
+        PASS [   0.007s] (22/80) gpui_scheduler tests::local_tasks_are_cancelled_before_other_threads_can_own_the_scheduler
+        PASS [   0.006s] (23/80) gpui_scheduler tests::local_wake_racing_with_teardown_does_not_drop_the_task_on_the_waking_thread
+        PASS [   0.013s] (24/80) gpui_scheduler tests::local_executors_can_only_be_created_on_the_scheduler_thread
+        PASS [   0.012s] (25/80) gpui_scheduler tests::only_the_creating_thread_can_run_the_scheduler
+        PASS [   0.008s] (26/80) gpui_scheduler tests::realtime_priority_stays_on_the_test_scheduler
+        PASS [   0.010s] (27/80) gpui_scheduler tests::panicking_background_task_restores_the_main_thread_context
+        PASS [   0.010s] (28/80) gpui_scheduler tests::simulated_dedicated_panics_fail_before_late_detach
+        PASS [   0.006s] (29/80) gpui_scheduler tests::spawn_blocking_cancelled_before_start
+        PASS [   0.008s] (30/80) gpui_scheduler tests::task_that_drops_the_runtime_is_cancelled_when_it_parks
+        PASS [   0.007s] (31/80) gpui_scheduler tests::tasks_spawned_by_destructors_during_teardown_never_run
+        PASS [   0.011s] (32/80) gpui_scheduler tests::step_restores_background_context_after_nested_foreground_task_panic
+        PASS [   0.009s] (33/80) gpui_scheduler tests::step_restores_main_thread_after_background_task_panic
+        PASS [   0.006s] (34/80) gpui_scheduler tests::teardown_does_not_cancel_a_task_inside_a_destructor_that_wakes_it
+        PASS [   0.007s] (35/80) gpui_scheduler tests::teardown_cancels_parked_tasks_in_a_fixed_order
+        PASS [   0.009s] (36/80) gpui_scheduler tests::teardown_cancels_parked_tasks_for_outside_awaiters
+        PASS [   0.007s] (37/80) gpui_scheduler tests::teardown_drops_work_spawned_by_destructors_without_polling_it
+        PASS [   0.007s] (38/80) gpui_scheduler tests::teardown_reclaims_every_parked_task_among_many_finished_ones
+        PASS [   0.006s] (39/80) gpui_scheduler tests::test_background_executor_spawn
+        PASS [   0.012s] (40/80) gpui_scheduler tests::teardown_reclaims_parked_tasks_before_late_wakes
+        PASS [   0.010s] (41/80) gpui_scheduler tests::test_background_executor_spawn_blocking
+        PASS [   0.007s] (42/80) gpui_scheduler tests::test_block
+        PASS [   0.011s] (43/80) gpui_scheduler tests::test_background_priority_scheduling
+        PASS [   0.008s] (44/80) gpui_scheduler tests::test_block_with_parking
+        PASS [   0.007s] (45/80) gpui_scheduler tests::test_dedicated_builder_runs_named_work_on_the_test_loop
+        PASS [   0.013s] (46/80) gpui_scheduler tests::test_block_with_timeout
+        PASS [   0.007s] (47/80) gpui_scheduler tests::test_dedicated_executor_spawn
+        PASS [   0.007s] (48/80) gpui_scheduler tests::test_dropping_dedicated_executor_cancels_queued_tasks
+        PASS [   0.007s] (49/80) gpui_scheduler tests::test_foreground_executor_spawn
+        PASS [   0.009s] (50/80) gpui_scheduler tests::test_foreground_task_can_hold_mut_borrow_across_await
+        PASS [   0.022s] (51/80) gpui_scheduler tests::test_foreground_ordering
+        PASS [   0.007s] (52/80) gpui_scheduler tests::test_helper_methods
+        PASS [   0.008s] (53/80) gpui_scheduler tests::test_many_with_arbitrary_seed
+        PASS [   0.056s] (54/80) gpui_scheduler tests::test_block_does_not_progress_same_session_foreground
+        PASS [   0.025s] (55/80) gpui_scheduler tests::test_nondeterministic_wake_allowed_with_parking
+        PASS [   0.033s] (56/80) gpui_scheduler tests::test_nondeterministic_wake_detection
+        PASS [   0.031s] (57/80) gpui_scheduler tests::test_nondeterministic_waker_drop_detection
+        PASS [   0.008s] (58/80) gpui_scheduler tests::test_scheduler_drops_with_stalled_detached_background_task
+        PASS [   0.011s] (59/80) gpui_scheduler tests::test_randomize_order
+        PASS [   0.031s] (60/80) gpui_scheduler tests::test_parking_panics
+        PASS [   0.008s] (61/80) gpui_scheduler tests::test_scheduler_drops_with_stalled_detached_foreground_task
+        PASS [   0.007s] (62/80) gpui_scheduler tests::test_send_from_bg_to_fg
+        PASS [   0.009s] (63/80) gpui_scheduler tests::test_send_local_executor_worker_submission_and_wakeup
+        PASS [   0.011s] (64/80) gpui_scheduler tests::test_spawn_dedicated_basic_round_trip
+        PASS [   0.006s] (65/80) gpui_scheduler tests::test_spawn_dedicated_detached_child_runs_after_root_completes
+        PASS [   0.027s] (66/80) gpui_scheduler tests::test_send_local_executor_retains_scheduler
+        PASS [   0.011s] (67/80) gpui_scheduler tests::test_spawn_dedicated_dropping_task_cancels_future
+        PASS [   0.007s] (68/80) gpui_scheduler tests::test_spawn_dedicated_inner_spawn_local
+        PASS [   0.007s] (69/80) gpui_scheduler tests::test_spawn_dedicated_not_send_future
+        PASS [   0.020s] (70/80) gpui_scheduler tests::test_spawn_dedicated_determinism_under_many
+        PASS [   0.006s] (71/80) gpui_scheduler tests::test_timer_ordering
+        PASS [   0.009s] (72/80) gpui_scheduler tests::test_spawn_dedicated_send_closure_captures
+        PASS [   0.009s] (73/80) gpui_scheduler tests::timers_past_the_end_of_the_clock_never_elapse
+        PASS [   0.007s] (74/80) gpui_scheduler tests::tracking_does_not_keep_unreachable_tasks_alive
+        PASS [   0.007s] (75/80) gpui_scheduler tests::unreachable_detached_submission_releases_its_executor
+        PASS [   0.009s] (76/80) gpui_scheduler tests::unpolled_dedicated_roots_do_not_retain_the_test_scheduler
+        PASS [   0.008s] (77/80) gpui_scheduler tests::waking_a_local_task_after_its_scheduler_is_gone_from_another_thread
+        PASS [   0.008s] (78/80) gpui_scheduler tests::work_submitted_after_the_runtime_is_cancelled_without_running
+        PASS [   0.007s] (79/80) gpui_scheduler tests::zero_duration_timers_are_ready_without_scheduling
+        PASS [   0.406s] (80/80) gpui_scheduler tests::test_block_with_timeout_does_not_deadlock_with_off_thread_scheduling
+────────────
+     Summary [   0.499s] 80 tests run: 80 passed, 0 skipped
+info: component rustfmt is up to date
+info: component clippy is up to date
+crates/gpui_platform_linux/src/linux/keyboard.rs
+crates/gpui_platform_linux/src/linux/platform.rs
+crates/gpui_platform_linux/src/linux/platform/display_tests.rs
+crates/gpui_platform_linux/src/linux/platform/display_tests/compose.rs
+crates/gpui_platform_linux/src/linux/platform/display_tests/wake.rs
+crates/gpui_platform_linux/src/linux/renderer.rs
+crates/gpui_platform_linux/src/linux/wayland/client.rs
+crates/gpui_platform_linux/src/linux/wayland/client/test_client.rs
+crates/gpui_platform_linux/src/linux/wayland/window.rs
+crates/gpui_platform_linux/src/linux/wayland/window/test_window.rs
+crates/gpui_platform_linux/src/linux/x11/client.rs
+crates/gpui_platform_linux/src/linux/x11/client/input_tests.rs
+crates/gpui_platform_linux/src/linux/x11/surface_tests.rs
+crates/gpui_platform_linux/src/linux/x11/window.rs
+crates/gpui_platform_linux/src/linux/x11/window/window_manager_tests.rs
+crates/gpui_renderer_wgpu/src/wgpu_renderer.rs
+crates/gpui_renderer_wgpu/src/wgpu_renderer/window.rs
+crates/gpui_renderer_wgpu/src/wgpu_renderer/window_surface.rs
+    Checking hashbrown v0.17.2
+    Checking async-task v4.8.0 (https://github.com/Veykril/async-task?rev=e91a66cfe9fbdbebe189d86a30d7957cececdc71#e91a66cf)
+    Checking blocking v1.6.2
+    Checking indexmap v2.14.2
+    Checking gpui_scheduler v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_scheduler)
+    Finished `dev` profile [unoptimized] target(s) in 1.20s
