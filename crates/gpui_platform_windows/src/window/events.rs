@@ -38,7 +38,6 @@ use crate::window::{
 use gpui::*;
 
 const SIZE_MOVE_LOOP_TIMER_ID: usize = 1;
-const MINIMIZED_WINDOW_KEEPS_BUFFERS: std::time::Duration = std::time::Duration::from_secs(30);
 
 const MOUSE_BUTTONS: [MouseButton; 5] = [
     MouseButton::Left,
@@ -327,7 +326,7 @@ impl WindowsWindowInner {
         // Minimizing and restoring both arrive as `WM_SIZE`; the deferred report
         // reads `IsIconic` at delivery, so one call covers both directions.
         self.report_visibility();
-        self.update_minimized_buffer_release(wparam.0 == SIZE_MINIMIZED as usize);
+        self.keep_buffers_while(wparam.0 != SIZE_MINIMIZED as usize);
 
         if wparam.0 == SIZE_MINIMIZED as usize {
             if let Some(request_frame) = self.state.callbacks.request_frame.take() {
@@ -360,19 +359,11 @@ impl WindowsWindowInner {
         });
     }
 
-    fn update_minimized_buffer_release(self: &Rc<Self>, minimized: bool) {
-        let mut pending = self.state.minimized_buffer_release.borrow_mut();
-        if !minimized {
-            pending.take();
-            return;
-        }
-        if pending.is_some() {
-            return;
-        }
+    fn keep_buffers_while(self: &Rc<Self>, shown: bool) {
         let weak_window = Rc::downgrade(self);
-        let background = self.resources.executor.background_executor();
-        *pending = Some(self.resources.executor.spawn(async move {
-            background.timer(MINIMIZED_WINDOW_KEEPS_BUFFERS).await;
+        let executor = &self.resources.executor;
+        let background = executor.background_executor();
+        let release = async move {
             while let Some(window) = weak_window.upgrade() {
                 // SAFETY: This window owns its HWND until it handles WM_DESTROY.
                 if window.destroyed.get() || !unsafe { IsIconic(window.hwnd) }.as_bool() {
@@ -388,7 +379,9 @@ impl WindowsWindowInner {
                 drop(window);
                 background.timer(std::time::Duration::from_secs(1)).await;
             }
-        }));
+        };
+        let mut buffers = self.state.buffer_release.borrow_mut();
+        buffers.keep_while(shown, executor, release);
     }
 
     fn handle_size_move_loop(&self, handle: HWND) -> Option<isize> {
@@ -2116,29 +2109,11 @@ impl WindowsWindowInner {
         Some(0)
     }
 
-    // The window procedure can run while GPUI is updating this window (e.g.
-    // `ShowWindow` from an action handler), so deliver observers after that
-    // update completes, as activation does. The state is read at delivery so
-    // a burst of messages collapses to the final value.
     fn report_visibility(self: &Rc<Self>) {
-        if self.state.last_visibility.get().is_none() {
-            return;
-        }
-        let this = self.clone();
-        self.resources
-            .executor
-            .spawn(async move {
-                let visibility = this.visibility();
-                if this.state.last_visibility.get() == Some(visibility) {
-                    return;
-                }
-                this.state.last_visibility.set(Some(visibility));
-                let callbacks = &this.state.callbacks;
-                callbacks
-                    .visibility_change
-                    .with(|callback| callback(visibility));
-            })
-            .detach();
+        let window = self.clone();
+        let executor = &self.resources.executor;
+        let callbacks = &self.state.callbacks;
+        callbacks.report_visibility(executor, move || window.visibility());
     }
 
     fn handle_gpui_events(
@@ -3096,7 +3071,8 @@ mod tests {
 
                     inner.handle_msg(hwnd, WM_SIZE, WPARAM(SIZE_MINIMIZED as usize), LPARAM(0));
                     let saved_after_first = inner.state.restore_from_minimized.take();
-                    let has_after_first = saved_after_first.is_some();
+                    let releases_buffers = || inner.state.buffer_release.borrow().is_hidden();
+                    let has_after_first = saved_after_first.is_some() && releases_buffers();
                     inner.state.restore_from_minimized.set(saved_after_first);
 
                     inner.handle_msg(hwnd, WM_SIZE, WPARAM(SIZE_MINIMIZED as usize), LPARAM(0));
@@ -3110,7 +3086,8 @@ mod tests {
                         .callbacks
                         .request_frame
                         .with(|callback| callback(RequestFrameOptions::default()))
-                        .is_some();
+                        .is_some()
+                        && !releases_buffers();
 
                     // The message can also arrive while a frame runs.
                     let request_frame = &inner.state.callbacks.request_frame;

@@ -8,7 +8,7 @@ use x11rb::connection::RequestConnection;
 use crate::linux::{
     ImeInput, Renderer, RendererContext, TitlebarDoubleClick, X11ClientStatePtr,
     platform::file_uri_list,
-    window::{HIDDEN_WINDOW_KEEPS_BUFFERS, WindowEvents, WindowState},
+    window::{WindowEvents, WindowState},
 };
 use gpui::{
     AnyWindowHandle, Bounds, Decorations, DevicePixels, DisplayId, ExternalDragPayload,
@@ -43,7 +43,6 @@ use std::{
     num::NonZeroU32,
     ptr::NonNull,
     rc::Rc,
-    time::Duration,
 };
 
 use super::{X11Display, XINPUT_ALL_DEVICE_GROUPS, XINPUT_ALL_DEVICES, cpu_surface::X11CpuSurface};
@@ -1434,7 +1433,7 @@ impl X11Window {
             parent.add_child(x_window);
         }
         // Nobody sees the window until it is mapped, which can be much later.
-        ptr.release_buffers_after(HIDDEN_WINDOW_KEEPS_BUFFERS, &mut ptr.state.borrow_mut());
+        ptr.keep_buffers_while(WindowVisibility::Hidden, &mut ptr.state.borrow_mut());
 
         Ok(Self(ptr))
     }
@@ -1589,7 +1588,7 @@ impl std::ops::Deref for X11WindowStatePtr {
 }
 
 impl X11WindowStatePtr {
-    crate::linux::window::window_methods!(X11WindowState);
+    crate::linux::window::window_methods!();
 
     pub(crate) fn should_close(&self) -> bool {
         self.callbacks
@@ -2281,20 +2280,20 @@ impl X11WindowStatePtr {
         self.state.borrow().wm_state.hidden
     }
 
-    fn release_buffers_after(&self, delay: Duration, state: &mut X11WindowState) {
+    fn keep_buffers_while(&self, visibility: WindowVisibility, state: &mut X11WindowState) {
         let window = self.clone();
-        state
-            .common
-            .release_buffers_after(&state.executor, delay, move || {
-                window.state.borrow_mut().common.release_buffers();
-                // An idle window sends nothing else, and the server frees nothing before it is told.
-                for connection in [&window.renderer_xcb, &window.xcb] {
-                    connection
-                        .flush()
-                        .map_err(handle_connection_error)
-                        .log_err();
-                }
-            });
+        let release = async move {
+            window.state.borrow_mut().common.release_buffers();
+            // An idle window sends nothing else, and the server frees nothing before it is told.
+            for connection in [&window.renderer_xcb, &window.xcb] {
+                connection
+                    .flush()
+                    .map_err(handle_connection_error)
+                    .log_err();
+            }
+        };
+        let buffers = &mut state.common.buffer_release;
+        buffers.keep_while(visibility.is_visible(), &state.executor, release);
     }
 
     pub(crate) fn set_visibility(&self, visibility: WindowVisibility) {
@@ -3096,7 +3095,8 @@ mod window_manager_tests;
 #[cfg(test)]
 mod tests {
     use super::*;
-    use gpui::{point, size};
+    use gpui::{BufferRelease, point, size};
+    use std::time::Duration;
 
     fn x11_window() -> (Rc<dyn PlatformWindow>, X11WindowStatePtr) {
         x11_window_with(|_| {})
@@ -3194,7 +3194,7 @@ mod tests {
                 event_loop.dispatch(timeout, &mut ()).unwrap();
             }
         };
-        let waits = || state.state.borrow().common.buffer_release.is_some();
+        let waits = || state.state.borrow().common.buffer_release.is_hidden();
         let scene = Scene::default();
         let shows = || {
             let state = state.state.borrow();
@@ -3244,7 +3244,9 @@ mod tests {
             wait_until(&|| !window.visibility().is_visible());
             assert!(waits() && has_buffers(), "the window was only just hidden");
             state.state.borrow_mut().common.redraw_requested = false;
-            state.release_buffers_after(Duration::ZERO, &mut state.state.borrow_mut());
+            BufferRelease::set_delay(Duration::ZERO);
+            state.keep_buffers_while(WindowVisibility::Hidden, &mut state.state.borrow_mut());
+            BufferRelease::set_delay(Duration::from_secs(30));
             wait_until(&|| !has_buffers());
             assert!(state.state.borrow().common.redraw_requested);
             let deadline = std::time::Instant::now() + Duration::from_secs(10);
@@ -3256,7 +3258,7 @@ mod tests {
             }
 
             // A frame of the hidden window makes buffers that have to go again.
-            state.state.borrow_mut().common.buffer_release = None;
+            state.state.borrow_mut().common.buffer_release = Default::default();
             draw();
             assert!(waits());
         }

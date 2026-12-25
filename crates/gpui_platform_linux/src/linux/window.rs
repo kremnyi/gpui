@@ -3,18 +3,16 @@ use super::{
     reaches_blocked_window,
 };
 use gpui::{
-    ExternalContentKinds, FileDropEvent, ForegroundExecutor, Modifiers, PlatformInput, Task,
+    BufferRelease, ExternalContentKinds, FileDropEvent, Modifiers, PlatformInput,
     WindowBackgroundAppearance, WindowCallbacks, WindowVisibility,
 };
-use std::{cell::Cell, rc::Rc, time::Duration};
-
-pub(super) const HIDDEN_WINDOW_KEEPS_BUFFERS: Duration = Duration::from_secs(30);
+use std::{cell::Cell, rc::Rc};
 
 pub(super) struct WindowState<S> {
     pub(super) renderer: Option<Renderer<S>>,
     pub(super) background_appearance: WindowBackgroundAppearance,
     pub(super) visibility: WindowVisibility,
-    pub(super) buffer_release: Option<Task<()>>,
+    pub(super) buffer_release: BufferRelease,
     pub(super) active: bool,
     pub(super) hovered: bool,
     pub(super) redraw_requested: bool,
@@ -28,7 +26,7 @@ impl<S: CpuSurface> WindowState<S> {
             renderer,
             background_appearance: WindowBackgroundAppearance::Opaque,
             visibility,
-            buffer_release: None,
+            buffer_release: BufferRelease::default(),
             active: false,
             hovered: false,
             redraw_requested: false,
@@ -39,24 +37,11 @@ impl<S: CpuSurface> WindowState<S> {
 
     pub(super) fn drop_renderer(&mut self) {
         self.renderer.take();
-        self.buffer_release = None;
+        self.buffer_release = BufferRelease::default();
     }
 
     pub(super) fn needs_gpu_recovery(&self) -> bool {
         self.renderer.as_ref().is_some_and(Renderer::device_lost)
-    }
-
-    pub(super) fn release_buffers_after(
-        &mut self,
-        executor: &ForegroundExecutor,
-        delay: Duration,
-        release: impl FnOnce() + 'static,
-    ) {
-        let delay = executor.background_executor().timer(delay);
-        self.buffer_release = Some(executor.spawn(async move {
-            delay.await;
-            release();
-        }));
     }
 
     pub(super) fn release_buffers(&mut self) {
@@ -161,7 +146,7 @@ impl WindowEvents {
 }
 
 macro_rules! window_methods {
-    ($state:ty) => {
+    () => {
         pub(super) fn needs_gpu_recovery(&self) -> bool {
             self.state.borrow().common.needs_gpu_recovery()
         }
@@ -191,14 +176,6 @@ macro_rules! window_methods {
             self.callbacks
                 .hover_status_change
                 .with(|callback| callback(focus));
-        }
-
-        fn keep_buffers_while(&self, visibility: WindowVisibility, state: &mut $state) {
-            if visibility.is_visible() {
-                state.common.buffer_release = None;
-            } else {
-                self.release_buffers_after(HIDDEN_WINDOW_KEEPS_BUFFERS, state);
-            }
         }
     };
 }

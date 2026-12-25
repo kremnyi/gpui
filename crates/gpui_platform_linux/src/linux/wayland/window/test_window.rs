@@ -1299,7 +1299,7 @@ fn a_hidden_window_gives_back_its_buffers() {
         state.common.renderer = Some(Renderer::new_cpu(cpu_surface, device_size, true));
     }
 
-    let waits = || window.borrow().common.buffer_release.is_some();
+    let waits = || window.borrow().common.buffer_release.is_hidden();
     let has_buffers = || {
         let mut state = window.borrow_mut();
         state
@@ -1356,9 +1356,11 @@ fn a_hidden_window_gives_back_its_buffers() {
     let (buffer_id, pool_id) = buffer_ids()[0];
 
     window.borrow_mut().common.redraw_requested = false;
+    gpui::BufferRelease::set_delay(Duration::ZERO);
     window
         .0
-        .release_buffers_after(Duration::ZERO, &mut window.borrow_mut());
+        .keep_buffers_while(WindowVisibility::Hidden, &mut window.borrow_mut());
+    gpui::BufferRelease::set_delay(Duration::from_secs(30));
     wait_until(&|| !has_buffers());
     assert!(window.0.redraws());
     assert_eq!(
@@ -1377,7 +1379,7 @@ fn a_hidden_window_gives_back_its_buffers() {
     assert!(!attaches.is_empty());
     assert!(attaches.iter().all(|arguments| arguments[0] != 0));
 
-    window.borrow_mut().common.buffer_release = None;
+    window.borrow_mut().common.buffer_release = Default::default();
     window.draw_if_changed(&scene);
     assert!(has_buffers());
     assert!(waits());
@@ -1390,7 +1392,7 @@ fn a_hidden_window_gives_back_its_buffers() {
     let state = Rc::downgrade(&window.0.state);
     let ptr = window.0.clone();
     drop(window);
-    assert!(ptr.state.borrow().common.buffer_release.is_none());
+    assert!(!ptr.state.borrow().common.buffer_release.is_hidden());
     drop(ptr);
     client.dispatch();
     assert!(state.upgrade().is_none());
@@ -1403,11 +1405,11 @@ fn show_cancels_buffer_release_for_a_hidden_window() {
     window.0.frame_loop.set(FrameLoop::Hidden);
     window
         .0
-        .release_buffers_after(HIDDEN_WINDOW_KEEPS_BUFFERS, &mut window.borrow_mut());
-    assert!(window.borrow().common.buffer_release.is_some());
+        .keep_buffers_while(WindowVisibility::Hidden, &mut window.borrow_mut());
+    assert!(window.borrow().common.buffer_release.is_hidden());
 
     window.0.show();
-    assert!(window.borrow().common.buffer_release.is_none());
+    assert!(!window.borrow().common.buffer_release.is_hidden());
     assert_eq!(window.0.frame_loop.get(), FrameLoop::Scheduled);
 }
 

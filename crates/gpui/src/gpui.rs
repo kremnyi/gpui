@@ -293,8 +293,9 @@ pub use platform::layer_shell;
 #[doc(hidden)]
 pub use platform::{
     A11yActionHandler, A11yActivationHandler, A11yDeactivationHandler, AtlasBackend,
-    AtlasInvalidationFlag, AtlasState, AtlasTextureList, AtlasTextureStorage, HeadlessAtlasBackend,
-    InputRegion, PlatformDispatcher, SystemNotificationResponses, TasksIncluded, TimerQueue,
+    AtlasInvalidationFlag, AtlasState, AtlasTextureList, AtlasTextureStorage, BufferRelease,
+    HeadlessAtlasBackend, InputRegion, PlatformDispatcher, SystemNotificationResponses,
+    TasksIncluded, TimerQueue,
 };
 pub use platform::{
     A11yCallbacks, ActivityGuard, AppLifecyclePhase, AsKeystroke, AtlasEntry, AtlasKey,
