@@ -1,4 +1,5 @@
 mod app_menu;
+mod buffer_release;
 mod deprecated;
 mod keyboard;
 mod keystroke;
@@ -69,6 +70,7 @@ mod test;
 mod visual_test;
 
 pub use app_menu::*;
+pub use buffer_release::BufferRelease;
 pub use headless::HeadlessWindows;
 pub use keyboard::*;
 pub use keystroke::*;
@@ -1703,9 +1705,8 @@ pub trait PlatformWindow: HasWindowHandle + HasDisplayHandle {
     fn on_active_status_change(&self, callback: Box<dyn FnMut(bool)>) {
         self.callbacks().active_status_change.set(callback);
     }
-    /// Registers the callback invoked when [`Self::visibility`] changes. Only
-    /// transitions are reported; the callback runs on the main thread outside
-    /// of any window update.
+    /// Registers the callback invoked when [`Self::visibility`] may have changed.
+    /// It runs on the main thread outside of any window update.
     fn on_visibility_change(&self, callback: Box<dyn FnMut(WindowVisibility)>) {
         self.callbacks().visibility_change.set(callback);
     }
