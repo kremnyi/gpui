@@ -1,0 +1,148 @@
+    Updating crates.io index
+    Updating git repository `https://github.com/Veykril/async-task`
+ Downloading crates ...
+  Downloaded blocking v1.6.2
+   Compiling hashbrown v0.17.2
+   Compiling cfg_aliases v0.2.2
+   Compiling half v2.7.1
+   Compiling khronos_api v3.1.0
+   Compiling indexmap v2.14.2
+   Compiling rustc-hash v1.1.0
+   Compiling log v0.4.35
+   Compiling xml-rs v0.8.29
+   Compiling windows v0.62.2
+   Compiling serde_json v1.0.157
+   Compiling naga-types v31.0.1
+   Compiling naga v31.0.1
+   Compiling core_maths v0.1.1
+   Compiling gl_generator v0.14.0
+   Compiling libloading v0.8.9
+   Compiling raw-window-handle v0.6.2
+   Compiling ash v0.38.0+1.3.281
+   Compiling unicode-width v0.2.3
+   Compiling macro_rules_attribute-proc_macro v0.2.3
+   Compiling bit-vec v0.10.2
+   Compiling pastey v0.2.3
+   Compiling bit-set v0.11.1
+   Compiling libc v0.2.191
+   Compiling codespan-reporting v0.13.1
+   Compiling macro_rules_attribute v0.2.3
+   Compiling glutin_wgl_sys v0.6.1
+   Compiling spirv v0.4.0+sdk-1.4.341.0
+   Compiling windows-sys v0.61.2
+   Compiling khronos-egl v6.0.0
+   Compiling allocator-api2 v0.2.22
+   Compiling unicode-ident v1.0.27
+   Compiling hashbrown v0.16.1
+   Compiling winapi-util v0.1.11
+   Compiling wgpu-types v31.0.1
+   Compiling wgpu-hal v31.0.1
+   Compiling font-types v0.11.3
+   Compiling presser v0.3.1
+   Compiling byteorder v1.5.1
+   Compiling ciborium-ll v0.2.2
+   Compiling clap_builder v4.6.10
+   Compiling read-fonts v0.37.0
+   Compiling wgpu-naga-bridge v31.0.1
+   Compiling wgpu-sync v31.0.1
+   Compiling same-file v1.0.6
+   Compiling ordered-float v5.5.1
+   Compiling range-alloc v0.1.5
+   Compiling glow v0.18.0
+   Compiling percent-encoding v2.3.2
+   Compiling renderdoc-sys v1.1.0
+   Compiling form_urlencoded v1.2.3
+   Compiling walkdir v2.5.1
+   Compiling clap v4.6.10
+   Compiling ciborium v0.2.2
+   Compiling hash32 v0.3.1
+   Compiling tinytemplate v1.2.1
+   Compiling wgpu-core v31.0.1
+   Compiling litrs v1.1.0
+   Compiling criterion v0.8.2
+   Compiling schemars v1.2.3
+   Compiling document-features v0.2.12
+   Compiling heapless v0.9.4
+   Compiling uuid v1.29.3
+   Compiling url v2.5.9
+   Compiling skrifa v0.40.0
+   Compiling ttf-parser v0.25.1
+   Compiling wgpu v31.0.1
+   Compiling gpui_derive_refineable v0.3.0 (D:\a\gpui\gpui\crates\refineable\derive_refineable)
+   Compiling memmap2 v0.9.12
+   Compiling gpui v0.3.0 (D:\a\gpui\gpui\crates\gpui)
+   Compiling async-task v4.8.0 (https://github.com/Veykril/async-task?rev=e91a66cfe9fbdbebe189d86a30d7957cececdc71#e91a66cf)
+   Compiling tinyvec v1.13.3
+   Compiling yazi v0.2.2
+   Compiling zeno v0.3.3
+   Compiling gpui_refineable v0.3.0 (D:\a\gpui\gpui\crates\refineable)
+   Compiling fontdb v0.23.0
+   Compiling gpu-allocator v0.28.0
+   Compiling swash v0.2.10
+   Compiling gpui_bench_metrics v0.3.0 (D:\a\gpui\gpui\crates\bench_metrics)
+   Compiling gpui_util v0.3.0 (D:\a\gpui\gpui\crates\gpui_util)
+   Compiling gpui_scheduler v0.3.0 (D:\a\gpui\gpui\crates\gpui_scheduler)
+   Compiling blocking v1.6.2
+   Compiling accesskit v0.25.2
+   Compiling gpui_http_client v0.3.0 (D:\a\gpui\gpui\crates\http_client)
+   Compiling gpui_sum_tree v0.3.0 (D:\a\gpui\gpui\crates\sum_tree)
+   Compiling gpui_shared_string v0.3.0 (D:\a\gpui\gpui\crates\gpui_shared_string)
+   Compiling gpui-macros v0.3.0 (D:\a\gpui\gpui\crates\gpui_macros)
+   Compiling harfrust v0.5.2
+   Compiling hdrhistogram v7.6.0
+   Compiling hashlink v0.12.2
+   Compiling wgpu-core-deps-windows v31.0.1
+   Compiling sys-locale v0.3.2
+   Compiling linebender_resource_handle v0.1.1
+   Compiling unicode-linebreak v0.1.5
+   Compiling rangemap v1.9.0
+   Compiling self_cell v1.3.0
+   Compiling cosmic-text v0.19.0
+   Compiling gpui_renderer_wgpu v0.3.0 (D:\a\gpui\gpui\crates\gpui_renderer_wgpu)
+    Finished `test` profile [unoptimized] target(s) in 1m 19s
+────────────
+ Nextest run ID 2e891e24-7a2e-437f-8baa-4fc6e1dd48a9 with nextest profile: default
+    Starting 6 tests across 1 binary (284 tests skipped)
+        PASS [   0.065s] (1/6) gpui_renderer_wgpu color_bitmap::tests::colored_outlines_come_before_a_bitmap
+        PASS [   0.071s] (2/6) gpui_renderer_wgpu color_bitmap::tests::channels_with_16_bits_look_like_those_with_8
+        PASS [   0.118s] (3/6) gpui_renderer_wgpu color_bitmap::tests::broken_bitmaps_are_not_drawn
+        PASS [   0.109s] (4/6) gpui_renderer_wgpu color_bitmap::tests::spans_are_in_order
+        PASS [   0.115s] (5/6) gpui_renderer_wgpu color_bitmap::tests::emoji_are_rasterized_from_color_bitmaps
+        PASS [   2.120s] (6/6) gpui_renderer_wgpu color_bitmap::tests::bitmaps_are_the_same_as_those_of_swash
+────────────
+     Summary [   2.121s] 6 tests run: 6 passed, 284 skipped
+info: component rustfmt is up to date
+info: component clippy is up to date
+crates/gpui_renderer_wgpu/benches/rasterize_emoji.rs
+crates/gpui_renderer_wgpu/src/color_bitmap.rs
+crates/gpui_renderer_wgpu/src/cosmic_text_system.rs
+    Checking zeno v0.3.3
+    Checking tinyvec v1.13.3
+    Checking gpui_util v0.3.0 (D:\a\gpui\gpui\crates\gpui_util)
+    Checking gpui_scheduler v0.3.0 (D:\a\gpui\gpui\crates\gpui_scheduler)
+    Checking swash v0.2.10
+    Checking fontdb v0.23.0
+    Checking blocking v1.6.2
+    Checking accesskit v0.25.2
+    Checking gpui_refineable v0.3.0 (D:\a\gpui\gpui\crates\refineable)
+    Checking gpui_http_client v0.3.0 (D:\a\gpui\gpui\crates\http_client)
+    Checking gpui_sum_tree v0.3.0 (D:\a\gpui\gpui\crates\sum_tree)
+    Checking gpui_shared_string v0.3.0 (D:\a\gpui\gpui\crates\gpui_shared_string)
+   Compiling gpui-macros v0.3.0 (D:\a\gpui\gpui\crates\gpui_macros)
+    Checking harfrust v0.5.2
+    Checking hdrhistogram v7.6.0
+    Checking hashlink v0.12.2
+    Checking sys-locale v0.3.2
+    Checking rangemap v1.9.0
+    Checking self_cell v1.3.0
+    Checking unicode-linebreak v0.1.5
+    Checking linebender_resource_handle v0.1.1
+    Checking cosmic-text v0.19.0
+    Checking gpu-allocator v0.28.0
+    Checking gpui_bench_metrics v0.3.0 (D:\a\gpui\gpui\crates\bench_metrics)
+    Checking wgpu-hal v31.0.1
+    Checking wgpu-core-deps-windows v31.0.1
+    Checking wgpu-core v31.0.1
+    Checking wgpu v31.0.1
+    Checking gpui_renderer_wgpu v0.3.0 (D:\a\gpui\gpui\crates\gpui_renderer_wgpu)
+    Finished `dev` profile [unoptimized] target(s) in 46.78s
