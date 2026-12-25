@@ -60,7 +60,6 @@ use crate::linux::{
     open_uri_internal, paths_from_uri_list,
     platform::{SCROLL_LINES, pinch_delta},
     reveal_path_internal, take_compose_state,
-    touch::Touches,
     xdg_desktop_portal::{Event as XDPEvent, XDPEventSource},
 };
 use crate::linux::{
@@ -72,7 +71,7 @@ use gpui::{
     AnyWindowHandle, Bounds, ClipboardItem, CursorStyle, FileDropEvent, FrameRequestSource,
     Keystroke, Modifiers, ModifiersChangedEvent, Pixels, PlatformDisplay, PlatformFrameSignal,
     PlatformInput, PlatformKeyboardLayout, PlatformWindow, Point, RequestFrameOptions, ScrollDelta,
-    Size, TouchPhase, WindowButtonLayout, WindowParams, WindowVisibility, point, px, size,
+    Size, TouchPhase, Touches, WindowButtonLayout, WindowParams, WindowVisibility, point, px, size,
 };
 use gpui_renderer_wgpu::CompositorGpuHint;
 
@@ -823,7 +822,7 @@ impl X11Connection {
 
                 supports_xinput_gestures,
                 supports_xinput_touch,
-                touches: Touches::new(),
+                touches: Touches::default(),
                 touch_devices: BTreeMap::new(),
 
                 clipboard,

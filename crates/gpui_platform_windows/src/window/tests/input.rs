@@ -2095,3 +2095,200 @@ fn losing_capture_cancels_held_client_buttons_without_duplicates() -> anyhow::Re
     );
     Ok(())
 }
+
+#[test]
+#[ignore = "injects touch input into the interactive Windows desktop"]
+fn windows_touch_injected_tap_clicks_and_pan_only_scrolls() -> Result<(), String> {
+    use crate::messages::WM_GPUI_FORCE_UPDATE_WINDOW;
+    use anyhow::Context as _;
+    use gpui::{Context, InteractiveElement, IntoElement, Render, Styled, TouchPhase, div};
+    use std::sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    };
+    use windows::Win32::{
+        Foundation::{ERROR_NOT_READY, RECT},
+        Graphics::Dwm::DwmFlush,
+        UI::Input::Pointer::*,
+    };
+
+    #[derive(Default)]
+    struct Observed {
+        presses: Cell<usize>,
+        releases: Cell<usize>,
+        drags: Cell<usize>,
+        scrolls: Cell<usize>,
+    }
+
+    struct Target(Rc<Observed>);
+
+    impl Render for Target {
+        fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+            let press = self.0.clone();
+            let release = self.0.clone();
+            let drag = self.0.clone();
+            let scroll = self.0.clone();
+            div()
+                .size_full()
+                .on_mouse_down(MouseButton::Left, move |_, _, _| {
+                    press.presses.update(|n| n + 1)
+                })
+                .on_mouse_up(MouseButton::Left, move |_, _, _| {
+                    release.releases.update(|n| n + 1)
+                })
+                .on_mouse_move(move |event, _, _| {
+                    if event.dragging() {
+                        drag.drags.update(|n| n + 1);
+                    }
+                })
+                .on_scroll(move |_, _, _| scroll.scrolls.update(|n| n + 1))
+        }
+    }
+
+    let platform = Rc::new(WindowsPlatform::for_window_tests().map_err(|error| error.to_string())?);
+    inspect_window_on(
+        platform.clone(),
+        WindowBounds::Windowed,
+        None,
+        async move |cx, hwnd, _| {
+            let inner = platform.window_for_test(hwnd).unwrap();
+            inner.show_window(SW_SHOW);
+            let seen = Rc::new(Observed::default());
+            cx.update(|window, cx| {
+                window.replace_root(cx, |_, _| Target(seen.clone()));
+                window.draw(cx).clear(cx);
+            })?;
+            // The compositor finds what is under a finger, so it needs a frame of the window.
+            let validation = WPARAM(inner.resources.validation_number);
+            // SAFETY: The test owns this live window on its UI thread.
+            unsafe {
+                SendMessageW(hwnd, WM_GPUI_FORCE_UPDATE_WINDOW, Some(validation), None);
+                DwmFlush()?;
+            }
+            let landed = Arc::new(AtomicBool::new(false));
+            let started = landed.clone();
+            let (send, mut phases) = mpsc::unbounded();
+            let mut dispatch = inner.state.callbacks.input.take().unwrap();
+            inner.state.callbacks.input.set(Box::new(move |event| {
+                if let PlatformInput::Touch(touch) = &event {
+                    if touch.phase == TouchPhase::Started {
+                        started.store(true, Ordering::Release);
+                    }
+                    let _ = send.unbounded_send(touch.phase);
+                }
+                dispatch(event)
+            }));
+            let mut point = POINT { x: 100, y: 170 };
+            // SAFETY: The test owns the live window and point is writable.
+            unsafe { ClientToScreen(hwnd, &mut point).ok()? };
+            let injector = cx.background_executor().dedicated_executor();
+            for distance in [0, -80] {
+                let landed = landed.clone();
+                landed.store(false, Ordering::Release);
+                injector
+                    .spawn(async move {
+                        // SAFETY: This test injects one contact into its own visible window.
+                        if distance == 0 {
+                            unsafe { InitializeTouchInjection(2, TOUCH_FEEDBACK_NONE) }
+                                .context("initialize touch injection")?;
+                        }
+                        let contact = POINTER_FLAG_INRANGE | POINTER_FLAG_INCONTACT;
+                        for (flags, dy) in [
+                            (contact | POINTER_FLAG_DOWN, 0),
+                            (contact | POINTER_FLAG_UPDATE, distance),
+                            (POINTER_FLAG_UP, distance),
+                        ] {
+                            let sample = POINTER_TOUCH_INFO {
+                                pointerInfo: POINTER_INFO {
+                                    pointerType: PT_TOUCH,
+                                    pointerId: 1,
+                                    pointerFlags: flags,
+                                    ptPixelLocation: POINT {
+                                        x: point.x,
+                                        y: point.y + dy,
+                                    },
+                                    ..Default::default()
+                                },
+                                touchMask: TOUCH_MASK_CONTACTAREA
+                                    | TOUCH_MASK_PRESSURE
+                                    | TOUCH_MASK_ORIENTATION,
+                                rcContact: RECT {
+                                    left: point.x - 3,
+                                    right: point.x + 3,
+                                    top: point.y + dy - 3,
+                                    bottom: point.y + dy + 3,
+                                },
+                                pressure: 512,
+                                orientation: 90,
+                                ..Default::default()
+                            };
+                            let deadline = std::time::Instant::now() + Duration::from_secs(5);
+                            loop {
+                                // SAFETY: The one initialized sample lives through the call.
+                                let result = unsafe { InjectTouchInput(&[sample]) };
+                                if let Err(error) = &result
+                                    && error.code() == ERROR_NOT_READY.to_hresult()
+                                    && std::time::Instant::now() < deadline
+                                {
+                                    continue;
+                                }
+                                result.with_context(|| {
+                                    format!("inject {flags:?} at {point:?} offset {dy}")
+                                })?;
+                                if flags.contains(POINTER_FLAG_UPDATE)
+                                    && !landed.load(Ordering::Acquire)
+                                    && std::time::Instant::now() < deadline {
+                                    continue;
+                                }
+                                break;
+                            }
+                        }
+                        anyhow::Ok(())
+                    })
+                    .await?;
+                let timeout = cx
+                    .background_executor()
+                    .timer(Duration::from_secs(10))
+                    .fuse();
+                futures::pin_mut!(timeout);
+                let mut started = false;
+                loop {
+                    let phase = futures::select! {
+                        phase = phases.next().fuse() => phase.context("touch stream closed")?,
+                        _ = timeout => anyhow::bail!("missing touch release for {distance}, started {started}"),
+                    };
+                    match phase {
+                        TouchPhase::Started => {
+                            anyhow::ensure!(!started, "duplicate touch");
+                            started = true;
+                        }
+                        TouchPhase::Moved => anyhow::ensure!(started, "move without a touch"),
+                        TouchPhase::Ended => {
+                            anyhow::ensure!(started, "release without a touch");
+                            break;
+                        }
+                        TouchPhase::Cancelled => anyhow::bail!("cancelled touch for {distance}"),
+                    }
+                }
+                if distance == 0 {
+                    anyhow::ensure!(
+                        (seen.presses.get(), seen.releases.get()) == (1, 1),
+                        "tap: {} presses and {} releases",
+                        seen.presses.get(),
+                        seen.releases.get()
+                    );
+                    anyhow::ensure!(seen.scrolls.get() == 0, "tap scrolled");
+                }
+            }
+            let counts = (seen.presses.get(), seen.releases.get(), seen.drags.get());
+            anyhow::ensure!(
+                counts == (1, 1, 0),
+                "presses, releases and drags: {counts:?}"
+            );
+            anyhow::ensure!(seen.scrolls.get() > 0, "pan did not scroll");
+            Ok(())
+        },
+    )
+    .and_then(|result| result)
+    .map_err(|error| format!("{error:#}"))
+}

@@ -98,7 +98,6 @@ use crate::linux::{
     cursor_style_to_icon_names, file_uri_list, keystroke_from_xkb, keystroke_underlying_dead_key,
     modifiers_from_xkb, new_xkb_context, open_uri_internal, paths_from_uri_list, pinch_delta,
     read_fd_with_timeout, reveal_path_internal, take_compose_state,
-    touch::Touches,
     wayland::{
         clipboard::{
             Clipboard, DataOffer, FILE_LIST_MIME_TYPE, TEXT_MIME_TYPES, push_offer, remove_offer,
@@ -116,8 +115,8 @@ use gpui::{
     Modifiers, ModifiersChangedEvent, MouseButton, MouseDownEvent, MouseExitEvent, MouseMoveEvent,
     MouseUpEvent, NavigationDirection, Pixels, PlatformDisplay, PlatformFrameSignal, PlatformInput,
     PlatformKeyboardLayout, PlatformWindow, Point, ScrollDelta, ScrollEvent, ScrollSource,
-    SharedString, Size, TouchPhase, WindowAppearance, WindowButtonLayout, WindowKind, WindowParams,
-    point, popup::PopupOptions, px, size,
+    SharedString, Size, TouchPhase, Touches, WindowAppearance, WindowButtonLayout, WindowKind,
+    WindowParams, point, popup::PopupOptions, px, size,
 };
 use gpui_renderer_wgpu::CompositorGpuHint;
 use wayland_protocols::wp::linux_dmabuf::zv1::client::{
@@ -1783,7 +1782,7 @@ impl WaylandConnection {
             wl_seat_global: Some(seat_global),
             wl_pointer: None,
             wl_touch: None,
-            touches: Touches::new(),
+            touches: Touches::default(),
             wl_keyboard: None,
             hold_gesture: None,
             pinch_gesture: None,

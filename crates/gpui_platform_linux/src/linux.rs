@@ -21,8 +21,6 @@ mod shared_memory;
 mod system_notifications;
 #[cfg(feature = "text-system")]
 mod text_system;
-#[cfg(any(feature = "wayland", feature = "x11"))]
-mod touch;
 mod url_scheme;
 #[cfg(feature = "wayland")]
 mod wayland;

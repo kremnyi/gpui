@@ -191,6 +191,17 @@ impl WindowsWindowInner {
             WM_PAINT => self.handle_paint_msg(handle),
             WM_CLOSE => self.handle_close_msg(),
             WM_DESTROY => self.handle_destroy_msg(),
+            WM_ENABLE if wparam.0 == 0 => {
+                self.cancel_touches();
+                None
+            }
+            WM_POINTERCAPTURECHANGED => {
+                self.cancel_touch(wparam.loword().into());
+                None
+            }
+            WM_POINTERDOWN | WM_POINTERUPDATE | WM_POINTERUP => {
+                self.handle_touch(handle, wparam.loword().into())
+            }
             WM_MOUSEMOVE => self.handle_mouse_move_msg(handle, lparam, wparam),
             WM_MOUSELEAVE | WM_NCMOUSELEAVE => {
                 self.handle_mouse_leave_msg(handle, current_mouse_button())
@@ -748,10 +759,7 @@ impl WindowsWindowInner {
         self.clear_pending_capture_cancel();
         // SAFETY: The receiving HWND belongs to this UI thread.
         unsafe { SetCapture(handle) };
-        if self.state.ime_composing.get() {
-            self.cancel_ime_composition(handle);
-            self.with_input_handler(|input_handler| input_handler.unmark_text());
-        }
+        self.end_composition_on_press(handle);
 
         let handled = self.state.callbacks.input.with(|callback| {
             // SAFETY: GetCapture queries this UI thread's capture. Record the press before
@@ -1081,6 +1089,14 @@ impl WindowsWindowInner {
                     .ok()
                     .log_err();
             }
+        }
+    }
+
+    /// A press leaves the text of a composition in its field.
+    pub(super) fn end_composition_on_press(&self, handle: HWND) {
+        if self.state.ime_composing.get() {
+            self.cancel_ime_composition(handle);
+            self.with_input_handler(|input_handler| input_handler.unmark_text());
         }
     }
 
@@ -1502,8 +1518,16 @@ impl WindowsWindowInner {
             return None;
         }
 
+        let mut client = screen;
+        // SAFETY: The message is for this live HWND and client is writable.
+        unsafe { ScreenToClient(handle, &mut client) }.ok().ok()?;
+        let position = logical_point(
+            client.x as f32,
+            client.y as f32,
+            self.state.scale_factor.get(),
+        );
         let hit_test = &self.state.callbacks.hit_test_window_control;
-        let drag_area = match hit_test.with(|callback| callback()).flatten() {
+        let drag_area = match hit_test.with(|callback| callback(position)).flatten() {
             Some(WindowControlArea::Close) => Some(HTCLOSE as isize),
             Some(WindowControlArea::Max) if self.is_resizable => Some(HTMAXBUTTON as isize),
             Some(WindowControlArea::Min) if self.is_minimizable => Some(HTMINBUTTON as isize),

@@ -3,6 +3,7 @@
 pub(crate) mod direct_manipulation;
 mod events;
 mod registry;
+mod touch;
 
 pub(crate) mod cover;
 
@@ -165,6 +166,7 @@ struct WindowsWindowState {
     window_theme: RefCell<Option<Owned<HTHEME>>>,
     appearance: Cell<WindowAppearance>,
     background_appearance: Cell<WindowBackgroundAppearance>,
+    touches: RefCell<Touches<()>>,
     scale_factor: Cell<f32>,
     restore_from_minimized: Cell<Option<Box<dyn FnMut(RequestFrameOptions)>>>,
     minimized_buffer_release: RefCell<Option<Task<()>>>,
@@ -294,6 +296,7 @@ impl WindowsWindowState {
             window_theme: RefCell::new(None),
             appearance: Cell::new(appearance),
             background_appearance: Cell::new(WindowBackgroundAppearance::Opaque),
+            touches: RefCell::new(Touches::default()),
             scale_factor: Cell::new(scale_factor),
             restore_from_minimized: Cell::new(restore_from_minimized),
             minimized_buffer_release: RefCell::new(None),
@@ -4910,7 +4913,7 @@ pub(crate) mod tests {
                 let hit_tests = Rc::new(Cell::new(0));
                 inner.state.callbacks.hit_test_window_control.set(Box::new({
                     let hit_tests = hit_tests.clone();
-                    move || {
+                    move |_| {
                         hit_tests.update(|count| count + 1);
                         Some(WindowControlArea::Close)
                     }
@@ -5146,7 +5149,7 @@ pub(crate) mod tests {
                     .state
                     .callbacks
                     .hit_test_window_control
-                    .set(Box::new(|| Some(WindowControlArea::Close)));
+                    .set(Box::new(|_| Some(WindowControlArea::Close)));
                 let border = SendMessageW(hwnd, WM_NCHITTEST, None, Some(pack(edge))).0;
                 ScreenToClient(hwnd, &mut edge).ok().unwrap();
                 (down, edge, border)
@@ -5163,7 +5166,7 @@ pub(crate) mod tests {
                 let hit = Rc::new(Cell::new(Some(WindowControlArea::Close)));
                 inner.state.callbacks.hit_test_window_control.set(Box::new({
                     let hit = hit.clone();
-                    move || hit.get()
+                    move |_| hit.get()
                 }));
                 inner.state.callbacks.input.set(Box::new(move |event| {
                     if matches!(event, PlatformInput::MouseUp(_)) {
@@ -8037,7 +8040,7 @@ pub(crate) mod tests {
         )?
     }
 
-    fn inspect_window_on<T: 'static>(
+    pub(super) fn inspect_window_on<T: 'static>(
         platform: std::rc::Rc<crate::WindowsPlatform>,
         window_bounds: impl FnOnce(Bounds<gpui::Pixels>) -> gpui::WindowBounds + 'static,
         titlebar: Option<gpui::TitlebarOptions>,

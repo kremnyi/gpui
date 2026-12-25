@@ -76,6 +76,7 @@ mod taffy;
 #[cfg(test)]
 mod text_style_tests;
 mod text_system;
+mod touches;
 mod transformation;
 mod util;
 mod view;
@@ -387,6 +388,8 @@ pub use text_system::{
     WrapAffinity, WrapBoundary, WrappedLine, WrappedLineLayout, WritingDirection, font,
     font_name_with_fallbacks, font_name_with_fallbacks_shared, underline_y_offset,
 };
+#[doc(hidden)]
+pub use touches::Touches;
 pub use transformation::{Easing, TimedTransformation, Transformation, TransformationMatrix};
 pub use util::{FutureExt, Timeout};
 #[doc(hidden)]

@@ -1654,7 +1654,7 @@ pub trait PlatformWindow: HasWindowHandle + HasDisplayHandle {
     /// Registers the callback that identifies the window control under the pointer.
     fn on_hit_test_window_control(
         &self,
-        callback: Box<dyn FnMut() -> Option<crate::WindowControlArea>>,
+        callback: Box<dyn FnMut(Point<Pixels>) -> Option<crate::WindowControlArea>>,
     ) {
         self.callbacks().hit_test_window_control.set(callback);
     }

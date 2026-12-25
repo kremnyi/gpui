@@ -3502,14 +3502,15 @@ impl Window {
         });
         platform_window.on_hit_test_window_control({
             let mut cx = cx.to_async();
-            Box::new(move || {
+            Box::new(move |position| {
                 handle
                     .update(&mut cx, |_, window, _cx| {
                         let areas = &window.rendered_frame.window_control_hitboxes;
                         // Hit hitboxes are ordered front to back, so a button wins over the
                         // drag area behind it. Those past the hover count are hit for scrolling
                         // only.
-                        let hit_test = &window.mouse_hit_test;
+                        let position = position / window.content_scale;
+                        let hit_test = window.rendered_frame.hit_test(position);
                         hit_test.ids[..hit_test.hover_hitbox_count]
                             .iter()
                             .find_map(|hit_id| {
@@ -19915,11 +19916,7 @@ mod tests {
             (point(px(16.), px(16.)), WindowControlArea::Close),
             (point(px(100.), px(16.)), WindowControlArea::Drag),
         ] {
-            platform_window.simulate_input(PlatformInput::MouseMove(MouseMoveEvent {
-                position,
-                pressed_button: None,
-                modifiers: Default::default(),
-            }));
+            platform_window.place_pointer(position);
             assert_eq!(
                 platform_window.simulate_window_control_hit_test(),
                 Some(expected)

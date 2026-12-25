@@ -796,7 +796,11 @@ impl TouchGestureRecognizer {
                 | TouchGestureState::TouchDragging(_)) => self.state = other,
             },
             TouchPhase::Ended => match mem::replace(&mut self.state, TouchGestureState::Idle) {
-                TouchGestureState::Pending { touch, .. } if touch.id == event.id => {
+                TouchGestureState::Pending {
+                    touch,
+                    long_press_offered,
+                    ..
+                } if touch.id == event.id => {
                     let mut delta = event.position - touch.start_position;
                     if let Some(axis) = self.pan_axis(delta) {
                         lock_delta_to_axis(&mut delta, axis);
@@ -816,9 +820,21 @@ impl TouchGestureRecognizer {
                         )));
                         return recognized;
                     }
+                    let button = if long_press_offered
+                        && cfg!(any(
+                            target_os = "linux",
+                            target_os = "freebsd",
+                            target_os = "windows"
+                        )) {
+                        MouseButton::Right
+                    } else {
+                        MouseButton::Left
+                    };
                     let tap_count = match &self.last_tap {
                         Some(tap)
-                            if now.duration_since(tap.time) <= self.tuning.multi_tap_interval
+                            if button == MouseButton::Left
+                                && now.duration_since(tap.time)
+                                    <= self.tuning.multi_tap_interval
                                 && (event.position - tap.position).magnitude()
                                     <= f64::from(self.tuning.multi_tap_slop) =>
                         {
@@ -826,21 +842,21 @@ impl TouchGestureRecognizer {
                         }
                         _ => 1,
                     };
-                    self.last_tap = Some(CompletedTap {
+                    self.last_tap = (button == MouseButton::Left).then_some(CompletedTap {
                         position: event.position,
                         time: now,
                         count: tap_count,
                     });
                     recognized.push(RecognizedTouchGesture::Tap {
                         down: MouseDownEvent {
-                            button: MouseButton::Left,
+                            button,
                             position: event.position,
                             modifiers: Modifiers::default(),
                             click_count: tap_count,
                             first_mouse: false,
                         },
                         up: MouseUpEvent {
-                            button: MouseButton::Left,
+                            button,
                             position: event.position,
                             modifiers: Modifiers::default(),
                             click_count: tap_count,
@@ -1496,6 +1512,10 @@ mod tests {
         let [RecognizedTouchGesture::Tap { down, up }] = recognized.as_slice() else {
             panic!("expected tap, got {recognized:?}");
         };
+        assert_eq!(
+            (down.button, up.button),
+            (MouseButton::Left, MouseButton::Left)
+        );
         assert_eq!(down.click_count, 1);
         assert_eq!(down.position, point(px(12.), px(11.)));
         assert_eq!(up.click_count, 1);
@@ -3272,10 +3292,45 @@ mod tests {
             &touch_event(touch, TouchPhase::Ended, 10., 20.),
             now + Duration::from_millis(510),
         );
-        assert!(matches!(
-            ended.as_slice(),
-            [RecognizedTouchGesture::Tap { .. }]
-        ));
+        let [RecognizedTouchGesture::Tap { down, up }] = ended.as_slice() else {
+            panic!("expected a click after an unclaimed long press");
+        };
+        let expected = if cfg!(any(
+            target_os = "linux",
+            target_os = "freebsd",
+            target_os = "windows"
+        )) {
+            MouseButton::Right
+        } else {
+            MouseButton::Left
+        };
+        assert_eq!((down.button, up.button), (expected, expected));
+        assert_eq!((down.click_count, up.click_count), (1, 1));
+    }
+
+    #[test]
+    #[cfg(any(target_os = "linux", target_os = "freebsd", target_os = "windows"))]
+    fn unclaimed_long_press_separates_taps() {
+        let mut recognizer = TouchGestureRecognizer::new(GestureTuning::default());
+        let now = Instant::now();
+        for (index, button) in [MouseButton::Left, MouseButton::Right, MouseButton::Left]
+            .into_iter()
+            .enumerate()
+        {
+            let id = TouchId(index as u64);
+            recognizer.handle_event_at(&touch_event(id, TouchPhase::Started, 0., 0.), now);
+            if button == MouseButton::Right {
+                assert!(recognizer.offer_long_press(id).is_some());
+                recognizer.resolve_long_press(false);
+            }
+            let ended =
+                recognizer.handle_event_at(&touch_event(id, TouchPhase::Ended, 0., 0.), now);
+            let [RecognizedTouchGesture::Tap { down, up }] = ended.as_slice() else {
+                panic!("expected a click");
+            };
+            assert_eq!((down.button, up.button), (button, button));
+            assert_eq!((down.click_count, up.click_count), (1, 1));
+        }
     }
 
     #[test]

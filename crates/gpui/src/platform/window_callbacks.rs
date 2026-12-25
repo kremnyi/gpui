@@ -102,7 +102,8 @@ pub struct WindowCallbacks {
     pub button_layout_changed: CallbackSlot<Box<dyn FnMut()>>,
     pub insets_changed: CallbackSlot<Box<dyn FnMut(WindowInsets)>>,
     pub visual_viewport_changed: CallbackSlot<Box<dyn FnMut()>>,
-    pub hit_test_window_control: CallbackSlot<Box<dyn FnMut() -> Option<WindowControlArea>>>,
+    pub hit_test_window_control:
+        CallbackSlot<Box<dyn FnMut(Point<Pixels>) -> Option<WindowControlArea>>>,
     pub hit_test_native_view: CallbackSlot<Box<dyn FnMut(Point<Pixels>) -> Option<NativeViewId>>>,
     pub native_view_focused: CallbackSlot<Box<dyn FnMut(NativeViewId)>>,
     pub key_down_before_native_view: CallbackSlot<Box<dyn FnMut(KeyDownEvent) -> bool>>,

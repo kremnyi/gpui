@@ -4,7 +4,8 @@ use crate::{
     Modifiers, MouseButton, MouseDownEvent, MouseExitEvent, MouseMoveEvent, MousePressureEvent,
     MouseUpEvent, PinchEvent, Pixels, PlatformInput, Point, ScrollDelta, ScrollEvent, ScrollHandle,
     TestAppContext, TouchDragEvent, TouchEvent, TouchPhase, UTF16Selection, VisualTestContext,
-    Window, WindowBounds, WindowInsets, WindowKind, WindowOptions, canvas, div, point,
+    Window, WindowBounds, WindowControlArea, WindowInsets, WindowKind, WindowOptions, canvas, div,
+    point,
     popup::{PopupAnchor, PopupConstraintAdjustment, PopupGravity, PopupOptions},
     prelude::*,
     px, size,
@@ -76,6 +77,36 @@ fn content_scale_keeps_the_window_and_changes_its_viewport(cx: &mut TestAppConte
     assert_eq!(measure(cx), (area(800., 600.), area(640., 480.), 1.25));
     cx.update(|window, cx| window.set_content_scale(1., cx));
     assert_eq!(measure(cx), (area(800., 600.), area(800., 600.), 1.));
+}
+
+#[gpui::test]
+fn window_controls_are_found_in_the_pixels_of_scaled_content(cx: &mut TestAppContext) {
+    struct TitleBar;
+
+    impl Render for TitleBar {
+        fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+            div()
+                .w(px(200.))
+                .h(px(32.))
+                .window_control_area(WindowControlArea::Drag)
+                .child(
+                    div()
+                        .size(px(32.))
+                        .window_control_area(WindowControlArea::Close),
+                )
+        }
+    }
+
+    let cx = open_scaled(cx, TitleBar);
+    let platform_window = cx.platform_window();
+    for (position, expected) in [
+        (scaled(30., 30.), Some(WindowControlArea::Close)),
+        (scaled(190., 30.), Some(WindowControlArea::Drag)),
+        (scaled(210., 30.), None),
+    ] {
+        platform_window.place_pointer(position);
+        assert_eq!(platform_window.simulate_window_control_hit_test(), expected);
+    }
 }
 
 #[gpui::test]

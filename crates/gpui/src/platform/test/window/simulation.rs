@@ -351,7 +351,7 @@ impl TestWindow {
         let callbacks = self.callbacks();
         callbacks
             .hit_test_window_control
-            .with(|callback| callback())?
+            .with(|callback| callback(self.mouse_position()))?
     }
 
     pub(crate) fn external_drag_files(&self) -> Vec<(PathBuf, bool)> {
