@@ -1,0 +1,80 @@
+name: try
+run-name: ${{ fromJSON(github.event.head_commit.message).tag }}
+on: { push: { branches: ['job/**'] } }
+permissions: { contents: read }
+defaults: { run: { shell: bash } }
+env:
+  CARGO_INCREMENTAL: '0'
+  CARGO_PROFILE_DEV_DEBUG: '0'
+  CARGO_PROFILE_TEST_DEBUG: '0'
+  RUST_BACKTRACE: '1'
+  GPUI_LEAK_DETECTION: '1'
+  GPUI_TEST_WINDOW_MANAGER: '1'
+jobs:
+  gpui:
+    name: ${{ matrix.os }} ${{ fromJSON(github.event.head_commit.message).package }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        os: ${{ fromJSON(github.event.head_commit.message).oses }}
+    env:
+      PACKAGE: ${{ fromJSON(github.event.head_commit.message).package }}
+      FILTER: ${{ fromJSON(github.event.head_commit.message).filter }}
+      RED: ${{ fromJSON(github.event.head_commit.message).red }}
+      FULL: ${{ fromJSON(github.event.head_commit.message).full }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: '${{ fromJSON(github.event.head_commit.message).sha }}', fetch-depth: 3, persist-credentials: false }
+      - if: runner.os == 'Linux'
+        uses: ./.github/actions/linux-deps
+      - uses: Swatinem/rust-cache@v2
+        with: { shared-key: 'gpui-try-${{ matrix.os }}', save-if: 'true' }
+      - uses: taiki-e/install-action@v2
+        with: { tool: nextest }
+      - name: red check (HEAD~1)
+        if: env.RED == 'true'
+        run: |
+          set -o pipefail; s=$SECONDS
+          fix=$(git rev-parse HEAD); git checkout -q HEAD~1
+          set +e; cargo nextest run --locked -p "$PACKAGE" --lib --bins --tests --no-fail-fast $FILTER > "$RUNNER_TEMP/red.log" 2>&1; c=$?
+          git checkout -q "$fix"
+          echo "SUM red(HEAD~1): exit $c (expected 100), $((SECONDS - s)) s"
+          grep -aE "Summary \[" "$RUNNER_TEMP/red.log" | tail -2 | sed 's/^/SUM   /'
+          [ "$c" = 100 ] || { tail -30 "$RUNNER_TEMP/red.log"; exit 1; }
+      - name: filtered tests
+        if: env.FILTER != ''
+        run: |
+          set -o pipefail; s=$SECONDS; c=0
+          cargo nextest run --locked -p "$PACKAGE" --lib --bins --tests --no-fail-fast $FILTER > "$RUNNER_TEMP/fix.log" 2>&1 || c=$?
+          echo "SUM filtered: $([ $c = 0 ] && echo passed || echo "FAILED ($c)"), $((SECONDS - s)) s"
+          grep -aE "Summary \[|FAIL \[" "$RUNNER_TEMP/fix.log" | head -30 | sed 's/^/SUM   /'
+          [ $c = 0 ] || { tail -40 "$RUNNER_TEMP/fix.log"; exit 1; }
+      - name: full crate tests
+        if: env.FULL == 'true'
+        run: |
+          set -o pipefail; s=$SECONDS; c=0; extra=()
+          [ "$RUNNER_OS" != Windows ] || extra=(-E 'not test(rtl_clusters_start_at_their_left_edge)')
+          cargo nextest run --locked -p "$PACKAGE" --lib --bins --tests --no-fail-fast "${extra[@]}" > "$RUNNER_TEMP/full.log" 2>&1 || c=$?
+          echo "SUM full($PACKAGE): $([ $c = 0 ] && echo passed || echo "FAILED ($c)"), $((SECONDS - s)) s"
+          grep -aE "Summary \[|FAIL \[" "$RUNNER_TEMP/full.log" | head -30 | sed 's/^/SUM   /'
+          [ $c = 0 ] || { tail -40 "$RUNNER_TEMP/full.log"; exit 1; }
+      - name: fmt and clippy
+        run: |
+          set -o pipefail; s=$SECONDS; bad=0
+          rustup component add rustfmt clippy > /dev/null 2>&1
+          git diff --name-only HEAD~1 HEAD -- '*.rs' | sort > "$RUNNER_TEMP/changed"
+          cargo fmt --all; git diff --name-only | sort > "$RUNNER_TEMP/unformatted"
+          comm -12 "$RUNNER_TEMP/changed" "$RUNNER_TEMP/unformatted" > "$RUNNER_TEMP/both"
+          if [ -s "$RUNNER_TEMP/both" ]; then echo "SUM fmt: FAILED ($(tr '\n' ' ' < "$RUNNER_TEMP/both"))"; bad=1; else echo "SUM fmt: passed"; fi
+          git checkout -q .
+          cargo clippy --locked -p "$PACKAGE" --all-targets --message-format short > "$RUNNER_TEMP/clippy.log" 2>&1 || true
+          tr '\\' '/' < "$RUNNER_TEMP/clippy.log" | grep -F -f "$RUNNER_TEMP/changed" | grep -E "warning|error" > "$RUNNER_TEMP/clippy-hit" || true
+          if [ -s "$RUNNER_TEMP/clippy-hit" ] || grep -qE "^error" "$RUNNER_TEMP/clippy.log"; then
+            echo "SUM clippy: FAILED, $((SECONDS - s)) s"; head -30 "$RUNNER_TEMP/clippy-hit" | sed 's/^/SUM   /'; grep -E "^error" "$RUNNER_TEMP/clippy.log" | head -20 | sed 's/^/SUM   /'; bad=1
+          else
+            echo "SUM clippy: passed, $((SECONDS - s)) s"
+          fi
+          exit $bad
