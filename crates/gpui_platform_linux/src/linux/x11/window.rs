@@ -6,19 +6,17 @@ use calloop::{
 use x11rb::connection::RequestConnection;
 
 use crate::linux::{
-    ComposeField, ImeInput, LinuxA11yAdapter, Renderer, RendererContext, TitlebarDoubleClick,
-    X11ClientStatePtr,
-    platform::{PressedButtons, file_uri_list},
-    reaches_blocked_window,
+    ImeInput, Renderer, RendererContext, TitlebarDoubleClick, X11ClientStatePtr,
+    platform::file_uri_list,
+    window::{HIDDEN_WINDOW_KEEPS_BUFFERS, WindowEvents, WindowState},
 };
 use gpui::{
-    AnyWindowHandle, BackdropEffect, Bounds, Decorations, DevicePixels, DisplayId, EffectBuild,
-    EffectState, ExternalContentKinds, ExternalDragPayload, FileDropEvent, ForegroundExecutor,
-    GpuSpecs, InputRegion, Modifiers, Pixels, PlatformAtlas, PlatformDisplay, PlatformInput,
-    PlatformInputHandler, PlatformWindow, Point, PromptButton, PromptLevel, RequestFrameOptions,
-    ResizeEdge, ScaledPixels, Scene, Size, Task, Tiling, WindowAppearance,
-    WindowBackgroundAppearance, WindowBounds, WindowCallbacks, WindowDecorations, WindowKind,
-    WindowParams, WindowVisibility, popup::PopupNotSupportedError, px,
+    AnyWindowHandle, Bounds, Decorations, DevicePixels, DisplayId, ExternalDragPayload,
+    ForegroundExecutor, InputRegion, Modifiers, Pixels, PlatformDisplay, PlatformInput,
+    PlatformInputHandler, PlatformWindow, Point, RequestFrameOptions, ResizeEdge, ScaledPixels,
+    Scene, Size, Tiling, WindowAppearance, WindowBackgroundAppearance, WindowBounds,
+    WindowDecorations, WindowKind, WindowParams, WindowVisibility, popup::PopupNotSupportedError,
+    px,
 };
 use gpui_renderer_wgpu::{CompositorGpuHint, WgpuSurfaceConfig};
 
@@ -490,10 +488,6 @@ fn a_fullscreen_window_is_not_zoomed() {
     assert_eq!(state.zoom_action().map(|action| action as u32), None);
 }
 
-/// How long a window that nobody sees keeps the buffers that show it. Making new ones can take
-/// tens of milliseconds, which a user who switches between windows shouldn't notice.
-const HIDDEN_WINDOW_KEEPS_BUFFERS: Duration = Duration::from_secs(30);
-
 pub(crate) struct X11WindowState {
     title: String,
     parent: Option<X11WindowStatePtr>,
@@ -516,9 +510,9 @@ pub(crate) struct X11WindowState {
     /// Whether the window got `bounds` while not maximized in any direction and not fullscreen.
     has_normal_bounds: bool,
     scale_factor: f32,
-    /// Taken when the window is dropped. Its GPU objects use the X connection, so they mustn't
-    /// outlive the window, which a display mode switch relies on.
-    renderer: Option<Renderer<X11CpuSurface>>,
+    /// The renderer is taken when the window is dropped. Its GPU objects use the X connection, so
+    /// they mustn't outlive the window, which a display mode switch relies on.
+    common: WindowState<X11CpuSurface>,
     display: Rc<dyn PlatformDisplay>,
     /// The size of a window that the user can't resize, and the scale factor of its limits.
     fixed_size: Option<(Size<Pixels>, f32)>,
@@ -530,26 +524,15 @@ pub(crate) struct X11WindowState {
     composed_text: super::ime_text::ComposedText,
     ime_content_check_scheduled: bool,
     appearance: WindowAppearance,
-    background_appearance: WindowBackgroundAppearance,
     opaque_region: Option<[u32; 4]>,
     wm_state: WmState,
-    /// Last visibility reported by the client's `WindowRef`.
-    visibility: WindowVisibility,
-    /// Runs until a window that was hidden gives back its buffers.
-    buffer_release: Option<Task<()>>,
     /// Mirrors `WindowRef::is_mapped` so `set_bounds` only sends EWMH
     /// `_NET_MOVERESIZE_WINDOW` messages while the window manager manages it.
     is_mapped: bool,
-    /// Whether the window has the keyboard focus. Not every window manager reports it in
-    /// `_NET_WM_STATE`.
-    focused: bool,
     /// The window was opened with `show: false` and is mapped when it is activated.
     hidden_until_activated: bool,
-    hovered: bool,
-    pressed_buttons: PressedButtons,
     /// Window managers don't manage pop-ups, so these get the focus only from the app.
     override_redirect: bool,
-    redraw_requested: bool,
     client_side_decorations_supported: bool,
     /// What the app asked for, which the window gets while it is supported.
     requested_decorations: Option<WindowDecorations>,
@@ -569,7 +552,6 @@ pub(crate) struct X11WindowState {
     input_region: Option<(InputRegion, f32)>,
     /// What `_KDE_NET_WM_BLUR_BEHIND_REGION` holds, or `None` without the property.
     blur_region: Option<Vec<u32>>,
-    a11y: LinuxA11yAdapter,
 }
 
 impl X11WindowState {
@@ -580,19 +562,12 @@ impl X11WindowState {
     fn is_transparent(&self) -> bool {
         // What an app draws for client decorations includes shadows and round corners.
         self.decorations == WindowDecorations::Client
-            || self.background_appearance != WindowBackgroundAppearance::Opaque
-    }
-
-    fn release_buffers(&mut self) {
-        if let Some(renderer) = &mut self.renderer {
-            renderer.release_buffers();
-            self.redraw_requested = true;
-        }
+            || self.common.background_appearance != WindowBackgroundAppearance::Opaque
     }
 
     fn update_transparency(&mut self) {
         let is_transparent = self.is_transparent();
-        if let Some(renderer) = &mut self.renderer {
+        if let Some(renderer) = &mut self.common.renderer {
             renderer.update_transparency(is_transparent);
         }
     }
@@ -610,14 +585,13 @@ enum NextFrame {
 #[derive(Clone)]
 pub(crate) struct X11WindowStatePtr {
     pub(super) state: Rc<RefCell<X11WindowState>>,
-    pub(crate) callbacks: Rc<WindowCallbacks>,
+    events: Rc<WindowEvents>,
     next_frame: Rc<Cell<NextFrame>>,
     client: X11ClientStatePtr,
     loop_handle: LoopHandle<'static, ()>,
     xcb: Rc<XCBConnection>,
     renderer_xcb: Rc<XCBConnection>,
     pub(crate) x_window: xproto::Window,
-    accepted_content: Rc<Cell<ExternalContentKinds>>,
 }
 
 impl rwh::HasWindowHandle for RawWindow {
@@ -1227,24 +1201,16 @@ impl X11WindowState {
                 restore_bounds: bounds.to_pixels(scale_factor),
                 has_normal_bounds: true,
                 scale_factor,
-                renderer: Some(renderer),
+                common: WindowState::new(Some(renderer), WindowVisibility::Hidden),
                 atoms: *atoms,
                 composed_text: Default::default(),
                 ime_content_check_scheduled: false,
                 wm_state: WmState::default(),
-                // The window is not mapped until the client sees `MapNotify`.
-                visibility: WindowVisibility::Hidden,
-                buffer_release: None,
                 is_mapped: false,
-                focused: false,
                 hidden_until_activated: !params.show,
-                hovered: false,
-                pressed_buttons: PressedButtons::default(),
                 override_redirect: params.kind == WindowKind::PopUp,
-                redraw_requested: false,
                 appearance,
                 handle,
-                background_appearance: WindowBackgroundAppearance::Opaque,
                 opaque_region: None,
                 client_side_decorations_supported,
                 requested_decorations: None,
@@ -1259,7 +1225,6 @@ impl X11WindowState {
                 input_region: None,
                 blur_region: None,
                 edge_constraints: None,
-                a11y: LinuxA11yAdapter::default(),
                 counter_id: sync_request_counter,
                 last_sync_counter: None,
                 sync_counter_after_frame: None,
@@ -1326,12 +1291,11 @@ impl Drop for X11Window {
 
         // The renderer's GPU objects use the X connection, and a display mode switch closes the
         // connection once no window is left in the client's window map, so both go now.
-        state.renderer.take();
-        state.buffer_release = None;
+        state.common.drop_renderer();
         // The window can be dropped during the frame that its window manager waits for.
         state.sync_counter_after_frame.take();
         // A dialog that was opened from this window keeps the state alive.
-        state.a11y.clear();
+        state.common.a11y.clear();
 
         maybe!({
             check_reply(
@@ -1453,14 +1417,13 @@ impl X11Window {
                 supports_xinput_touch,
                 is_bgr,
             )?)),
-            callbacks: Rc::default(),
+            events: Rc::default(),
             next_frame: Rc::new(Cell::new(NextFrame::Unscheduled)),
             client,
             loop_handle,
             xcb: xcb.clone(),
             renderer_xcb: renderer_xcb.clone(),
             x_window,
-            accepted_content: Rc::default(),
         };
 
         let state = ptr.state.borrow_mut();
@@ -1617,7 +1580,17 @@ impl X11Window {
     }
 }
 
+impl std::ops::Deref for X11WindowStatePtr {
+    type Target = WindowEvents;
+
+    fn deref(&self) -> &Self::Target {
+        &self.events
+    }
+}
+
 impl X11WindowStatePtr {
+    crate::linux::window::window_methods!(X11WindowState);
+
     pub(crate) fn should_close(&self) -> bool {
         self.callbacks
             .should_close
@@ -1641,7 +1614,7 @@ impl X11WindowStatePtr {
             if state.wm_state.maximized_vertical != was_vertical
                 || state.wm_state.maximized_horizontal != was_horizontal
             {
-                state.redraw_requested = true;
+                state.common.redraw_requested = true;
                 self.schedule_frame();
             }
         } else if event.atom == state.atoms._GTK_EDGE_CONSTRAINTS {
@@ -1670,7 +1643,7 @@ impl X11WindowStatePtr {
             if state.edge_constraints != edges {
                 state.edge_constraints = edges;
                 self.update_client_inset(&mut state);
-                state.redraw_requested = true;
+                state.common.redraw_requested = true;
                 self.schedule_frame();
             }
         } else {
@@ -1845,7 +1818,7 @@ impl X11WindowStatePtr {
     /// channel, so the compositor can't tell by itself.
     fn update_opaque_region(&self, state: &mut X11WindowState) {
         let size = state.bounds.size.to_device_pixels(state.scale_factor);
-        let region = opaque_region(size, state.background_appearance, state.decorations);
+        let region = opaque_region(size, state.common.background_appearance, state.decorations);
         if state.opaque_region == region {
             return;
         }
@@ -1869,19 +1842,6 @@ impl X11WindowStatePtr {
         !state.children.is_empty()
     }
 
-    /// What other applications can drop on the window besides files.
-    pub(super) fn accepted_content(&self) -> ExternalContentKinds {
-        self.accepted_content.get()
-    }
-
-    pub(super) fn needs_gpu_recovery(&self) -> bool {
-        self.state
-            .borrow()
-            .renderer
-            .as_ref()
-            .is_some_and(|renderer| renderer.device_lost())
-    }
-
     pub(super) fn wake_gpu_recovery(&self) {
         if self.needs_gpu_recovery() {
             self.request_redraw();
@@ -1902,9 +1862,7 @@ impl X11WindowStatePtr {
             }
         }
 
-        if let Some(callback) = self.callbacks.close.take() {
-            callback();
-        }
+        self.events.close();
     }
 
     /// Tells the window manager that this window still handles its events.
@@ -1971,7 +1929,7 @@ impl X11WindowStatePtr {
 
     /// Tells KWin where to blur what is behind the window.
     fn update_blur_region(&self, state: &mut X11WindowState) {
-        let blurred = state.background_appearance == WindowBackgroundAppearance::Blurred;
+        let blurred = state.common.background_appearance == WindowBackgroundAppearance::Blurred;
         let region = blurred.then(|| {
             let size = state.bounds.size.to_device_pixels(state.scale_factor);
             blur_region(size.map(|length| length.0 as u32), state.last_insets)
@@ -1992,19 +1950,6 @@ impl X11WindowStatePtr {
         };
         check_reply(|| "X11 update of the blur region failed.", request).log_err();
         state.blur_region = region;
-    }
-
-    pub(crate) fn request_redraw(&self) {
-        self.state.borrow_mut().redraw_requested = true;
-        self.schedule_frame();
-    }
-
-    /// Draws the window without what the GPU had, because it may have lost that.
-    pub(crate) fn upload_again(&self) {
-        if let Some(renderer) = &mut self.state.borrow_mut().renderer {
-            renderer.forget_uploads();
-        }
-        self.request_redraw();
     }
 
     /// Refreshes the window at the next tick of its refresh loop, or at once when the loop has
@@ -2040,14 +1985,19 @@ impl X11WindowStatePtr {
     /// Calls `update` if the window is drawn on the processor.
     pub(super) fn update_cpu_surface(&self, update: impl FnOnce(&mut X11CpuSurface)) {
         let mut state = self.state.borrow_mut();
-        if let Some(surface) = state.renderer.as_mut().and_then(Renderer::cpu_surface) {
+        if let Some(surface) = state
+            .common
+            .renderer
+            .as_mut()
+            .and_then(Renderer::cpu_surface)
+        {
             update(surface);
         }
     }
 
     pub(crate) fn refresh(&self, mut request_frame_options: RequestFrameOptions) {
         // An Expose can arrive before the window manager clears _NET_WM_STATE_HIDDEN.
-        if !self.state.borrow().visibility.is_visible() {
+        if !self.state.borrow().common.visibility.is_visible() {
             self.request_redraw();
             return;
         }
@@ -2056,7 +2006,7 @@ impl X11WindowStatePtr {
             // request must honor a pending redraw: after device recovery, when the renderer needs
             // one, or after a setting that changes what text paints.
             request_frame_options.force_render |=
-                std::mem::take(&mut self.state.borrow_mut().redraw_requested);
+                std::mem::take(&mut self.state.borrow_mut().common.redraw_requested);
             callback(request_frame_options);
         });
         self.answer_sync_request(&mut self.state.borrow_mut());
@@ -2073,38 +2023,6 @@ impl X11WindowStatePtr {
         }
     }
 
-    pub(crate) fn handle_input(&self, input: PlatformInput) {
-        let is_blocked = self.is_blocked();
-        let ends_press = {
-            let mut state = self.state.borrow_mut();
-            state.pressed_buttons.follow(&input, is_blocked)
-        };
-        let input = match input {
-            input if !is_blocked || ends_press => input,
-            input if reaches_blocked_window(&input, self.state.borrow().focused) => input,
-            // A file drag can still leave a blocked window, which has to end the drag.
-            PlatformInput::FileDrop(FileDropEvent::Exited | FileDropEvent::Ended) => input,
-            // A dialog opened during the drag. The window takes no files, but the drag is over.
-            PlatformInput::FileDrop(
-                FileDropEvent::Submit { .. } | FileDropEvent::ContentSubmit { .. },
-            ) => PlatformInput::FileDrop(FileDropEvent::Exited),
-            _ => return,
-        };
-        if self.callbacks.dispatch_input(input.clone()) {
-            return;
-        }
-        if let PlatformInput::KeyDown(event) = input {
-            // only allow shift modifier when inserting text
-            if event.keystroke.modifiers.is_subset_of(&Modifiers::shift())
-                && let Some(key_char) = &event.keystroke.key_char
-            {
-                self.callbacks
-                    .input_handler
-                    .with(|input_handler| input_handler.replace_text_in_range(None, key_char));
-            }
-        }
-    }
-
     /// The focused element if it takes composed text. A list or a password field does not.
     pub(crate) fn ime_focus(&self) -> Option<gpui::FocusId> {
         self.callbacks
@@ -2114,21 +2032,6 @@ impl X11WindowStatePtr {
                 input_handler.focus_id().filter(|_| accepts_text_input)
             })
             .flatten()
-    }
-
-    /// Whether the focused element still shows a composition.
-    pub(crate) fn is_marked(&self) -> bool {
-        self.callbacks
-            .input_handler
-            .query(|input_handler| input_handler.marked_text_range().is_some())
-            .unwrap_or(false)
-    }
-
-    pub(crate) fn compose_field(&self) -> ComposeField {
-        self.callbacks
-            .input_handler
-            .query(ComposeField::new)
-            .unwrap_or_default()
     }
 
     fn schedule_ime_content_check(&self) {
@@ -2192,14 +2095,7 @@ impl X11WindowStatePtr {
         if self.state.borrow_mut().composed_text.is_copy(&ime) {
             return;
         }
-        // A dialog that takes the focus ends the composition, which adds no input.
-        let ends_composition = matches!(ime, ImeInput::UnmarkText | ImeInput::DeleteText);
-        if self.is_blocked() && !ends_composition {
-            return;
-        }
-        self.callbacks
-            .input_handler
-            .with(|input_handler| ime.dispatch(input_handler));
+        self.events.handle_ime(ime, self.is_blocked());
     }
 
     /// The window's area in device pixels of the root window.
@@ -2275,7 +2171,7 @@ impl X11WindowStatePtr {
             }
 
             let gpu_size = render_extent(geometry)?;
-            if let Some(renderer) = &mut state.renderer {
+            if let Some(renderer) = &mut state.common.renderer {
                 renderer.update_drawable_size(gpu_size);
             }
             let result = (
@@ -2287,7 +2183,7 @@ impl X11WindowStatePtr {
             );
             if let Some(value) = state.last_sync_counter.take() {
                 state.sync_counter_after_frame = Some(value);
-                if !is_resize || !state.visibility.is_visible() {
+                if !is_resize || !state.common.visibility.is_visible() {
                     self.answer_sync_request(&mut state);
                 }
             }
@@ -2366,11 +2262,7 @@ impl X11WindowStatePtr {
     }
 
     pub(crate) fn set_active(&self, focus: bool) {
-        {
-            let mut state = self.state.borrow_mut();
-            state.focused = focus;
-            state.a11y.update_focus(focus);
-        }
+        self.state.borrow_mut().common.set_active(focus);
         // The urgency hint has no withdrawal signal of its own; ICCCM leaves that to
         // the client, and focus is the conventional means for the user to zero it.
         if focus {
@@ -2378,13 +2270,6 @@ impl X11WindowStatePtr {
         }
         self.callbacks
             .active_status_change
-            .with(|callback| callback(focus));
-    }
-
-    pub(crate) fn set_hovered(&self, focus: bool) {
-        self.state.borrow_mut().hovered = focus;
-        self.callbacks
-            .hover_status_change
             .with(|callback| callback(focus));
     }
 
@@ -2396,32 +2281,26 @@ impl X11WindowStatePtr {
         self.state.borrow().wm_state.hidden
     }
 
-    fn keep_buffers_while(&self, visibility: WindowVisibility, state: &mut X11WindowState) {
-        if visibility.is_visible() {
-            state.buffer_release = None;
-        } else {
-            self.release_buffers_after(HIDDEN_WINDOW_KEEPS_BUFFERS, state);
-        }
-    }
-
     fn release_buffers_after(&self, delay: Duration, state: &mut X11WindowState) {
         let window = self.clone();
-        let delay = state.executor.background_executor().timer(delay);
-        state.buffer_release = Some(state.executor.spawn(async move {
-            delay.await;
-            window.state.borrow_mut().release_buffers();
-            // An idle window sends nothing else, and the server frees nothing before it is told.
-            for connection in [&window.renderer_xcb, &window.xcb] {
-                connection
-                    .flush()
-                    .map_err(handle_connection_error)
-                    .log_err();
-            }
-        }));
+        state
+            .common
+            .release_buffers_after(&state.executor, delay, move || {
+                window.state.borrow_mut().common.release_buffers();
+                // An idle window sends nothing else, and the server frees nothing before it is told.
+                for connection in [&window.renderer_xcb, &window.xcb] {
+                    connection
+                        .flush()
+                        .map_err(handle_connection_error)
+                        .log_err();
+                }
+            });
     }
 
     pub(crate) fn set_visibility(&self, visibility: WindowVisibility) {
-        if std::mem::replace(&mut self.state.borrow_mut().visibility, visibility) == visibility {
+        if std::mem::replace(&mut self.state.borrow_mut().common.visibility, visibility)
+            == visibility
+        {
             return;
         }
         let mut state = self.state.borrow_mut();
@@ -2439,7 +2318,6 @@ impl X11WindowStatePtr {
         let mut state = self.state.borrow_mut();
         state.appearance = appearance;
         state.update_transparency();
-        state.appearance = appearance;
         drop(state);
         self.callbacks
             .appearance_changed
@@ -2524,19 +2402,13 @@ impl X11WindowStatePtr {
         if state.decorations != decorations {
             state.decorations = decorations;
             state.update_transparency();
-            state.redraw_requested = true;
+            state.common.redraw_requested = true;
             self.schedule_frame();
         }
 
         drop(state);
         self.callbacks
             .appearance_changed
-            .with(|callback| callback());
-    }
-
-    pub(crate) fn set_button_layout(&self) {
-        self.callbacks
-            .button_layout_changed
             .with(|callback| callback());
     }
 }
@@ -2549,16 +2421,14 @@ fn latin1_window_title(title: &str) -> Vec<u8> {
 }
 
 impl PlatformWindow for X11Window {
+    crate::linux::window::platform_window_methods!();
+
     gpui::if_wayland! {
         fn set_exclusive_zone(&self, _zone: Pixels) {}
 
         fn set_exclusive_edge(&self, _edge: gpui::layer_shell::Anchor) {}
 
         fn set_client_corner_radii(&self, _radii: gpui::Corners<Pixels>) {}
-    }
-
-    fn bounds(&self) -> Bounds<Pixels> {
-        self.0.state.borrow().bounds
     }
 
     fn is_maximized(&self) -> bool {
@@ -2706,10 +2576,6 @@ impl PlatformWindow for X11Window {
         self.0.state.borrow().scale_factor
     }
 
-    fn appearance(&self) -> WindowAppearance {
-        self.0.state.borrow().appearance
-    }
-
     fn display(&self) -> Option<Rc<dyn PlatformDisplay>> {
         Some(self.0.state.borrow().display.clone())
     }
@@ -2764,16 +2630,6 @@ impl PlatformWindow for X11Window {
         }
     }
 
-    fn prompt(
-        &self,
-        _level: PromptLevel,
-        _msg: &str,
-        _detail: Option<&str>,
-        _answers: &[PromptButton],
-    ) -> Option<futures::channel::oneshot::Receiver<usize>> {
-        None
-    }
-
     fn activate(&self) {
         let show = std::mem::take(&mut self.0.state.borrow_mut().hidden_until_activated);
         if show {
@@ -2825,22 +2681,6 @@ impl PlatformWindow for X11Window {
         }
 
         set_wm_hints_urgency(&self.0.xcb, self.0.x_window, true);
-    }
-
-    fn is_active(&self) -> bool {
-        self.0.state.borrow().focused
-    }
-
-    fn visibility(&self) -> WindowVisibility {
-        self.0.state.borrow().visibility
-    }
-
-    fn is_hovered(&self) -> bool {
-        self.0.state.borrow().hovered
-    }
-
-    fn get_title(&self) -> String {
-        self.0.state.borrow().title.clone()
     }
 
     fn set_title(&mut self, title: &str) {
@@ -2906,24 +2746,21 @@ impl PlatformWindow for X11Window {
 
     fn set_background_appearance(&self, background_appearance: WindowBackgroundAppearance) {
         let mut state = self.0.state.borrow_mut();
-        if state.background_appearance == background_appearance {
+        if state.common.background_appearance == background_appearance {
             return;
         }
-        state.background_appearance = background_appearance;
+        state.common.background_appearance = background_appearance;
         self.0.update_blur_region(&mut state);
         state.update_transparency();
-        state.redraw_requested = true;
+        state.common.redraw_requested = true;
         self.0.schedule_frame();
-    }
-
-    fn background_appearance(&self) -> WindowBackgroundAppearance {
-        self.0.state.borrow().background_appearance
     }
 
     fn is_subpixel_rendering_supported(&self) -> bool {
         self.0
             .state
             .borrow()
+            .common
             .renderer
             .as_ref()
             .is_some_and(Renderer::supports_subpixel_text)
@@ -2998,24 +2835,16 @@ impl PlatformWindow for X11Window {
         self.0.state.borrow().wm_state.fullscreen
     }
 
-    fn callbacks(&self) -> Rc<WindowCallbacks> {
-        self.0.callbacks.clone()
-    }
-
     fn draw_if_changed(&self, scene: &Scene) -> gpui::DrawOutcome {
         let state = self.0.state.borrow();
-        if !state.redraw_requested
-            && let Some(renderer) = &state.renderer
+        if !state.common.redraw_requested
+            && let Some(renderer) = &state.common.renderer
             && renderer.shows(scene)
         {
             return gpui::DrawOutcome::Unchanged;
         }
         drop(state);
         self.draw(scene)
-    }
-
-    fn schedule_frame(&self) {
-        self.0.schedule_frame();
     }
 
     fn draw(&self, scene: &Scene) -> gpui::DrawOutcome {
@@ -3032,7 +2861,7 @@ impl PlatformWindow for X11Window {
         let mut inner = self.0.state.borrow_mut();
         let inner = &mut *inner;
         self.0.update_opaque_region(inner);
-        let Some(renderer) = &mut inner.renderer else {
+        let Some(renderer) = &mut inner.common.renderer else {
             return gpui::DrawOutcome::Presented;
         };
 
@@ -3048,50 +2877,29 @@ impl PlatformWindow for X11Window {
         if renderer.device_lost() {
             if let Err(error) = renderer.recover(&raw_window) {
                 crate::linux::gpu_recovery::GpuRecovery::log_attempt_error(&error);
-                inner.redraw_requested = false;
+                inner.common.redraw_requested = false;
                 inner.client.schedule_gpu_recovery();
                 return gpui::DrawOutcome::Presented;
             }
 
-            inner.redraw_requested = true;
+            inner.common.redraw_requested = true;
             self.0.schedule_frame();
             return gpui::DrawOutcome::Presented;
         }
 
-        let presented = renderer.draw_restored(&raw_window, scene);
+        let presented = renderer.restore_surface(&raw_window) && renderer.draw(scene);
 
         if renderer.needs_redraw() {
-            inner.redraw_requested = true;
+            inner.common.redraw_requested = true;
             self.0.schedule_frame();
         }
         if presented {
-            self.0.keep_buffers_while(inner.visibility, inner);
+            self.0.keep_buffers_while(inner.common.visibility, inner);
             gpui::DrawOutcome::Presented
         } else {
             // The surface refused the frame, so the next refresh has to present it again.
             gpui::DrawOutcome::Deferred
         }
-    }
-
-    #[cfg(feature = "test-support")]
-    fn render_to_image(&self, scene: &Scene) -> anyhow::Result<gpui::BgraImage> {
-        let mut state = self.0.state.borrow_mut();
-        let background = state.background_appearance;
-        state
-            .renderer
-            .as_mut()
-            .context("the window's renderer was dropped")?
-            .render_to_image(scene, background)
-    }
-
-    fn sprite_atlas(&self) -> Rc<dyn PlatformAtlas> {
-        self.0
-            .state
-            .borrow()
-            .renderer
-            .as_ref()
-            .expect("the renderer is only taken when the window is dropped")
-            .sprite_atlas()
     }
 
     fn show_window_menu(&self, position: Point<Pixels>) {
@@ -3134,10 +2942,6 @@ impl PlatformWindow for X11Window {
 
     fn can_start_external_drag(&self) -> bool {
         true
-    }
-
-    fn accept_external_content(&self, kinds: ExternalContentKinds) {
-        self.0.accepted_content.set(kinds);
     }
 
     fn start_external_drag(&self, payload: &ExternalDragPayload) -> bool {
@@ -3204,48 +3008,16 @@ impl PlatformWindow for X11Window {
         client.update_ime_position(self.0.x_window, bounds);
     }
 
-    fn supports_backdrop_effects(&self) -> bool {
-        let state = self.0.state.borrow();
-        state
-            .renderer
-            .as_ref()
-            .is_some_and(|renderer| renderer.supports_backdrop_effects())
-    }
-
-    fn prepare_backdrop_effect(
-        &self,
-        effect: &BackdropEffect,
-    ) -> (EffectState, Option<EffectBuild>) {
-        match &self.0.state.borrow().renderer {
-            Some(renderer) => renderer.prepare_backdrop_effect(effect),
-            None => (EffectState::Building, None),
-        }
-    }
-
-    fn gpu_specs(&self) -> Option<GpuSpecs> {
-        self.0.state.borrow().renderer.as_ref()?.gpu_specs()
-    }
-
     fn play_system_bell(&self) {
         // Volume 0% means don't increase or decrease from system volume
         let _ = self.0.xcb.bell(0);
         xcb_flush(&self.0.xcb);
     }
 
-    fn a11y_init(&self, callbacks: gpui::A11yCallbacks) {
-        let mut state = self.0.state.borrow_mut();
-        let focused = state.focused;
-        state.a11y.init(callbacks, focused);
-    }
-
-    fn a11y_tree_update(&self, tree_update: accesskit::TreeUpdate) {
-        self.0.state.borrow_mut().a11y.update_tree(tree_update);
-    }
-
     fn a11y_update_window_bounds(&self) {
         let mut state = self.0.state.borrow_mut();
         let (bounds, scale) = (state.bounds, state.scale_factor);
-        state.a11y.update_bounds(bounds, scale);
+        state.common.a11y.update_bounds(bounds, scale);
     }
 }
 
@@ -3422,11 +3194,11 @@ mod tests {
                 event_loop.dispatch(timeout, &mut ()).unwrap();
             }
         };
-        let waits = || state.state.borrow().buffer_release.is_some();
+        let waits = || state.state.borrow().common.buffer_release.is_some();
         let scene = Scene::default();
         let shows = || {
             let state = state.state.borrow();
-            state.renderer.as_ref().unwrap().shows(&scene)
+            state.common.renderer.as_ref().unwrap().shows(&scene)
         };
         let draw = || {
             let drawn = (0..5).any(|_| matches!(window.draw(&scene), gpui::DrawOutcome::Presented));
@@ -3434,7 +3206,7 @@ mod tests {
         };
         let segment = || {
             let mut state = state.state.borrow_mut();
-            state.renderer.as_mut()?.cpu_surface()?.segment()
+            state.common.renderer.as_mut()?.cpu_surface()?.segment()
         };
         // An exposed part makes the processor's buffer stale, but it's still there.
         let has_buffers = || segment().is_some() || shows();
@@ -3471,10 +3243,10 @@ mod tests {
             state.xcb.flush().unwrap();
             wait_until(&|| !window.visibility().is_visible());
             assert!(waits() && has_buffers(), "the window was only just hidden");
-            state.state.borrow_mut().redraw_requested = false;
+            state.state.borrow_mut().common.redraw_requested = false;
             state.release_buffers_after(Duration::ZERO, &mut state.state.borrow_mut());
             wait_until(&|| !has_buffers());
-            assert!(state.state.borrow().redraw_requested);
+            assert!(state.state.borrow().common.redraw_requested);
             let deadline = std::time::Instant::now() + Duration::from_secs(10);
             while shown.is_some_and(server_has) {
                 assert!(
@@ -3484,7 +3256,7 @@ mod tests {
             }
 
             // A frame of the hidden window makes buffers that have to go again.
-            state.state.borrow_mut().buffer_release = None;
+            state.state.borrow_mut().common.buffer_release = None;
             draw();
             assert!(waits());
         }
@@ -4029,11 +3801,11 @@ mod tests {
             action: Box::new(|_| {}),
             deactivation: Box::new(|| {}),
         });
-        assert!(state.state.borrow().a11y.is_initialized());
+        assert!(state.state.borrow().common.a11y.is_initialized());
 
         drop(window);
         // The dialog holds its parent like this.
-        assert!(!state.state.borrow().a11y.is_initialized());
+        assert!(!state.state.borrow().common.a11y.is_initialized());
     }
 
     #[test]
@@ -4046,14 +3818,14 @@ mod tests {
             action: Box::new(|_| {}),
             deactivation: Box::new(|| {}),
         });
-        assert_eq!(state.state.borrow().a11y.last_focus, Some(true));
+        assert_eq!(state.state.borrow().common.a11y.last_focus, Some(true));
 
         let observed = Rc::new(RefCell::new(Vec::new()));
         let state_ptr = state.clone();
         window.on_active_status_change(Box::new({
             let observed = observed.clone();
             move |active| {
-                let a11y_focus = state_ptr.state.borrow().a11y.last_focus;
+                let a11y_focus = state_ptr.state.borrow().common.a11y.last_focus;
                 observed.borrow_mut().push((active, a11y_focus));
                 if !active {
                     state_ptr.set_active(true);
@@ -4063,7 +3835,7 @@ mod tests {
 
         state.set_active(false);
         assert_eq!(*observed.borrow(), vec![(false, Some(false))]);
-        assert!(state.state.borrow().focused);
-        assert_eq!(state.state.borrow().a11y.last_focus, Some(true));
+        assert!(state.state.borrow().common.active);
+        assert_eq!(state.state.borrow().common.a11y.last_focus, Some(true));
     }
 }

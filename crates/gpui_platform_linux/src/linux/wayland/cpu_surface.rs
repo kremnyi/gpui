@@ -9,7 +9,6 @@ use std::{
 use anyhow::Context as _;
 use gpui::{Bounds, DevicePixels, Scene, Size};
 use gpui_renderer_cpu::{Canvas, CpuRenderer, MAX_DAMAGE_REGIONS};
-use raw_window_handle::HasWindowHandle;
 use smallvec::{SmallVec, smallvec};
 use wayland_client::{
     Proxy,
@@ -17,7 +16,7 @@ use wayland_client::{
 };
 
 use super::client::Globals;
-use crate::linux::{CpuSurface, Renderer, SharedMemory};
+use crate::linux::{CpuSurface, SharedMemory};
 
 const MAX_BUFFERS: usize = 3;
 
@@ -187,11 +186,6 @@ impl WaylandCpuSurface {
         }
     }
 
-    pub(super) fn release_memory(&mut self) {
-        self.buffers.clear();
-        self.presented = None;
-    }
-
     #[cfg(test)]
     pub(super) fn has_buffers(&self) -> bool {
         !self.buffers.is_empty()
@@ -237,6 +231,11 @@ impl WaylandCpuSurface {
 }
 
 impl CpuSurface for WaylandCpuSurface {
+    fn release_memory(&mut self) {
+        self.buffers.clear();
+        self.presented = None;
+    }
+
     fn configure(&mut self, size: Size<DevicePixels>, transparent: bool) {
         let format = if transparent {
             wl_shm::Format::Argb8888
@@ -316,23 +315,6 @@ impl CpuSurface for WaylandCpuSurface {
 
     fn is_intact(&self) -> bool {
         self.presented.is_some()
-    }
-}
-
-impl Renderer<WaylandCpuSurface> {
-    pub(super) fn release_buffers(&mut self) {
-        if let Self::Wgpu(renderer) = self {
-            renderer.unconfigure_surface();
-        } else if let Some(surface) = self.cpu_surface() {
-            surface.release_memory();
-        }
-    }
-
-    pub(super) fn restore_surface<W: HasWindowHandle>(&mut self, window: &W) -> bool {
-        match self {
-            Self::Wgpu(renderer) => renderer.restore_surface(window),
-            Self::Cpu(_) => true,
-        }
     }
 }
 

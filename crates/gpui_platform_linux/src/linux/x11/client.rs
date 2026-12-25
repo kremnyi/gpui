@@ -398,29 +398,24 @@ impl X11ClientStatePtr {
     }
 
     pub(super) fn schedule_gpu_recovery(&self) {
-        let Some(client) = self.get_client() else {
-            return;
-        };
-        let state = client.0.borrow();
-        self.arm_gpu_recovery(&state);
+        if let Some(client) = self.0.upgrade() {
+            self.arm_gpu_recovery(&client.borrow());
+        }
     }
 
     fn arm_gpu_recovery(&self, state: &X11ClientState) {
-        let client = self.0.clone();
-        state.gpu_recovery.schedule(&state.loop_handle, move || {
-            let Some(client) = client.upgrade() else {
-                return;
-            };
-            let windows: Vec<_> = client
-                .borrow()
-                .windows
-                .values()
-                .map(|window| window.window.clone())
-                .collect();
-            for window in windows {
-                window.wake_gpu_recovery();
-            }
-        });
+        state.gpu_recovery.schedule(
+            &state.loop_handle,
+            self.0.clone(),
+            |client| {
+                client
+                    .windows
+                    .values()
+                    .map(|window| window.window.clone())
+                    .collect()
+            },
+            X11WindowStatePtr::wake_gpu_recovery,
+        );
     }
 
     pub(super) fn get_client(&self) -> Option<X11Client> {

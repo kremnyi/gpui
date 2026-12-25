@@ -10,7 +10,6 @@ use gpui::{Bounds, DevicePixels, Scene, Size, point, size};
 use gpui_renderer_cpu::{Canvas, CpuRenderer};
 use gpui_renderer_cpu::{DamageRegion, MAX_DAMAGE_REGIONS};
 use gpui_util::ResultExt as _;
-use raw_window_handle::HasWindowHandle;
 use smallvec::SmallVec;
 use x11rb::{
     connection::{Connection as _, RequestConnection as _},
@@ -25,7 +24,7 @@ use x11rb::{
 };
 
 use super::{check_reply, get_reply, handle_connection_error};
-use crate::linux::{CpuSurface, Renderer, SharedMemory};
+use crate::linux::{CpuSurface, SharedMemory};
 
 /// Copies frames that were drawn on the processor to an X11 window.
 ///
@@ -117,12 +116,6 @@ impl X11CpuSurface {
         self.exposed = self.exposed.join(&area);
     }
 
-    /// Gives the memory back. The next frame allocates it again.
-    fn release_memory(&mut self) {
-        self.frame = None;
-        self.frame_fits = false;
-    }
-
     #[cfg(test)]
     pub(super) fn segment(&self) -> Option<shm::Seg> {
         match self.frame.as_ref()? {
@@ -168,6 +161,11 @@ impl X11CpuSurface {
 }
 
 impl CpuSurface for X11CpuSurface {
+    fn release_memory(&mut self) {
+        self.frame = None;
+        self.frame_fits = false;
+    }
+
     // Whether a window can be transparent is up to its visual.
     fn configure(&mut self, size: Size<DevicePixels>, _transparent: bool) {
         self.size = size;
@@ -203,27 +201,6 @@ impl CpuSurface for X11CpuSurface {
 
     fn is_intact(&self) -> bool {
         self.frame_fits && self.exposed.is_empty()
-    }
-}
-
-impl Renderer<X11CpuSurface> {
-    /// Gives back the memory that shows the window until [`Self::draw_restored`] needs it.
-    pub(super) fn release_buffers(&mut self) {
-        if let Self::Wgpu(renderer) = self {
-            renderer.unconfigure_surface();
-        } else if let Some(surface) = self.cpu_surface() {
-            surface.release_memory();
-        }
-    }
-
-    /// Draws a frame, also after [`Self::release_buffers`]. Returns whether it was presented.
-    pub(super) fn draw_restored<W: HasWindowHandle>(&mut self, window: &W, scene: &Scene) -> bool {
-        if let Self::Wgpu(renderer) = self
-            && !renderer.restore_surface(window)
-        {
-            return false;
-        }
-        self.draw(scene)
     }
 }
 

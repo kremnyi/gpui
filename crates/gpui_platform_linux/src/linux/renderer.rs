@@ -112,6 +112,8 @@ impl RendererContext {
 
 /// Memory that a display server shows in a window.
 pub(crate) trait CpuSurface {
+    fn release_memory(&mut self);
+
     /// Forgets what the memory shows, because the next frame has another size or transparency.
     fn configure(&mut self, size: Size<DevicePixels>, transparent: bool);
 
@@ -170,6 +172,20 @@ trait OptionalRendererFeatures {
 impl OptionalRendererFeatures for WgpuRenderer {}
 
 impl<S: CpuSurface> Renderer<S> {
+    pub(super) fn release_buffers(&mut self) {
+        match self {
+            Self::Wgpu(renderer) => renderer.unconfigure_surface(),
+            Self::Cpu(window) => window.surface.release_memory(),
+        }
+    }
+
+    pub(super) fn restore_surface<W: HasWindowHandle>(&mut self, window: &W) -> bool {
+        match self {
+            Self::Wgpu(renderer) => renderer.restore_surface(window),
+            Self::Cpu(_) => true,
+        }
+    }
+
     /// Creates the renderer of `window`. `create_surface` is only called if it draws on the
     /// processor.
     pub(crate) fn new<W>(
@@ -485,6 +501,10 @@ mod tests {
     }
 
     impl CpuSurface for TestSurface {
+        fn release_memory(&mut self) {
+            self.pixels.clear();
+        }
+
         fn configure(&mut self, size: Size<DevicePixels>, _transparent: bool) {
             self.width = size.width.into();
             self.pixels = vec![0; self.width * usize::from(size.height)];

@@ -26,6 +26,8 @@ mod text_system;
 mod url_scheme;
 #[cfg(feature = "wayland")]
 mod wayland;
+#[cfg(any(feature = "wayland", feature = "x11"))]
+mod window;
 #[cfg(all(test, feature = "x11"))]
 mod window_bounds_tests;
 #[cfg(feature = "x11")]

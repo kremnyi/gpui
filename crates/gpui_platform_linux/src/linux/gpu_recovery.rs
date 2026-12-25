@@ -2,21 +2,35 @@ use calloop::{
     LoopHandle,
     timer::{TimeoutAction, Timer},
 };
-use std::{cell::Cell, rc::Rc, time::Duration};
+use std::{
+    cell::{Cell, RefCell},
+    rc::{Rc, Weak},
+    time::Duration,
+};
 
 #[derive(Default)]
 pub(super) struct GpuRecovery(Rc<Cell<bool>>);
 
 impl GpuRecovery {
-    pub(super) fn schedule(
+    pub(super) fn schedule<C: 'static, W: 'static>(
         &self,
         handle: &LoopHandle<'_, ()>,
-        wake_windows: impl FnMut() + 'static,
+        client: Weak<RefCell<C>>,
+        windows: fn(&C) -> Vec<W>,
+        wake: fn(&W),
     ) {
         self.arm(
             handle,
             Timer::from_duration(Duration::from_millis(350)),
-            wake_windows,
+            move || {
+                let Some(client) = client.upgrade() else {
+                    return;
+                };
+                let windows = windows(&client.borrow());
+                for window in windows {
+                    wake(&window);
+                }
+            },
         );
     }
 

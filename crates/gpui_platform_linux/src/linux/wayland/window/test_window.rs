@@ -57,7 +57,7 @@ impl WaylandWindow {
             outputs: FxHashMap::default(),
             display: None,
             globals,
-            renderer: None,
+            common: WindowState::new(None, WindowVisibility::Visible),
             is_bgr: false,
             has_horizontal_subpixels: true,
             is_movable: true,
@@ -72,20 +72,13 @@ impl WaylandWindow {
             buffer_scale: None,
             ime_focus: None,
             decorations: WindowDecorations::Client,
-            background_appearance: WindowBackgroundAppearance::Opaque,
             fullscreen: false,
             maximized: false,
-            visibility: WindowVisibility::Visible,
-            buffer_release: None,
             tiling: Tiling::default(),
             window_bounds: bounds,
             was_untiled: false,
             client,
             handle: WindowHandle::<Empty>::new(WindowId::from(id)).into(),
-            active: false,
-            hovered: false,
-            pressed_buttons: PressedButtons::default(),
-            redraw_requested: false,
             presentation: PresentationState::Unpresented,
             pending_frame_callback: None,
             in_progress_configure: None,
@@ -96,14 +89,12 @@ impl WaylandWindow {
             window_controls: WindowControls::default(),
             client_inset: None,
             client_corner_radii: Corners::default(),
-            a11y: LinuxA11yAdapter::default(),
         };
         Self(WaylandWindowStatePtr {
             state: Rc::new(RefCell::new(state)),
-            callbacks: Rc::default(),
+            events: Rc::default(),
             frame_loop: Rc::new(Cell::new(FrameLoop::Unconfigured)),
             frame_ping,
-            accepted_content: Rc::default(),
         })
     }
 }
@@ -157,7 +148,7 @@ fn a_closed_window_leaves_the_accessibility_tree_while_one_opened_from_it_is_ope
     let second = client.open_window_of_kind(WindowKind::Normal, Some(&first));
     let is_accessible = |window: &WaylandWindowStatePtr| {
         let state = window.state.borrow();
-        state.a11y.is_initialized()
+        state.common.a11y.is_initialized()
     };
     assert!(is_accessible(&first.0));
 
@@ -178,14 +169,14 @@ fn a11y_init_syncs_existing_focus_and_updates_focus_before_callbacks() {
         action: Box::new(|_| {}),
         deactivation: Box::new(|| {}),
     });
-    assert_eq!(window.borrow().a11y.last_focus, Some(true));
+    assert_eq!(window.borrow().common.a11y.last_focus, Some(true));
 
     let observed_in_callback = Rc::new(RefCell::new(Vec::new()));
     let state_ptr = window.0.clone();
     window.on_active_status_change(Box::new({
         let observed = observed_in_callback.clone();
         move |active| {
-            let a11y_focus = state_ptr.state.borrow().a11y.last_focus;
+            let a11y_focus = state_ptr.state.borrow().common.a11y.last_focus;
             observed.borrow_mut().push((active, a11y_focus));
             if !active {
                 state_ptr.set_focused(true);
@@ -195,8 +186,8 @@ fn a11y_init_syncs_existing_focus_and_updates_focus_before_callbacks() {
 
     window.0.set_focused(false);
     assert_eq!(*observed_in_callback.borrow(), vec![(false, Some(false))]);
-    assert!(window.borrow().active);
-    assert_eq!(window.borrow().a11y.last_focus, Some(true));
+    assert!(window.borrow().common.active);
+    assert_eq!(window.borrow().common.a11y.last_focus, Some(true));
 }
 
 #[test]
@@ -220,7 +211,7 @@ fn a11y_update_window_bounds_reports_scaled_wayland_size_with_zero_origin() {
             .0
             .set_size_and_scale(Some(size(px(800.), px(600.))), Some(scale));
         window.a11y_update_window_bounds();
-        assert_eq!(window.borrow().a11y.last_bounds, Some(expected));
+        assert_eq!(window.borrow().common.a11y.last_bounds, Some(expected));
     }
 }
 
@@ -528,9 +519,9 @@ fn a_configure_that_changes_nothing_draws_no_frame() {
     let present = || {
         let mut state = window.0.state.borrow_mut();
         state.presentation = PresentationState::Presented;
-        state.redraw_requested = false;
+        state.common.redraw_requested = false;
     };
-    let redraws = || window.0.state.borrow().redraw_requested;
+    let redraws = || window.0.state.borrow().common.redraw_requested;
     send_toplevel_configure(&window, 800, 600, &[], 1);
     present();
 
@@ -820,7 +811,7 @@ fn a_window_draws_again_after_a_frame_that_lost_the_gpu() {
                 display: std::ptr::null_mut(),
             };
             let renderer = WgpuRenderer::new(context, &handle, config, None).unwrap();
-            window.borrow_mut().renderer = Some(Renderer::Wgpu(renderer));
+            window.borrow_mut().common.renderer = Some(Renderer::Wgpu(renderer));
         }
     }));
 
@@ -868,7 +859,7 @@ fn a_resize_ends_with_its_state_or_after_a_pause() {
     let is_resizing = || window.borrow().resize_pause.is_some();
     let resize = |width, states: &[xdg_toplevel::State], serial| {
         window.borrow_mut().resize_throttle = false;
-        window.borrow_mut().redraw_requested = false;
+        window.borrow_mut().common.redraw_requested = false;
         send_toplevel_configure(&window, width, 600, states, serial);
     };
     let resizing = xdg_toplevel::State::Resizing;
@@ -889,7 +880,7 @@ fn a_resize_ends_with_its_state_or_after_a_pause() {
     }
 
     resize(950, &[resizing], 10);
-    window.borrow_mut().redraw_requested = false;
+    window.borrow_mut().common.redraw_requested = false;
     let deadline = Instant::now() + 20 * RESIZE_PAUSE;
     while is_resizing() {
         assert!(Instant::now() < deadline, "the resize never ended");
@@ -953,6 +944,7 @@ pub(in crate::linux::wayland) enum FieldHook {
 
 pub(in crate::linux::wayland) struct Field {
     name: &'static str,
+    marked: bool,
     typed: Rc<RefCell<Vec<String>>>,
     hook: Option<(FieldHook, Box<dyn FnOnce()>)>,
 }
@@ -963,7 +955,12 @@ impl Field {
         typed: Rc<RefCell<Vec<String>>>,
         hook: Option<(FieldHook, Box<dyn FnOnce()>)>,
     ) -> Self {
-        Self { name, typed, hook }
+        Self {
+            name,
+            marked: false,
+            typed,
+            hook,
+        }
     }
 
     fn fire(&mut self, hook: FieldHook) {
@@ -1000,7 +997,7 @@ impl InputHandler for Field {
         _: &mut gpui::App,
     ) -> Option<std::ops::Range<usize>> {
         self.fire(FieldHook::Marked);
-        None
+        self.marked.then_some(0..1)
     }
 
     fn text_for_range(
@@ -1020,6 +1017,7 @@ impl InputHandler for Field {
         _: &mut gpui::Window,
         _: &mut gpui::App,
     ) {
+        self.marked = false;
         self.typed
             .borrow_mut()
             .push(format!("{} {text}", self.name));
@@ -1034,9 +1032,12 @@ impl InputHandler for Field {
         _: &mut gpui::Window,
         _: &mut gpui::App,
     ) {
+        self.marked = true;
     }
 
-    fn unmark_text(&mut self, _: &mut gpui::Window, _: &mut gpui::App) {}
+    fn unmark_text(&mut self, _: &mut gpui::Window, _: &mut gpui::App) {
+        self.marked = false;
+    }
 
     fn bounds_for_range(
         &mut self,
@@ -1055,6 +1056,38 @@ impl InputHandler for Field {
         _: &mut gpui::App,
     ) -> Option<usize> {
         None
+    }
+}
+
+#[gpui::test]
+fn a_dialog_allows_composition_to_end_but_blocks_new_text(cx: &mut gpui::TestAppContext) {
+    let client = TestClient::connect();
+    let test_window = cx.add_window(|_, _| Empty);
+    for end in [ImeInput::UnmarkText, ImeInput::DeleteText] {
+        let mut window = client.open_window();
+        let typed = Rc::new(RefCell::new(Vec::new()));
+        let field = Field::new("field", typed.clone(), None);
+        window.set_input_handler(
+            test_window
+                .update(cx, |_, window, cx| {
+                    PlatformInputHandler::new(window.to_async(cx), Box::new(field))
+                })
+                .unwrap(),
+        );
+        window
+            .0
+            .handle_ime(ImeInput::SetMarkedText("a".into(), None));
+        assert!(window.0.is_marked());
+        let dialog = client.open_window_of_kind(WindowKind::Dialog, Some(&window));
+        window.0.add_child(dialog.0.surface().id(), true);
+        window.0.handle_ime(ImeInput::InsertText("b".into()));
+        assert!(typed.borrow().is_empty());
+        window.0.handle_ime(end);
+        assert!(!window.0.is_marked());
+        window
+            .0
+            .handle_ime(ImeInput::SetMarkedText("c".into(), None));
+        assert!(!window.0.is_marked());
     }
 }
 
@@ -1263,13 +1296,14 @@ fn a_hidden_window_gives_back_its_buffers() {
         let mut state = window.borrow_mut();
         let cpu_surface = WaylandCpuSurface::new(state.surface.clone(), state.globals.clone());
         let device_size = state.bounds.to_device_pixels(state.scale).size;
-        state.renderer = Some(Renderer::new_cpu(cpu_surface, device_size, true));
+        state.common.renderer = Some(Renderer::new_cpu(cpu_surface, device_size, true));
     }
 
-    let waits = || window.borrow().buffer_release.is_some();
+    let waits = || window.borrow().common.buffer_release.is_some();
     let has_buffers = || {
         let mut state = window.borrow_mut();
         state
+            .common
             .renderer
             .as_mut()
             .and_then(Renderer::cpu_surface)
@@ -1279,6 +1313,7 @@ fn a_hidden_window_gives_back_its_buffers() {
     let buffer_ids = || {
         let mut state = window.borrow_mut();
         state
+            .common
             .renderer
             .as_mut()
             .and_then(Renderer::cpu_surface)
@@ -1320,7 +1355,7 @@ fn a_hidden_window_gives_back_its_buffers() {
     assert!(has_buffers());
     let (buffer_id, pool_id) = buffer_ids()[0];
 
-    window.borrow_mut().redraw_requested = false;
+    window.borrow_mut().common.redraw_requested = false;
     window
         .0
         .release_buffers_after(Duration::ZERO, &mut window.borrow_mut());
@@ -1342,7 +1377,7 @@ fn a_hidden_window_gives_back_its_buffers() {
     assert!(!attaches.is_empty());
     assert!(attaches.iter().all(|arguments| arguments[0] != 0));
 
-    window.borrow_mut().buffer_release = None;
+    window.borrow_mut().common.buffer_release = None;
     window.draw_if_changed(&scene);
     assert!(has_buffers());
     assert!(waits());
@@ -1355,7 +1390,7 @@ fn a_hidden_window_gives_back_its_buffers() {
     let state = Rc::downgrade(&window.0.state);
     let ptr = window.0.clone();
     drop(window);
-    assert!(ptr.state.borrow().buffer_release.is_none());
+    assert!(ptr.state.borrow().common.buffer_release.is_none());
     drop(ptr);
     client.dispatch();
     assert!(state.upgrade().is_none());
@@ -1369,10 +1404,10 @@ fn show_cancels_buffer_release_for_a_hidden_window() {
     window
         .0
         .release_buffers_after(HIDDEN_WINDOW_KEEPS_BUFFERS, &mut window.borrow_mut());
-    assert!(window.borrow().buffer_release.is_some());
+    assert!(window.borrow().common.buffer_release.is_some());
 
     window.0.show();
-    assert!(window.borrow().buffer_release.is_none());
+    assert!(window.borrow().common.buffer_release.is_none());
     assert_eq!(window.0.frame_loop.get(), FrameLoop::Scheduled);
 }
 

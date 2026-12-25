@@ -8,7 +8,6 @@ use std::{
 };
 
 use calloop::ping::Ping;
-use futures::channel::oneshot::Receiver;
 use gpui_util::collections::FxHashMap;
 
 use raw_window_handle as rwh;
@@ -36,18 +35,17 @@ use wayland_protocols_wlr::layer_shell::v1::client::zwlr_layer_surface_v1;
 use super::cpu_surface::WaylandCpuSurface;
 use crate::linux::wayland::{display::WaylandDisplay, serial::SerialKind};
 use crate::linux::{
-    ComposeField, Globals, ImeInput, LinuxA11yAdapter, Output, PendingActivation, Renderer,
-    RendererContext, TitlebarDoubleClick, WaylandClientStatePtr, get_window,
-    platform::PressedButtons, reaches_blocked_window,
+    Globals, ImeInput, Output, PendingActivation, Renderer, RendererContext, TitlebarDoubleClick,
+    WaylandClientStatePtr, get_window,
+    window::{HIDDEN_WINDOW_KEEPS_BUFFERS, WindowEvents, WindowState},
 };
 use gpui::{
-    AnyWindowHandle, BackdropEffect, Bounds, Capslock, Corners, Decorations, DevicePixels,
-    EffectBuild, EffectState, ExternalContentKinds, ExternalDragPayload, FileDropEvent, FocusId,
-    FrameRequestSource, GpuSpecs, InputRegion, Modifiers, Pixels, PlatformAtlas, PlatformDisplay,
-    PlatformFrameSignal, PlatformInput, PlatformInputHandler, PlatformWindow, Point, PromptButton,
-    PromptLevel, RequestFrameOptions, ResizeEdge, Scene, Size, Task, Tiling, WindowAppearance,
-    WindowBackgroundAppearance, WindowBounds, WindowCallbacks, WindowControls, WindowDecorations,
-    WindowKind, WindowParams, WindowVisibility,
+    AnyWindowHandle, Bounds, Capslock, Corners, Decorations, DevicePixels, ExternalDragPayload,
+    FocusId, FrameRequestSource, InputRegion, Modifiers, Pixels, PlatformDisplay,
+    PlatformFrameSignal, PlatformInput, PlatformInputHandler, PlatformWindow, Point,
+    RequestFrameOptions, ResizeEdge, Scene, Size, Task, Tiling, WindowAppearance,
+    WindowBackgroundAppearance, WindowBounds, WindowControls, WindowDecorations, WindowKind,
+    WindowParams, WindowVisibility,
     layer_shell::{Anchor, LayerShellNotSupportedError},
     point,
     popup::PopupOptions,
@@ -150,9 +148,9 @@ pub(super) struct WaylandWindowState {
     outputs: FxHashMap<ObjectId, Option<Output>>,
     display: Option<(ObjectId, Output)>,
     globals: Globals,
-    /// Taken when the window is dropped. Its GPU objects use the Wayland connection, so they
-    /// mustn't outlive the window, which a display mode switch relies on.
-    renderer: Option<Renderer<WaylandCpuSurface>>,
+    /// The renderer is taken when the window is dropped. Its GPU objects use the Wayland
+    /// connection, so they mustn't outlive the window, which a display mode switch relies on.
+    common: WindowState<WaylandCpuSurface>,
     /// Whether the renderer draws text for subpixels in the order blue, green, red.
     is_bgr: bool,
     /// Whether the panel has the horizontal subpixels that text is drawn for. An output that says
@@ -173,12 +171,8 @@ pub(super) struct WaylandWindowState {
     buffer_scale: Option<i32>,
     ime_focus: Option<FocusId>,
     decorations: WindowDecorations,
-    background_appearance: WindowBackgroundAppearance,
     fullscreen: bool,
     maximized: bool,
-    /// `Hidden` while the `xdg_toplevel` `suspended` state (xdg-shell v6) is set.
-    visibility: WindowVisibility,
-    buffer_release: Option<Task<()>>,
     tiling: Tiling,
     /// The last bounds the window had while neither tiled, maximized nor fullscreen.
     window_bounds: Bounds<Pixels>,
@@ -187,10 +181,6 @@ pub(super) struct WaylandWindowState {
     was_untiled: bool,
     client: WaylandClientStatePtr,
     handle: AnyWindowHandle,
-    active: bool,
-    hovered: bool,
-    pressed_buttons: PressedButtons,
-    redraw_requested: bool,
     presentation: PresentationState,
     pending_frame_callback: Option<wl_callback::WlCallback>,
     in_progress_configure: Option<InProgressConfigure>,
@@ -202,7 +192,6 @@ pub(super) struct WaylandWindowState {
     window_controls: WindowControls,
     client_inset: Option<Pixels>,
     client_corner_radii: Corners<Pixels>,
-    a11y: LinuxA11yAdapter,
 }
 
 const MAX_UNANSWERED_RESIZES: usize = 16;
@@ -222,8 +211,6 @@ fn toplevel_scale(numerator: u32) -> f32 {
 
 /// How long a window has to keep its size until its buffers get that size again.
 const RESIZE_PAUSE: Duration = Duration::from_millis(300);
-
-const HIDDEN_WINDOW_KEEPS_BUFFERS: Duration = Duration::from_secs(30);
 
 fn set_crop(
     viewport: Option<&wp_viewport::WpViewport>,
@@ -758,10 +745,9 @@ impl WaylandSurfaceState {
 #[derive(Clone)]
 pub(crate) struct WaylandWindowStatePtr {
     state: Rc<RefCell<WaylandWindowState>>,
-    callbacks: Rc<WindowCallbacks>,
+    events: Rc<WindowEvents>,
     frame_loop: Rc<Cell<FrameLoop>>,
     frame_ping: Ping,
-    accepted_content: Rc<Cell<ExternalContentKinds>>,
 }
 
 impl WaylandWindowState {
@@ -862,7 +848,7 @@ impl WaylandWindowState {
             globals,
             outputs: FxHashMap::default(),
             display: None,
-            renderer: Some(renderer),
+            common: WindowState::new(Some(renderer), WindowVisibility::Visible),
             is_bgr: false,
             has_horizontal_subpixels: true,
             is_movable: options.is_movable,
@@ -876,11 +862,8 @@ impl WaylandWindowState {
             buffer_scale: None,
             ime_focus: None,
             decorations: WindowDecorations::Client,
-            background_appearance: WindowBackgroundAppearance::Opaque,
             fullscreen: false,
             maximized: false,
-            visibility: WindowVisibility::Visible,
-            buffer_release: None,
             tiling: Tiling::default(),
             window_bounds: bounds,
             was_untiled: false,
@@ -891,30 +874,18 @@ impl WaylandWindowState {
             client,
             appearance,
             handle,
-            active: false,
-            hovered: false,
-            pressed_buttons: PressedButtons::default(),
-            redraw_requested: false,
             presentation: PresentationState::Unpresented,
             pending_frame_callback: None,
             in_progress_window_controls: None,
             window_controls: WindowControls::default(),
             client_inset: None,
             client_corner_radii: Corners::default(),
-            a11y: LinuxA11yAdapter::default(),
         })
     }
 
     pub(super) fn is_transparent(&self) -> bool {
         self.decorations == WindowDecorations::Client
-            || self.background_appearance != WindowBackgroundAppearance::Opaque
-    }
-
-    fn release_buffers(&mut self) {
-        if let Some(renderer) = &mut self.renderer {
-            renderer.release_buffers();
-            self.redraw_requested = true;
-        }
+            || self.common.background_appearance != WindowBackgroundAppearance::Opaque
     }
 
     /// Follows the subpixels of the window's output. Returns whether their order changed.
@@ -934,7 +905,7 @@ impl WaylandWindowState {
         if mem::replace(&mut self.is_bgr, is_bgr) == is_bgr {
             return had_horizontal_subpixels != has_horizontal_subpixels;
         }
-        if let Some(renderer) = &mut self.renderer {
+        if let Some(renderer) = &mut self.common.renderer {
             renderer.set_subpixel_layout(is_bgr);
         }
         true
@@ -1214,10 +1185,9 @@ impl Drop for WaylandWindow {
             client.move_press(&state.surface, below);
         }
 
-        state.renderer.take();
-        state.buffer_release = None;
+        state.common.drop_renderer();
         // A window that was opened from this one keeps the state alive.
-        state.a11y.clear();
+        state.common.a11y.clear();
 
         // Destroy blur first, this has no dependencies.
         if let Some(blur) = &state.kde_blur {
@@ -1333,10 +1303,9 @@ impl WaylandWindow {
                 params,
                 parent,
             )?)),
-            callbacks: Rc::default(),
+            events: Rc::default(),
             frame_loop: Rc::new(Cell::new(frame_loop)),
             frame_ping,
-            accepted_content: Rc::default(),
         });
 
         // The parent ignores input while a dialog is open, so only add one that opened.
@@ -1364,7 +1333,17 @@ impl WaylandWindow {
     }
 }
 
+impl std::ops::Deref for WaylandWindowStatePtr {
+    type Target = WindowEvents;
+
+    fn deref(&self) -> &Self::Target {
+        &self.events
+    }
+}
+
 impl WaylandWindowStatePtr {
+    crate::linux::window::window_methods!(WaylandWindowState);
+
     pub(crate) fn handle(&self) -> AnyWindowHandle {
         self.state.borrow().handle
     }
@@ -1506,11 +1485,6 @@ impl WaylandWindowStatePtr {
         state.children.insert(child, blocking);
     }
 
-    /// What other applications can drop on the window besides files.
-    pub(super) fn accepted_content(&self) -> ExternalContentKinds {
-        self.accepted_content.get()
-    }
-
     pub(crate) fn is_blocked(&self) -> bool {
         let state = self.state.borrow();
         state.children.values().any(|&blocking| blocking)
@@ -1531,7 +1505,7 @@ impl WaylandWindowStatePtr {
             // GPUI may throttle this tick without calling draw, so leave the request
             // latched until a draw actually reaches the renderer.
             (
-                state.redraw_requested,
+                state.common.redraw_requested,
                 state.presentation.requires_presentation(),
             )
         };
@@ -1559,11 +1533,7 @@ impl WaylandWindowStatePtr {
         let mut state = self.state.borrow_mut();
 
         // A frame that lost the GPU may not have reached the compositor, which then never calls back.
-        if state
-            .renderer
-            .as_ref()
-            .is_some_and(|renderer| renderer.device_lost())
-        {
+        if state.common.needs_gpu_recovery() {
             self.frame_loop.set(FrameLoop::Parked);
             state.client.schedule_gpu_recovery();
             return;
@@ -1594,10 +1564,11 @@ impl WaylandWindowStatePtr {
             return;
         }
 
-        if frame_loop == FrameLoop::RescheduleRequested || state.redraw_requested {
+        if frame_loop == FrameLoop::RescheduleRequested || state.common.redraw_requested {
             // As in `draw_if_changed`, the compositor paces a frame that had nothing to draw, for
             // example while an animation waits for its next step.
-            if state.presentation == PresentationState::Presented && !state.redraw_requested {
+            if state.presentation == PresentationState::Presented && !state.common.redraw_requested
+            {
                 state.request_frame_callback();
                 self.frame_loop.set(FrameLoop::AwaitingCallback);
                 return;
@@ -1636,14 +1607,6 @@ impl WaylandWindowStatePtr {
         }
     }
 
-    pub(super) fn needs_gpu_recovery(&self) -> bool {
-        self.state
-            .borrow()
-            .renderer
-            .as_ref()
-            .is_some_and(|renderer| renderer.device_lost())
-    }
-
     pub(super) fn wake_gpu_recovery(&self) {
         if !self.needs_gpu_recovery() {
             return;
@@ -1666,7 +1629,7 @@ impl WaylandWindowStatePtr {
 
     #[cfg(test)]
     pub(super) fn redraws(&self) -> bool {
-        self.state.borrow().redraw_requested
+        self.state.borrow().common.redraw_requested
     }
 
     pub(crate) fn is_configured(&self) -> bool {
@@ -1699,35 +1662,26 @@ impl WaylandWindowStatePtr {
         self.state.borrow().limit_size();
     }
 
-    fn keep_buffers_while(&self, visibility: WindowVisibility, state: &mut WaylandWindowState) {
-        if visibility.is_visible() {
-            state.buffer_release = None;
-        } else {
-            self.release_buffers_after(HIDDEN_WINDOW_KEEPS_BUFFERS, state);
-        }
-    }
-
     fn release_buffers_after(&self, delay: Duration, state: &mut WaylandWindowState) {
         let window = self.clone();
-        let executor = &state.globals.executor;
-        let delay = executor.background_executor().timer(delay);
-        state.buffer_release = Some(executor.spawn(async move {
-            delay.await;
-            let mut state = window.state.borrow_mut();
-            state.release_buffers();
-            if let Some(backend) = state.surface.backend().upgrade() {
-                let connection = wayland_client::Connection::from_backend(backend);
-                connection.flush().ok();
-            }
-        }));
+        state
+            .common
+            .release_buffers_after(&state.globals.executor, delay, move || {
+                let mut state = window.state.borrow_mut();
+                state.common.release_buffers();
+                if let Some(backend) = state.surface.backend().upgrade() {
+                    let connection = wayland_client::Connection::from_backend(backend);
+                    connection.flush().ok();
+                }
+            });
     }
 
     /// Draws the first frame of a window that was opened with `show: false`.
     fn show(&self) {
         {
             let mut state = self.state.borrow_mut();
-            if state.visibility.is_visible() {
-                state.buffer_release = None;
+            if state.common.visibility.is_visible() {
+                state.common.buffer_release = None;
             }
         }
         match self.frame_loop.get() {
@@ -1740,23 +1694,10 @@ impl WaylandWindowStatePtr {
         }
     }
 
-    pub(super) fn request_redraw(&self) {
-        self.state.borrow_mut().redraw_requested = true;
-        self.schedule_frame();
-    }
-
-    /// Draws the window without what the GPU had, because it may have lost that.
-    pub(super) fn upload_again(&self) {
-        if let Some(renderer) = &mut self.state.borrow_mut().renderer {
-            renderer.forget_uploads();
-        }
-        self.request_redraw();
-    }
-
     pub(super) fn update_ime_enabled(&self) {
         let client = {
             let state = self.state.borrow();
-            if !state.active {
+            if !state.common.active {
                 return;
             }
             state.client.clone()
@@ -1773,7 +1714,7 @@ impl WaylandWindowStatePtr {
             .unwrap_or((false, None));
         let refocused = {
             let mut state = self.state.borrow_mut();
-            if !state.active {
+            if !state.common.active {
                 return;
             }
             mem::replace(&mut state.ime_focus, focus) != focus
@@ -1815,8 +1756,8 @@ impl WaylandWindowStatePtr {
             state.fullscreen = configure.fullscreen;
             state.maximized = configure.maximized;
             state.tiling = configure.tiling;
-            let visibility_changed = state.visibility != configure.visibility;
-            state.visibility = configure.visibility;
+            let visibility_changed = state.common.visibility != configure.visibility;
+            state.common.visibility = configure.visibility;
             // При интерактивном resize заданный размер ограничивает геометрию.
             if configure.maximized
                 || configure.fullscreen
@@ -1897,13 +1838,13 @@ impl WaylandWindowStatePtr {
         state.set_window_geometry(state.bounds.size);
 
         if from_frame {
-            state.redraw_requested = true;
+            state.common.redraw_requested = true;
             update_window(state);
         } else {
             let initial_configure = self.frame_loop.get() == FrameLoop::Unconfigured;
             // A compositor also configures a window for what it doesn't draw, such as the focus.
             let shown_already = !looks_different
-                && !state.redraw_requested
+                && !state.common.redraw_requested
                 && !state.resize_throttle
                 && state.unanswered_resizes.is_empty()
                 && !state.presentation.requires_presentation();
@@ -1930,7 +1871,7 @@ impl WaylandWindowStatePtr {
             {
                 let mut state = self.state.borrow_mut();
                 if let Some(window_controls) = state.in_progress_window_controls.take() {
-                    state.redraw_requested |= state.window_controls != window_controls;
+                    state.common.redraw_requested |= state.window_controls != window_controls;
                     state.window_controls = window_controls;
 
                     drop(state);
@@ -2216,12 +2157,7 @@ impl WaylandWindowStatePtr {
     }
 
     pub(crate) fn handle_ime(&self, ime: ImeInput) {
-        if self.is_blocked() {
-            return;
-        }
-        self.callbacks
-            .input_handler
-            .with(|input_handler| ime.dispatch(input_handler));
+        self.events.handle_ime(ime, self.is_blocked());
     }
 
     /// Whether the focused field accepts composition. Password fields do not.
@@ -2239,22 +2175,8 @@ impl WaylandWindowStatePtr {
             .flatten()
     }
 
-    fn is_marked(&self) -> bool {
-        self.callbacks
-            .input_handler
-            .query(|input_handler| input_handler.marked_text_range().is_some())
-            .unwrap_or(false)
-    }
-
     pub(super) fn content_hint(&self) -> ContentHint {
         self.state.borrow().content_hint
-    }
-
-    pub(crate) fn compose_field(&self) -> ComposeField {
-        self.callbacks
-            .input_handler
-            .query(ComposeField::new)
-            .unwrap_or_default()
     }
 
     pub(crate) fn get_ime_area(&self) -> Option<Bounds<Pixels>> {
@@ -2284,7 +2206,7 @@ impl WaylandWindowStatePtr {
                 state.scale = scale;
             }
             let device_bounds = state.bounds.to_device_pixels(state.scale);
-            if let Some(renderer) = &mut state.renderer {
+            if let Some(renderer) = &mut state.common.renderer {
                 renderer.update_drawable_size(device_bounds.size);
             }
             (state.bounds.size, state.scale)
@@ -2316,11 +2238,12 @@ impl WaylandWindowStatePtr {
         // The part is given in buffer pixels, which needs a buffer scale of 1.
         let can_crop = state.viewport.is_some() && state.fractional_scale.is_some();
         let on_processor = state
+            .common
             .renderer
             .as_mut()
             .is_some_and(|renderer| renderer.cpu_surface().is_some());
         let is_resizing = is_resizing && can_crop && !on_processor;
-        if let Some(renderer) = &mut state.renderer {
+        if let Some(renderer) = &mut state.common.renderer {
             renderer.set_resizing(is_resizing);
         }
         // Not every compositor says that a resize ended, so a pause ends it too.
@@ -2337,7 +2260,7 @@ impl WaylandWindowStatePtr {
         let was_resizing = mem::replace(&mut state.resize_pause, pause).is_some();
         if was_resizing && !is_resizing {
             // The next frame makes buffers of the window's size.
-            state.redraw_requested = true;
+            state.common.redraw_requested = true;
         }
     }
 
@@ -2376,59 +2299,19 @@ impl WaylandWindowStatePtr {
                 }
             }
         }
-        if let Some(callback) = self.callbacks.close.take() {
-            callback();
-        }
-    }
-
-    pub(crate) fn handle_input(&self, input: PlatformInput) {
-        let is_blocked = self.is_blocked();
-        let ends_press = {
-            let mut state = self.state.borrow_mut();
-            state.pressed_buttons.follow(&input, is_blocked)
-        };
-        let input = match input {
-            input if !is_blocked || ends_press => input,
-            input if reaches_blocked_window(&input, self.state.borrow().active) => input,
-            // A file drag can still leave a blocked window, which has to end the drag.
-            PlatformInput::FileDrop(FileDropEvent::Exited | FileDropEvent::Ended) => input,
-            // A dialog opened during the drag. The window takes no files, but the drag is over.
-            PlatformInput::FileDrop(
-                FileDropEvent::Submit { .. } | FileDropEvent::ContentSubmit { .. },
-            ) => PlatformInput::FileDrop(FileDropEvent::Exited),
-            _ => return,
-        };
-        if self.callbacks.dispatch_input(input.clone()) {
-            return;
-        }
-        if let PlatformInput::KeyDown(event) = input
-            && event.keystroke.modifiers.is_subset_of(&Modifiers::shift())
-            && let Some(key_char) = &event.keystroke.key_char
-        {
-            self.callbacks
-                .input_handler
-                .with(|input_handler| input_handler.replace_text_in_range(None, key_char));
-        }
+        self.events.close();
     }
 
     pub(crate) fn set_focused(&self, focus: bool) {
         {
             let mut state = self.state.borrow_mut();
-            if state.active == focus {
+            if state.common.active == focus {
                 return;
             }
-            state.active = focus;
-            state.a11y.update_focus(focus);
+            state.common.set_active(focus);
         }
         self.callbacks
             .active_status_change
-            .with(|callback| callback(focus));
-    }
-
-    pub(crate) fn set_hovered(&self, focus: bool) {
-        self.state.borrow_mut().hovered = focus;
-        self.callbacks
-            .hover_status_change
             .with(|callback| callback(focus));
     }
 
@@ -2483,12 +2366,6 @@ impl WaylandWindowStatePtr {
             .with(|callback| callback());
     }
 
-    pub(crate) fn set_button_layout(&self) {
-        self.callbacks
-            .button_layout_changed
-            .with(|callback| callback());
-    }
-
     pub(crate) fn primary_output_scale(&self) -> i32 {
         let mut state = self.state.borrow_mut();
         state.primary_output_scale().unwrap_or_else(|| {
@@ -2539,14 +2416,12 @@ impl rwh::HasDisplayHandle for WaylandWindow {
 }
 
 impl PlatformWindow for WaylandWindow {
+    crate::linux::window::platform_window_methods!();
+
     gpui::if_x11! {
         fn map_window(&mut self) -> anyhow::Result<()> {
             Ok(())
         }
-    }
-
-    fn bounds(&self) -> Bounds<Pixels> {
-        self.borrow().bounds
     }
 
     fn is_maximized(&self) -> bool {
@@ -2665,10 +2540,6 @@ impl PlatformWindow for WaylandWindow {
         self.borrow().scale
     }
 
-    fn appearance(&self) -> WindowAppearance {
-        self.borrow().appearance
-    }
-
     fn display(&self) -> Option<Rc<dyn PlatformDisplay>> {
         let state = self.borrow();
         // The compositor only names the window's output after mapping it. With
@@ -2715,10 +2586,10 @@ impl PlatformWindow for WaylandWindow {
             gpui::TextInputStateChange::FocusLost => {
                 let (active, client) = {
                     let mut state = self.borrow_mut();
-                    if state.active {
+                    if state.common.active {
                         state.ime_focus = None;
                     }
-                    (state.active, state.client.clone())
+                    (state.common.active, state.client.clone())
                 };
                 if active && client.ime_enabled() == Some(true) {
                     client.disable_ime();
@@ -2730,23 +2601,13 @@ impl PlatformWindow for WaylandWindow {
         }
     }
 
-    fn prompt(
-        &self,
-        _level: PromptLevel,
-        _msg: &str,
-        _detail: Option<&str>,
-        _answers: &[PromptButton],
-    ) -> Option<Receiver<usize>> {
-        None
-    }
-
     fn activate(&self) {
         self.0.activate();
     }
 
     fn request_attention(&self) {
         let state = self.borrow();
-        if state.active {
+        if state.common.active {
             return;
         }
         // A token asked for with no press's serial, as `activate` does when there was
@@ -2764,22 +2625,6 @@ impl PlatformWindow for WaylandWindow {
             token.set_surface(&state.surface);
             token.commit();
         }
-    }
-
-    fn is_active(&self) -> bool {
-        self.borrow().active
-    }
-
-    fn visibility(&self) -> WindowVisibility {
-        self.borrow().visibility
-    }
-
-    fn is_hovered(&self) -> bool {
-        self.borrow().hovered
-    }
-
-    fn get_title(&self) -> String {
-        self.borrow().title.clone()
     }
 
     fn set_title(&mut self, title: &str) {
@@ -2800,22 +2645,19 @@ impl PlatformWindow for WaylandWindow {
 
     fn set_background_appearance(&self, background_appearance: WindowBackgroundAppearance) {
         let mut state = self.borrow_mut();
-        if state.background_appearance == background_appearance {
+        if state.common.background_appearance == background_appearance {
             return;
         }
-        state.background_appearance = background_appearance;
+        state.common.background_appearance = background_appearance;
         update_window(state);
         self.0.request_redraw();
-    }
-
-    fn background_appearance(&self) -> WindowBackgroundAppearance {
-        self.borrow().background_appearance
     }
 
     fn is_subpixel_rendering_supported(&self) -> bool {
         let state = self.borrow();
         state.has_horizontal_subpixels
             && state
+                .common
                 .renderer
                 .as_ref()
                 .is_some_and(Renderer::supports_subpixel_text)
@@ -2875,15 +2717,12 @@ impl PlatformWindow for WaylandWindow {
         self.borrow().fullscreen
     }
 
-    fn callbacks(&self) -> Rc<WindowCallbacks> {
-        self.0.callbacks.clone()
-    }
-
     fn draw_if_changed(&self, scene: &Scene) -> gpui::DrawOutcome {
         let mut state = self.borrow_mut();
-        let unchanged = !state.redraw_requested
+        let unchanged = !state.common.redraw_requested
             && !state.presentation.requires_presentation()
             && state
+                .common
                 .renderer
                 .as_ref()
                 .is_some_and(|renderer| renderer.shows(scene));
@@ -2902,7 +2741,7 @@ impl PlatformWindow for WaylandWindow {
     fn draw(&self, scene: &Scene) -> gpui::DrawOutcome {
         let mut state = self.borrow_mut();
         let state = &mut *state;
-        let Some(renderer) = &mut state.renderer else {
+        let Some(renderer) = &mut state.common.renderer else {
             return gpui::DrawOutcome::Presented;
         };
 
@@ -2920,17 +2759,17 @@ impl PlatformWindow for WaylandWindow {
         if renderer.device_lost() {
             if let Err(error) = renderer.recover(&raw_window) {
                 crate::linux::gpu_recovery::GpuRecovery::log_attempt_error(&error);
-                state.redraw_requested = false;
+                state.common.redraw_requested = false;
                 state.client.schedule_gpu_recovery();
                 return gpui::DrawOutcome::Presented;
             }
 
-            state.redraw_requested = true;
+            state.common.redraw_requested = true;
             return gpui::DrawOutcome::Presented;
         }
 
         // Surface state changed during this GPUI tick is included in this presentation.
-        state.redraw_requested = false;
+        state.common.redraw_requested = false;
         if state.pending_frame_callback.is_none() {
             let callback = state.surface.frame(&state.globals.qh, state.surface.id());
             state.pending_frame_callback = Some(callback);
@@ -2954,12 +2793,12 @@ impl PlatformWindow for WaylandWindow {
         };
         let is_cpu = renderer.cpu_surface().is_some();
         if renderer.needs_redraw() {
-            state.redraw_requested = true;
+            state.common.redraw_requested = true;
         }
         if presented {
             state.presentation = PresentationState::Presented;
             self.0.frame_loop.set(FrameLoop::AwaitingCallback);
-            self.0.keep_buffers_while(state.visibility, state);
+            self.0.keep_buffers_while(state.common.visibility, state);
             gpui::DrawOutcome::Presented
         } else {
             state.presentation = state.presentation.failed();
@@ -2970,31 +2809,6 @@ impl PlatformWindow for WaylandWindow {
                 gpui::DrawOutcome::Presented
             }
         }
-    }
-
-    fn schedule_frame(&self) {
-        self.0.schedule_frame();
-    }
-
-    #[cfg(feature = "test-support")]
-    fn render_to_image(&self, scene: &Scene) -> anyhow::Result<gpui::BgraImage> {
-        use anyhow::Context as _;
-
-        let mut state = self.borrow_mut();
-        let background = state.background_appearance;
-        state
-            .renderer
-            .as_mut()
-            .context("the window's renderer was dropped")?
-            .render_to_image(scene, background)
-    }
-
-    fn sprite_atlas(&self) -> Rc<dyn PlatformAtlas> {
-        self.borrow()
-            .renderer
-            .as_ref()
-            .expect("the renderer is only taken when the window is dropped")
-            .sprite_atlas()
     }
 
     fn show_window_menu(&self, position: Point<Pixels>) {
@@ -3023,10 +2837,6 @@ impl PlatformWindow for WaylandWindow {
 
     fn can_start_external_drag(&self) -> bool {
         true
-    }
-
-    fn accept_external_content(&self, kinds: ExternalContentKinds) {
-        self.0.accepted_content.set(kinds);
     }
 
     fn start_external_drag(&self, payload: &ExternalDragPayload) -> bool {
@@ -3155,32 +2965,10 @@ impl PlatformWindow for WaylandWindow {
 
     fn update_ime_position(&self, bounds: Bounds<Pixels>) {
         let state = self.borrow();
-        if !state.active {
+        if !state.common.active {
             return;
         }
         state.client.update_ime_position(bounds);
-    }
-
-    fn supports_backdrop_effects(&self) -> bool {
-        let state = self.borrow();
-        state
-            .renderer
-            .as_ref()
-            .is_some_and(|renderer| renderer.supports_backdrop_effects())
-    }
-
-    fn prepare_backdrop_effect(
-        &self,
-        effect: &BackdropEffect,
-    ) -> (EffectState, Option<EffectBuild>) {
-        match &self.borrow().renderer {
-            Some(renderer) => renderer.prepare_backdrop_effect(effect),
-            None => (EffectState::Building, None),
-        }
-    }
-
-    fn gpu_specs(&self) -> Option<GpuSpecs> {
-        self.borrow().renderer.as_ref()?.gpu_specs()
     }
 
     fn play_system_bell(&self) {
@@ -3195,21 +2983,12 @@ impl PlatformWindow for WaylandWindow {
         }
     }
 
-    fn a11y_init(&self, callbacks: gpui::A11yCallbacks) {
-        let mut state = self.borrow_mut();
-        let active = state.active;
-        state.a11y.init(callbacks, active);
-    }
-
-    fn a11y_tree_update(&self, tree_update: accesskit::TreeUpdate) {
-        self.borrow_mut().a11y.update_tree(tree_update);
-    }
-
     fn a11y_update_window_bounds(&self) {
         let mut state = self.borrow_mut();
         let (size, scale) = (state.bounds.size, state.scale);
         // Wayland doesn't tell where the window is, only how large it is.
         state
+            .common
             .a11y
             .update_bounds(Bounds::new(Point::default(), size), scale);
     }
@@ -3281,7 +3060,7 @@ fn add_rounded_rect(
 fn update_window(mut state: RefMut<WaylandWindowState>) {
     let opaque = !state.is_transparent();
 
-    if let Some(renderer) = &mut state.renderer {
+    if let Some(renderer) = &mut state.common.renderer {
         renderer.update_transparency(!opaque);
     }
 
@@ -3300,7 +3079,7 @@ fn update_window(mut state: RefMut<WaylandWindowState>) {
 
     // Client decorations include transparent shadows and antialiased corners,
     // so don't promise the compositor an opaque region.
-    if state.background_appearance == WindowBackgroundAppearance::Opaque
+    if state.common.background_appearance == WindowBackgroundAppearance::Opaque
         && state.decorations == WindowDecorations::Server
     {
         region.add(
@@ -3323,7 +3102,7 @@ fn update_window(mut state: RefMut<WaylandWindowState>) {
     // since KDE Plasma 6.7.
     // https://invent.kde.org/plasma/kwin/-/commit/7f9e0aa1cd2c2ab4fea1097800893b6f780089eb
     if let Some(ref background_effects_manager) = state.globals.background_effects_manager {
-        if state.background_appearance == WindowBackgroundAppearance::Blurred {
+        if state.common.background_appearance == WindowBackgroundAppearance::Blurred {
             if state.background_effects.is_none() {
                 log::debug!("Using ext-background-effect protocol");
                 let background_effects = background_effects_manager.get_background_effect(
@@ -3347,7 +3126,7 @@ fn update_window(mut state: RefMut<WaylandWindowState>) {
             background_effects.destroy();
         }
     } else if let Some(ref blur_manager) = state.globals.kde_blur_manager {
-        if state.background_appearance == WindowBackgroundAppearance::Blurred {
+        if state.common.background_appearance == WindowBackgroundAppearance::Blurred {
             if state.kde_blur.is_none() {
                 log::debug!("Using kde-blur protocol");
                 let blur = blur_manager.create(&state.surface, &state.globals.qh, ());

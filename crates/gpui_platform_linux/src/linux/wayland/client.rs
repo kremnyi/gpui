@@ -1137,24 +1137,18 @@ impl WaylandClientStatePtr {
     }
 
     pub(super) fn schedule_gpu_recovery(&self) {
-        let Some(client) = self.0.upgrade() else {
-            return;
-        };
-        let state = client.borrow();
-        self.arm_gpu_recovery(&state);
+        if let Some(client) = self.0.upgrade() {
+            self.arm_gpu_recovery(&client.borrow());
+        }
     }
 
     fn arm_gpu_recovery(&self, state: &WaylandClientState) {
-        let client = self.0.clone();
-        state.gpu_recovery.schedule(&state.loop_handle, move || {
-            let Some(client) = client.upgrade() else {
-                return;
-            };
-            let windows: Vec<_> = client.borrow().windows.values().cloned().collect();
-            for window in windows {
-                window.wake_gpu_recovery();
-            }
-        });
+        state.gpu_recovery.schedule(
+            &state.loop_handle,
+            self.0.clone(),
+            |client| client.windows.values().cloned().collect(),
+            WaylandWindowStatePtr::wake_gpu_recovery,
+        );
     }
 
     /// Reports that the outputs may have changed. The client state and
