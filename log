@@ -1,0 +1,81 @@
+    Updating crates.io index
+    Updating git repository `https://github.com/Veykril/async-task`
+ Downloading crates ...
+  Downloaded blocking v1.6.2
+   Compiling indexmap v2.14.2
+   Compiling percent-encoding v2.3.2
+   Compiling wgpu-core v31.0.1
+   Compiling wgpu v31.0.1
+   Compiling form_urlencoded v1.2.3
+   Compiling url v2.5.9
+   Compiling gpui_derive_refineable v0.3.0 (/home/runner/work/gpui/gpui/crates/refineable/derive_refineable)
+   Compiling async-task v4.8.0 (https://github.com/Veykril/async-task?rev=e91a66cfe9fbdbebe189d86a30d7957cececdc71#e91a66cf)
+   Compiling serde_json v1.0.157
+   Compiling naga-types v31.0.1
+   Compiling wgpu-types v31.0.1
+   Compiling naga v31.0.1
+   Compiling gpui v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui)
+   Compiling gpui_scheduler v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_scheduler)
+   Compiling blocking v1.6.2
+   Compiling tinytemplate v1.2.1
+   Compiling criterion v0.8.2
+   Compiling schemars v1.2.3
+   Compiling gpui_shared_string v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_shared_string)
+   Compiling gpui_bench_metrics v0.3.0 (/home/runner/work/gpui/gpui/crates/bench_metrics)
+   Compiling gpui_http_client v0.3.0 (/home/runner/work/gpui/gpui/crates/http_client)
+   Compiling gpui_refineable v0.3.0 (/home/runner/work/gpui/gpui/crates/refineable)
+   Compiling gpui_sum_tree v0.3.0 (/home/runner/work/gpui/gpui/crates/sum_tree)
+   Compiling gpui_util v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_util)
+   Compiling gpui-macros v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_macros)
+   Compiling unicode-properties v0.1.3
+   Compiling wgpu-naga-bridge v31.0.1
+   Compiling wgpu-hal v31.0.1
+   Compiling wgpu-core-deps-linux-android-bsd v31.0.1
+   Compiling gpui_renderer_wgpu v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_renderer_wgpu)
+    Finished `test` profile [unoptimized] target(s) in 27.45s
+────────────
+ Nextest run ID 79205a8f-e6d7-4dfa-ad89-0d7baa77f203 with nextest profile: default
+    Starting 6 tests across 1 binary (295 tests skipped)
+        PASS [   0.009s] (1/6) gpui_renderer_wgpu color_bitmap::tests::colored_outlines_come_before_a_bitmap
+        PASS [   0.013s] (2/6) gpui_renderer_wgpu color_bitmap::tests::channels_with_16_bits_look_like_those_with_8
+        PASS [   0.060s] (3/6) gpui_renderer_wgpu color_bitmap::tests::broken_bitmaps_are_not_drawn
+        PASS [   0.047s] (4/6) gpui_renderer_wgpu color_bitmap::tests::spans_are_in_order
+        PASS [   0.064s] (5/6) gpui_renderer_wgpu color_bitmap::tests::emoji_are_rasterized_from_color_bitmaps
+        PASS [   2.009s] (6/6) gpui_renderer_wgpu color_bitmap::tests::bitmaps_are_the_same_as_those_of_swash
+────────────
+     Summary [   2.010s] 6 tests run: 6 passed, 295 skipped
+info: component rustfmt is up to date
+info: component clippy is up to date
+crates/gpui_renderer_wgpu/benches/rasterize_emoji.rs
+crates/gpui_renderer_wgpu/src/color_bitmap.rs
+crates/gpui_renderer_wgpu/src/cosmic_text_system.rs
+    Checking percent-encoding v2.3.2
+   Compiling gpui_derive_refineable v0.3.0 (/home/runner/work/gpui/gpui/crates/refineable/derive_refineable)
+   Compiling gpui v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui)
+    Checking form_urlencoded v1.2.3
+    Checking url v2.5.9
+    Checking async-task v4.8.0 (https://github.com/Veykril/async-task?rev=e91a66cfe9fbdbebe189d86a30d7957cececdc71#e91a66cf)
+    Checking blocking v1.6.2
+    Checking gpui_sum_tree v0.3.0 (/home/runner/work/gpui/gpui/crates/sum_tree)
+    Checking gpui_util v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_util)
+    Checking serde_json v1.0.157
+    Checking naga-types v31.0.1
+    Checking wgpu-types v31.0.1
+    Checking naga v31.0.1
+    Checking gpui_refineable v0.3.0 (/home/runner/work/gpui/gpui/crates/refineable)
+    Checking gpui_scheduler v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_scheduler)
+   Compiling gpui-macros v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_macros)
+    Checking tinytemplate v1.2.1
+    Checking criterion v0.8.2
+    Checking schemars v1.2.3
+    Checking gpui_bench_metrics v0.3.0 (/home/runner/work/gpui/gpui/crates/bench_metrics)
+    Checking gpui_http_client v0.3.0 (/home/runner/work/gpui/gpui/crates/http_client)
+    Checking unicode-properties v0.1.3
+    Checking gpui_shared_string v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_shared_string)
+    Checking wgpu-naga-bridge v31.0.1
+    Checking wgpu-hal v31.0.1
+    Checking wgpu-core-deps-linux-android-bsd v31.0.1
+    Checking wgpu-core v31.0.1
+    Checking wgpu v31.0.1
+    Checking gpui_renderer_wgpu v0.3.0 (/home/runner/work/gpui/gpui/crates/gpui_renderer_wgpu)
+    Finished `dev` profile [unoptimized] target(s) in 15.05s
