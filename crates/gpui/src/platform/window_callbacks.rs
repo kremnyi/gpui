@@ -1,8 +1,9 @@
 use crate::{
-    DispatchEventResult, KeyDownEvent, NativeViewId, Pixels, PlatformInput, PlatformInputHandler,
-    Point, RequestFrameOptions, Size, WindowControlArea, WindowInsets, WindowVisibility,
+    DispatchEventResult, ForegroundExecutor, KeyDownEvent, NativeViewId, Pixels, PlatformInput,
+    PlatformInputHandler, Point, RequestFrameOptions, Size, WindowControlArea, WindowInsets,
+    WindowVisibility,
 };
-use std::cell::Cell;
+use std::{cell::Cell, rc::Rc};
 
 /// Keeps a callback that can call back into its owner.
 ///
@@ -142,15 +143,33 @@ impl WindowCallbacks {
         let result = self.input.with(|callback| callback(input));
         result.is_some_and(|result| !result.propagate)
     }
+
+    /// Reports what `visibility` returns after the running update, during which the system can
+    /// already tell a window of a change. GPUI ignores a visibility that it knows.
+    pub fn report_visibility(
+        self: &Rc<Self>,
+        executor: &ForegroundExecutor,
+        visibility: impl FnOnce() -> WindowVisibility + 'static,
+    ) {
+        let callbacks = self.clone();
+        executor
+            .spawn(async move {
+                let visibility = visibility();
+                callbacks
+                    .visibility_change
+                    .with(|callback| callback(visibility));
+            })
+            .detach();
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::FileDropEvent;
+    use crate::{FileDropEvent, TestAppContext};
     use std::{
+        cell::RefCell,
         panic::{AssertUnwindSafe, catch_unwind},
-        rc::Rc,
     };
 
     fn slot() -> CallbackSlot<&'static str> {
@@ -260,5 +279,29 @@ mod tests {
             }));
             assert_eq!(callbacks.dispatch_input(input()), !propagate);
         }
+    }
+    #[crate::test]
+    fn a_visibility_is_read_after_the_update(cx: &mut TestAppContext) {
+        let callbacks = Rc::new(WindowCallbacks::default());
+        let visibility = Rc::new(Cell::new(WindowVisibility::Visible));
+        let reported = Rc::new(RefCell::new(Vec::new()));
+        let report = || {
+            let visibility = visibility.clone();
+            callbacks.report_visibility(cx.foreground_executor(), move || visibility.get());
+        };
+        report();
+        callbacks.visibility_change.set(Box::new({
+            let reported = reported.clone();
+            move |visibility| reported.borrow_mut().push(visibility)
+        }));
+        visibility.set(WindowVisibility::Hidden);
+        assert!(reported.borrow().is_empty());
+        cx.run_until_parked();
+        assert_eq!(reported.take(), [WindowVisibility::Hidden]);
+
+        report();
+        callbacks.visibility_change.clear();
+        cx.run_until_parked();
+        assert!(reported.borrow().is_empty());
     }
 }

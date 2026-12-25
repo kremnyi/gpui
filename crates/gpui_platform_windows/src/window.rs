@@ -170,7 +170,7 @@ struct WindowsWindowState {
     touches: RefCell<Touches<()>>,
     scale_factor: Cell<f32>,
     restore_from_minimized: Cell<Option<Box<dyn FnMut(RequestFrameOptions)>>>,
-    minimized_buffer_release: RefCell<Option<Task<()>>>,
+    buffer_release: RefCell<BufferRelease>,
 
     callbacks: Rc<WindowCallbacks>,
     frame_signal: Arc<PlatformFrameSignal>,
@@ -194,7 +194,6 @@ struct WindowsWindowState {
     hovered: Cell<bool>,
     nc_button_pressed: Cell<bool>,
     mouse_tracking: Cell<Option<TRACKMOUSEEVENT_FLAGS>>,
-    last_visibility: Cell<Option<WindowVisibility>>,
     direct_manipulation: DirectManipulationHandler,
 
     renderer: RefCell<GraphicsRenderer>,
@@ -290,7 +289,7 @@ impl WindowsWindowState {
             touches: RefCell::new(Touches::default()),
             scale_factor: Cell::new(scale_factor),
             restore_from_minimized: Cell::new(restore_from_minimized),
-            minimized_buffer_release: RefCell::new(None),
+            buffer_release: RefCell::default(),
             min_size,
             callbacks,
             frame_signal: Arc::new(PlatformFrameSignal::new()),
@@ -311,7 +310,6 @@ impl WindowsWindowState {
             hovered: Cell::new(hovered),
             nc_button_pressed: Cell::new(false),
             mouse_tracking: Cell::new(None),
-            last_visibility: Cell::new(None),
             renderer: RefCell::new(renderer),
             force_render_pending: Cell::new(false),
             click_state,
@@ -603,7 +601,7 @@ impl WindowsWindowInner {
     fn unregister(&self) {
         self.state.pending_external_drag.take();
         self.resources.registry.remove(self.hwnd);
-        self.state.minimized_buffer_release.borrow_mut().take();
+        self.state.buffer_release.borrow_mut().cancel();
     }
 
     /// Whether the window is being presented: shown and not minimized, on a
@@ -1296,7 +1294,6 @@ impl PlatformWindow for WindowsWindow {
             "scale_factor": state.scale_factor.get(),
             "monitor_bounds": display.physical_bounds(),
             "restore": restore,
-            "last_visibility": state.last_visibility.get().map(|value| format!("{value:?}")),
             "frame_requested": state.frame_requested.load(Ordering::Relaxed),
             "force_render_pending": state.force_render_pending.get(),
         });
@@ -1640,13 +1637,6 @@ impl PlatformWindow for WindowsWindow {
 
     fn callbacks(&self) -> Rc<WindowCallbacks> {
         self.state.callbacks.clone()
-    }
-
-    fn on_visibility_change(&self, callback: Box<dyn FnMut(WindowVisibility)>) {
-        self.state
-            .last_visibility
-            .set(Some(self.inner.visibility()));
-        self.state.callbacks.visibility_change.set(callback);
     }
 
     fn draw_if_changed(&self, scene: &Scene) -> gpui::DrawOutcome {
