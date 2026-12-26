@@ -2209,7 +2209,10 @@ mod display_mode_tests {
 
     type Scenario = fn(&mut AsyncApp) -> futures::future::LocalBoxFuture<'_, ()>;
 
-    pub(super) fn run_app(platform: Rc<LinuxPlatform>, scenario: Scenario) {
+    pub(super) fn run_app(
+        platform: Rc<LinuxPlatform>,
+        scenario: impl FnOnce(&mut AsyncApp) -> futures::future::LocalBoxFuture<'_, ()> + 'static,
+    ) {
         let completed = Rc::new(Cell::new(false));
         Application::with_platform(platform)
             .with_quit_mode(QuitMode::Explicit)
