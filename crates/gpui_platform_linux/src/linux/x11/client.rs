@@ -81,6 +81,10 @@ pub(crate) const XINPUT_ALL_DEVICES: xinput::DeviceId = 0;
 /// terminology is both archaic and unclear.
 pub(crate) const XINPUT_ALL_DEVICE_GROUPS: xinput::DeviceId = 1;
 
+/// How long to handle events before frames, timers and foreground tasks get their turn. Input can
+/// arrive as fast as it is handled, and then the queue never gets empty.
+const EVENT_TIME_SLICE: Duration = Duration::from_millis(4);
+
 const GPUI_X11_SCALE_FACTOR_ENV: &str = "GPUI_X11_SCALE_FACTOR";
 
 pub(crate) struct WindowRef {
@@ -192,6 +196,8 @@ pub(crate) struct X11ClientState {
     /// Long-lived sources this client registered on the loop, removed when its
     /// [`X11Connection`] drops.
     registrations: Vec<RegistrationToken>,
+    /// Whether the event loop is about to handle the events that didn't fit in a time slice.
+    resumes_events: bool,
     /// The environment this connection was made in, without its activation token.
     graphical_environment: GraphicalEnvironment,
 
@@ -526,6 +532,7 @@ impl X11Connection {
             RefCell::new(X11ClientState {
                 this: X11ClientStatePtr(this.clone()),
                 registrations: Vec::new(),
+                resumes_events: false,
                 graphical_environment: GraphicalEnvironment {
                     activation_token: None,
                     ..environment.clone()
@@ -688,6 +695,7 @@ impl X11Client {
     }
 
     fn process_x11_events(&self, xcb_connection: &XCBConnection) -> Result<(), EventHandlerError> {
+        let started_at = Instant::now();
         loop {
             let mut events = Vec::new();
             let mut windows_to_refresh = FxHashSet::default();
@@ -749,6 +757,13 @@ impl X11Client {
                             _ => {
                                 if let Some(release_event) = last_key_release.take() {
                                     events.push(release_event);
+                                }
+                                // Many moves can queue up while a frame is drawn.
+                                if let Event::XinputMotion(motion) = &event
+                                    && let Some(Event::XinputMotion(last)) = events.last()
+                                    && supersedes_motion(motion, last)
+                                {
+                                    events.pop();
                                 }
                                 events.push(event);
                             }
@@ -840,8 +855,37 @@ impl X11Client {
                     });
                 }
             }
+
+            if started_at.elapsed() >= EVENT_TIME_SLICE {
+                self.resume_events_later();
+                break;
+            }
         }
         Ok(())
+    }
+
+    /// Handles more events once the event loop has run what else is due. The connection may have
+    /// read them along with a reply, so its socket doesn't wake the loop.
+    fn resume_events_later(&self) {
+        let mut state = self.0.borrow_mut();
+        if state.resumes_events {
+            return;
+        }
+        let this = state.this.clone();
+        let timer =
+            state
+                .loop_handle
+                .insert_source(calloop::timer::Timer::immediate(), move |_, (), _| {
+                    if let Some(client) = this.get_client() {
+                        let mut state = client.0.borrow_mut();
+                        state.resumes_events = false;
+                        let xcb_connection = state.xcb_connection.clone();
+                        drop(state);
+                        client.process_x11_events(&xcb_connection).log_err();
+                    }
+                    calloop::timer::TimeoutAction::Drop
+                });
+        state.resumes_events = timer.map_err(|err| err.error).log_err().is_some();
     }
 
     pub(crate) fn enable_ime(&self) {
@@ -2221,6 +2265,24 @@ impl X11ClientState {
     }
 }
 
+/// Whether only the second of two consecutive motions matters. The axes after the first two are
+/// those of scrolling, where every motion counts.
+fn supersedes_motion(motion: &xinput::MotionEvent, last: &xinput::MotionEvent) -> bool {
+    let moves_pointer = motion
+        .valuator_mask
+        .first()
+        .is_some_and(|axes| axes & 3 != 0);
+    let mut last_axes = last.valuator_mask.iter().copied();
+    let last_scrolls =
+        last_axes.next().is_some_and(|axes| axes & !3 != 0) || last_axes.any(|axes| axes != 0);
+    moves_pointer
+        && !last_scrolls
+        && motion.event == last.event
+        && motion.sourceid == last.sourceid
+        && motion.button_mask == last.button_mask
+        && motion.mods.effective == last.mods.effective
+}
+
 // Adapted from:
 // https://docs.rs/winit/0.29.11/src/winit/platform_impl/linux/x11/monitor.rs.html#103-111
 pub(crate) fn mode_refresh_rate(mode: &randr::ModeInfo) -> Duration {
@@ -2917,6 +2979,32 @@ mod tests {
             xi2_position(120 << 16, -(4 << 16), 2.0),
             point(px(60.), px(-2.))
         );
+    }
+
+    #[test]
+    fn a_pointer_move_replaces_only_a_plain_move() {
+        let motion = |axes: u32| xinput::MotionEvent {
+            valuator_mask: vec![axes],
+            button_mask: vec![0],
+            ..Default::default()
+        };
+        // Pointer axes are 0 and 1. The axes after them scroll.
+        assert!(supersedes_motion(&motion(0b11), &motion(0b01)));
+        assert!(supersedes_motion(&motion(0b111), &motion(0b11)));
+        assert!(!supersedes_motion(&motion(0b11), &motion(0b100)));
+        assert!(!supersedes_motion(&motion(0b11), &motion(0b111)));
+        assert!(!supersedes_motion(&motion(0b100), &motion(0b11)));
+
+        let pressed = xinput::MotionEvent {
+            button_mask: vec![1 << 1],
+            ..motion(0b11)
+        };
+        assert!(!supersedes_motion(&pressed, &motion(0b11)));
+        let other_window = xinput::MotionEvent {
+            event: 1,
+            ..motion(0b11)
+        };
+        assert!(!supersedes_motion(&other_window, &motion(0b11)));
     }
 
     #[test]

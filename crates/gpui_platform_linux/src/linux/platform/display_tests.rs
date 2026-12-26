@@ -78,6 +78,9 @@ async fn exercise_display(cx: &mut AsyncApp) {
         check_pointer(handle, &mut received, cx).await;
         #[cfg(feature = "x11")]
         check_xdnd_position(handle, &mut received, cx).await;
+        check_queued_pointer_moves(cx).await;
+        #[cfg(feature = "x11")]
+        check_frames_during_pointer_moves(cx).await;
         check_minimize_without_unmapping(cx).await;
     }
     handle
@@ -380,6 +383,139 @@ async fn check_xdnd_position(
     connection.flush().unwrap();
     // Keep the source connected until GPUI reports the last position on leave.
     assert_eq!(events.next().await, Some(Event::Drag(at, false)));
+}
+
+struct PointerProbe(Rc<dyn Fn(&'static str, Point<i32>)>);
+
+impl Render for PointerProbe {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        let report = self.0.clone();
+        let report = move |kind, position, window: &Window| {
+            report(kind, device_point(position, window.scale_factor()));
+        };
+        gpui::canvas(
+            |_, _, _| (),
+            move |_, _, window, _| {
+                window.on_mouse_event({
+                    let report = report.clone();
+                    move |event: &gpui::MouseMoveEvent, phase, window, _| {
+                        if phase.bubble() {
+                            report("move", event.position, window);
+                        }
+                    }
+                });
+                window.on_mouse_event({
+                    let report = report.clone();
+                    move |event: &gpui::MouseDownEvent, phase, window, _| {
+                        if phase.bubble() {
+                            report("press", event.position, window);
+                        }
+                    }
+                });
+                window.on_mouse_event(move |event: &gpui::MouseUpEvent, phase, window, _| {
+                    if phase.bubble() {
+                        report("release", event.position, window);
+                    }
+                });
+            },
+        )
+        .size_full()
+    }
+}
+
+// A fast mouse moves several times while the app handles one move or draws a frame.
+async fn check_queued_pointer_moves(cx: &mut AsyncApp) {
+    let (send, mut events) = mpsc::unbounded();
+    let handle = open_window(cx, point(px(440.), px(40.)), move |_| {
+        PointerProbe(Rc::new(move |kind, position| {
+            let _ = send.unbounded_send((kind, position.x));
+        }))
+    })
+    .await;
+    let id = x11_window(handle, cx);
+    let xdotool = |steps: &str| {
+        let steps = steps.replace("mousemove", &format!("mousemove --window {id}"));
+        #[allow(
+            clippy::disallowed_methods,
+            reason = "the app has to be busy while the input arrives"
+        )]
+        let status = std::process::Command::new("xdotool")
+            .args(steps.split_whitespace())
+            .status();
+        assert!(status.unwrap().success());
+    };
+    xdotool("mousemove 10 50");
+    while events.next().await != Some(("move", 10)) {}
+
+    xdotool(
+        "mousemove 20 50 mousemove 30 50 mousedown 1 mousemove 40 50 mousemove 50 50 \
+         mouseup 1 mousemove 60 50",
+    );
+    for expected in [
+        ("move", 30),
+        ("press", 30),
+        ("move", 50),
+        ("release", 50),
+        ("move", 60),
+    ] {
+        assert_eq!(events.next().await, Some(expected));
+    }
+    handle
+        .update(cx, |_, window, _| window.remove_window())
+        .unwrap();
+}
+
+#[cfg(feature = "x11")]
+async fn check_frames_during_pointer_moves(cx: &mut AsyncApp) {
+    use x11rb::{protocol::xproto::ConnectionExt as _, wrapper::ConnectionExt as _};
+
+    const MAX_MOVES: usize = 5000;
+    let (connection, _) = x11rb::connect(None).unwrap();
+    let target = Rc::new(Cell::new(x11rb::NONE));
+    let moves = Rc::new(Cell::new(0));
+    let move_pointer = {
+        let target = target.clone();
+        move |x| {
+            connection
+                .warp_pointer(x11rb::NONE, target.get(), 0, 0, 0, 0, x, 50)
+                .unwrap()
+                .check()
+                .unwrap();
+            // By the time of another reply, the server has sent the move to the window.
+            connection.sync().unwrap();
+        }
+    };
+    let move_pointer = Rc::new(move_pointer);
+    let handle = open_window(cx, point(px(440.), px(40.)), {
+        let (moves, move_pointer) = (moves.clone(), move_pointer.clone());
+        move |_| {
+            PointerProbe(Rc::new(move |_, _| {
+                // The pointer moves on before the app has handled this move.
+                if moves.get() < MAX_MOVES {
+                    moves.set(moves.get() + 1);
+                    move_pointer(50 + (moves.get() % 2) as i16);
+                }
+            }))
+        }
+    })
+    .await;
+    target.set(x11_window(handle, cx).parse().unwrap());
+
+    let (send, frame) = oneshot::channel();
+    handle
+        .update(cx, |_, window, _| {
+            let moves = moves.clone();
+            window.on_next_frame(move |_, _| {
+                let _ = send.send(moves.replace(MAX_MOVES));
+            });
+        })
+        .unwrap();
+    move_pointer(10);
+    let moves = frame.await.unwrap();
+    assert!(moves < MAX_MOVES, "no frame during {moves} pointer moves");
+    handle
+        .update(cx, |_, window, _| window.remove_window())
+        .unwrap();
 }
 
 struct CountRenders(Rc<Cell<usize>>);
