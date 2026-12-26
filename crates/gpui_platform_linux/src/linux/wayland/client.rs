@@ -1260,10 +1260,21 @@ impl WaylandConnection {
             .context("failed to receive initial Wayland state")
             .log_err();
 
+        let backend = conn.backend();
         client.register_source(
             handle.insert_source(WaylandSource::new(conn, event_queue), {
                 let mut client = pointer;
-                move |_, queue, _| queue.dispatch_pending(&mut client)
+                move |_, queue, _| {
+                    let dispatched = queue.dispatch_pending(&mut client)?;
+                    if dispatched == 0 {
+                        // When a request doesn't fit into the full socket, libwayland before 1.23
+                        // gives up the connection with `WouldBlock`. `dispatch_pending` ignores
+                        // that error, and `WaylandSource` takes it for a temporary one, so the
+                        // event loop would wake up for the unread socket forever.
+                        return Ok(backend.dispatch_inner_queue()?);
+                    }
+                    Ok(dispatched)
+                }
             }),
             "failed to register Wayland connection source",
         )?;
@@ -3284,9 +3295,115 @@ impl Dispatch<XdgDialogV1, ()> for WaylandClientStatePtr {
 
 #[cfg(test)]
 mod tests {
-    use std::{cell::Cell, fs::OpenOptions, io::Write as _};
+    use std::{
+        cell::Cell,
+        fs::OpenOptions,
+        io::{self, Read as _, Write as _},
+        thread,
+    };
+
+    use calloop::EventLoop;
 
     use super::*;
+
+    /// Attaches a client to a compositor played by a thread. The returned socket is the
+    /// compositor's end, which nobody reads any more.
+    fn attach_to_test_compositor(
+        event_loop: &EventLoop<'static, ()>,
+    ) -> (WaylandConnection, UnixStream) {
+        let (client, compositor) = UnixStream::pair().expect("socket pair");
+        let compositor = thread::spawn(move || answer_attach(compositor));
+        let (common, _, _) = LinuxCommon::new(event_loop.get_signal());
+        let connection = WaylandConnection::attach(
+            event_loop.handle(),
+            Rc::new(RefCell::new(common)),
+            &GraphicalEnvironment::default(),
+            Some(client),
+            None,
+        )
+        .expect("attach to the test compositor");
+        let compositor = compositor.join().expect("compositor thread");
+        (connection, compositor.expect("compositor socket"))
+    }
+
+    /// Announces the required globals and answers the two round trips of `attach`.
+    fn answer_attach(mut socket: UnixStream) -> io::Result<UnixStream> {
+        const WL_DISPLAY: u32 = 1;
+        const SYNC: u32 = 0;
+        const GET_REGISTRY: u32 = 1;
+        const GLOBALS: [(&[u8], u32); 4] = [
+            (b"wl_compositor\0\0\0", 6),
+            (b"wl_shm\0\0", 1),
+            (b"wl_seat\0", 7),
+            (b"xdg_wm_base\0", 6),
+        ];
+
+        let mut round_trips = 0;
+        while round_trips < 2 {
+            let mut header = [0; 8];
+            socket.read_exact(&mut header)?;
+            let [object, size_and_opcode] = [0, 4].map(|at| {
+                u32::from_ne_bytes([header[at], header[at + 1], header[at + 2], header[at + 3]])
+            });
+            let mut arguments = vec![0; (size_and_opcode >> 16) as usize - header.len()];
+            socket.read_exact(&mut arguments)?;
+            if object != WL_DISPLAY {
+                continue;
+            }
+            let new_object =
+                u32::from_ne_bytes([arguments[0], arguments[1], arguments[2], arguments[3]]);
+            match size_and_opcode & 0xffff {
+                SYNC => {
+                    send_event(&mut socket, new_object, 0, &0u32.to_ne_bytes())?;
+                    round_trips += 1;
+                }
+                GET_REGISTRY => {
+                    for (name, (interface, version)) in (1u32..).zip(GLOBALS) {
+                        let nul_terminated = interface.iter().position(|byte| *byte == 0);
+                        let length = nul_terminated.map_or(0, |nul| nul as u32 + 1);
+                        let mut global = [name, length].map(u32::to_ne_bytes).concat();
+                        global.extend(interface);
+                        global.extend(version.to_ne_bytes());
+                        send_event(&mut socket, new_object, 0, &global)?;
+                    }
+                }
+                _ => {}
+            }
+        }
+        Ok(socket)
+    }
+
+    fn send_event(
+        socket: &mut UnixStream,
+        object: u32,
+        opcode: u32,
+        arguments: &[u8],
+    ) -> io::Result<()> {
+        let size = arguments.len() as u32 + 8;
+        let mut message = [object, size << 16 | opcode].map(u32::to_ne_bytes).concat();
+        message.extend(arguments);
+        socket.write_all(&message)
+    }
+
+    #[test]
+    fn event_loop_ends_when_libwayland_gives_up_a_full_socket() {
+        let mut event_loop = EventLoop::try_new().expect("event loop");
+        let (connection, mut compositor) = attach_to_test_compositor(&event_loop);
+        let globals = connection.0.borrow().globals.clone();
+
+        // More than the socket holds.
+        let region = globals.compositor.create_region(&globals.qh, ());
+        for _ in 0..50_000 {
+            region.add(0, 0, 1, 1);
+        }
+        let capabilities = wl_seat::Capability::Keyboard.bits().to_ne_bytes();
+        let seat = globals.seat.id().protocol_id();
+        send_event(&mut compositor, seat, 0, &capabilities).expect("send capabilities");
+
+        let ended = (0..3).any(|_| event_loop.dispatch(Duration::ZERO, &mut ()).is_err());
+        // Since 1.23, libwayland queues what doesn't fit, so the client still gets the event.
+        assert!(ended || connection.0.borrow().wl_keyboard.is_some());
+    }
 
     #[test]
     fn ascii_ranges_map_one_to_one() {
