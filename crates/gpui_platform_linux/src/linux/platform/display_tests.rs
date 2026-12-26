@@ -18,18 +18,23 @@ mod compose;
 #[test]
 #[ignore = "requires a private display and input devices"]
 fn isolated_display_input_and_clipboard() {
-    run_app(Rc::new(LinuxPlatform::new(WindowingModes::all())), |cx| {
+    let platform = Rc::new(LinuxPlatform::new(WindowingModes::all()));
+    run_app(platform.clone(), move |cx| {
         Box::pin(async move {
             let timeout = cx.background_executor().timer(Duration::from_secs(30));
             futures::select! {
-                _ = exercise_display(cx).fuse() => {},
+                _ = exercise_display(&platform, cx).fuse() => {},
                 _ = timeout.fuse() => panic!("timed out waiting for display events"),
             }
         })
     });
 }
 
-async fn exercise_display(cx: &mut AsyncApp) {
+#[cfg_attr(
+    not(feature = "x11"),
+    allow(unused_variables, reason = "only an X11 check uses the platform")
+)]
+async fn exercise_display(platform: &LinuxPlatform, cx: &mut AsyncApp) {
     // Neither --ignored nor the window manager opt-in authorizes global input.
     let compositor = cx.update(|cx| cx.compositor_name());
     let display = match compositor {
@@ -78,6 +83,8 @@ async fn exercise_display(cx: &mut AsyncApp) {
         check_pointer(handle, &mut received, cx).await;
         #[cfg(feature = "x11")]
         check_xdnd_position(handle, &mut received, cx).await;
+        #[cfg(feature = "x11")]
+        check_unreadable_keymap(platform, handle, &mut received, cx).await;
         check_minimize_without_unmapping(cx).await;
     }
     handle
@@ -380,6 +387,36 @@ async fn check_xdnd_position(
     connection.flush().unwrap();
     // Keep the source connected until GPUI reports the last position on leave.
     assert_eq!(events.next().await, Some(Event::Drag(at, false)));
+}
+
+// Reading the keymap takes several requests, and it fails if another program changes the keymap in
+// between. A keyboard that doesn't exist can't be read either.
+#[cfg(feature = "x11")]
+async fn check_unreadable_keymap(
+    platform: &LinuxPlatform,
+    handle: WindowHandle<Probe>,
+    events: &mut mpsc::UnboundedReceiver<Event>,
+    cx: &mut AsyncApp,
+) {
+    let replace_keyboard = |id| {
+        let connection = platform.connection.borrow();
+        let super::DisplayConnection::X11(connection) = &*connection else {
+            panic!("expected an X11 connection");
+        };
+        std::mem::replace(&mut connection.0.borrow_mut().xkb_device_id, id)
+    };
+    let keyboard = replace_keyboard(127);
+    // Loads the keymap of the display again, which notifies GPUI.
+    let status = Command::new("setxkbmap")
+        .args(["-layout", "us", "-variant", "intl"])
+        .status()
+        .await
+        .unwrap();
+    assert!(status.success());
+    press_keys(handle, &["F8"], cx).await;
+    assert_eq!(events.next().await, Some(Event::Down("f8".into(), false)));
+    assert_eq!(events.next().await, Some(Event::Up("f8".into())));
+    replace_keyboard(keyboard);
 }
 
 struct CountRenders(Rc<Cell<usize>>);
