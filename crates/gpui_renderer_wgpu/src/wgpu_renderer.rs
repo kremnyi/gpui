@@ -24,6 +24,8 @@ use std::sync::{Arc, OnceLock};
 
 const INSTANCE_TEXTURE_TEXEL_SIZE: u64 = 16;
 
+#[cfg(any(target_os = "android", test))]
+mod android_cache;
 mod window_surface;
 use window_surface::WindowSurface;
 
@@ -189,6 +191,8 @@ pub(crate) struct SharedPipelines {
     effects: Arc<Mutex<effect::EffectPipelines>>,
     #[cfg(not(target_family = "wasm"))]
     ahead: Arc<CompileAhead>,
+    #[cfg(target_os = "android")]
+    cache: Option<Arc<android_cache::Cache>>,
 }
 
 /// The one thread of a device that compiles pipelines before a frame needs them.
@@ -198,6 +202,8 @@ pub(crate) struct SharedPipelines {
 #[cfg(not(target_family = "wasm"))]
 #[derive(Default)]
 struct CompileAhead {
+    #[cfg(target_os = "android")]
+    updates: OnceLock<std::sync::mpsc::SyncSender<()>>,
     thread: OnceLock<Option<std::thread::JoinHandle<()>>>,
     stop: Arc<AtomicBool>,
 }
@@ -206,6 +212,8 @@ struct CompileAhead {
 impl Drop for CompileAhead {
     fn drop(&mut self) {
         self.stop.store(true, Ordering::Relaxed);
+        #[cfg(target_os = "android")]
+        self.updates.take();
         if let Some(Some(thread)) = self.thread.take()
             && thread.join().is_err()
         {
@@ -215,6 +223,29 @@ impl Drop for CompileAhead {
 }
 
 impl SharedPipelines {
+    #[cfg(not(target_family = "wasm"))]
+    pub(crate) fn for_device(_device: &wgpu::Device) -> Self {
+        Self {
+            #[cfg(target_os = "android")]
+            cache: android_cache::Cache::open(_device).map(Arc::new),
+            ..Self::default()
+        }
+    }
+
+    fn cache(&self) -> Option<&wgpu::PipelineCache> {
+        #[cfg(target_os = "android")]
+        return self.cache.as_ref().map(|cache| &cache.raw);
+        #[cfg(not(target_os = "android"))]
+        None
+    }
+
+    fn pipeline_created(&self) {
+        #[cfg(target_os = "android")]
+        if let Some(updates) = self.ahead.updates.get() {
+            let _ = updates.try_send(());
+        }
+    }
+
     fn get_or_create(
         &self,
         key: PipelineKey,
@@ -222,7 +253,13 @@ impl SharedPipelines {
     ) -> wgpu::RenderPipeline {
         // Compile outside the lock, so that a frame waits only for a pipeline it draws with.
         let pipeline = Arc::clone(self.scene.lock().entry(key).or_default());
-        pipeline.get_or_init(create).clone()
+        pipeline
+            .get_or_init(|| {
+                let pipeline = create();
+                self.pipeline_created();
+                pipeline
+            })
+            .clone()
     }
 }
 
@@ -1069,6 +1106,8 @@ impl WgpuPipelines {
                 scene: Arc::clone(&self.shared.scene),
                 effects: Arc::clone(&self.shared.effects),
                 ahead: Arc::default(),
+                #[cfg(target_os = "android")]
+                cache: self.shared.cache.clone(),
             };
             let mut pipelines = Self::new(
                 device,
@@ -1083,10 +1122,21 @@ impl WgpuPipelines {
             let rest = PipelineMask::ALL.without(self.compiled);
             let device = device.clone();
             let layouts = layouts.clone();
+            #[cfg(target_os = "android")]
+            let updates = self.shared.cache.as_ref().map(|_| {
+                let (send, receive) = std::sync::mpsc::sync_channel(1);
+                _ = ahead.updates.set(send);
+                receive
+            });
             std::thread::Builder::new()
                 .name("gpui pipelines".to_owned())
                 .spawn(move || {
                     pipelines.ensure(&device, &layouts, rest);
+                    #[cfg(target_os = "android")]
+                    if let (Some(cache), Some(updates)) = (pipelines.shared.cache.take(), updates) {
+                        drop((pipelines, device, layouts));
+                        cache.save_updates(updates);
+                    }
                 })
                 .inspect_err(|error| log::warn!("Failed to compile pipelines ahead: {error}"))
                 .ok()
@@ -1172,6 +1222,7 @@ impl WgpuPipelines {
         let depth_format = self.depth_format;
 
         let shared = self.shared.clone();
+        let cache = shared.cache();
         let pipeline_key = |name, target: &wgpu::ColorTargetState| PipelineKey {
             name,
             color_target: target.clone(),
@@ -1233,7 +1284,7 @@ impl WgpuPipelines {
                         }),
                         multisample: wgpu::MultisampleState::default(),
                         multiview_mask: None,
-                        cache: None,
+                        cache,
                     })
                 })
             };
@@ -1503,7 +1554,7 @@ impl WgpuPipelines {
                         }),
                         multisample: wgpu::MultisampleState::default(),
                         multiview_mask: None,
-                        cache: None,
+                        cache,
                     })
                 })
             };
@@ -2035,11 +2086,7 @@ impl WgpuRendererCore {
 
         Self {
             custom: Default::default(),
-            effects: effect::Effects::new(
-                &context.adapter,
-                &device,
-                Arc::clone(&context.pipelines().effects),
-            ),
+            effects: effect::Effects::new(&context.adapter, &device, context.pipelines().clone()),
             resources: WgpuResources {
                 device,
                 queue,

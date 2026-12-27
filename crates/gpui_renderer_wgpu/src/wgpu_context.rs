@@ -440,6 +440,7 @@ impl WgpuContext {
         );
         let backend = WgpuBackend::Native(adapter.get_info().backend);
 
+        let pipelines = SharedPipelines::for_device(&device);
         Self {
             instance,
             adapter,
@@ -449,7 +450,7 @@ impl WgpuContext {
             dual_source_blending,
             color_texture_format,
             errors,
-            pipelines: SharedPipelines::default(),
+            pipelines,
         }
     }
 
@@ -588,6 +589,10 @@ impl WgpuContext {
         {
             required_features |= adapter.features()
                 & (wgpu::Features::TIMESTAMP_QUERY | wgpu::Features::PIPELINE_STATISTICS_QUERY);
+        }
+        #[cfg(target_os = "android")]
+        {
+            required_features |= adapter.features() & wgpu::Features::PIPELINE_CACHE;
         }
         // Backdrop effects ship shaders in 16-bit floats for GPUs that have them.
         required_features |= adapter.features() & wgpu::Features::SHADER_F16;

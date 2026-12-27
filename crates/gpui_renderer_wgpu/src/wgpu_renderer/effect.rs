@@ -77,7 +77,7 @@ pub(super) struct Effects {
     builds_in_background: bool,
     warned_unsupported: bool,
     warned_unreadable: bool,
-    pipelines: Arc<Mutex<EffectPipelines>>,
+    shared: SharedPipelines,
     sampler: Option<wgpu::Sampler>,
     views: FxHashMap<(wgpu::Texture, Option<u32>), wgpu::TextureView>,
     groups: FxHashMap<GroupKey, (wgpu::BindGroup, u64)>,
@@ -248,7 +248,7 @@ impl Effects {
     pub(super) fn new(
         adapter: &wgpu::Adapter,
         device: &wgpu::Device,
-        pipelines: Arc<Mutex<EffectPipelines>>,
+        shared: SharedPipelines,
     ) -> Self {
         let flags = adapter.get_downlevel_capabilities().flags;
         let limits = device.limits();
@@ -261,7 +261,7 @@ impl Effects {
             builds_in_background: adapter.get_info().backend != wgpu::Backend::Gl,
             warned_unsupported: false,
             warned_unreadable: false,
-            pipelines,
+            shared,
             sampler: None,
             views: Default::default(),
             groups: Default::default(),
@@ -318,7 +318,7 @@ impl Effects {
         let mut evicted = self.pool.begin_frame(IDLE_FRAMES);
         self.images
             .retain(|_, image| image.owner.strong_count() > 0);
-        self.pipelines.lock().release_programs();
+        self.shared.effects.lock().release_programs();
         if !has_effects {
             evicted |= self.pool.trim_unprotected();
         }
@@ -531,7 +531,7 @@ impl Effects {
                 }
             }
             let wanted = self.wanted(frame_format, textures, image, step)?;
-            pipelines.push(wanted.pipeline(&self.pipelines, device)?);
+            pipelines.push(wanted.pipeline(&self.shared, device)?);
         }
         Ok(pipelines)
     }
@@ -667,7 +667,7 @@ impl Effects {
         ) {
             return (gpui::EffectState::Failed(format!("{error:#}").into()), None);
         }
-        let mut pipelines = self.pipelines.lock();
+        let mut pipelines = self.shared.effects.lock();
         let mut missing = Vec::new();
         for wanted in wanted {
             match pipelines.get(&wanted.key) {
@@ -686,7 +686,7 @@ impl Effects {
         if missing.is_empty() {
             return (gpui::EffectState::Building, None);
         }
-        let shared = Arc::clone(&self.pipelines);
+        let shared = self.shared.clone();
         let device = device.clone();
         let build = move || {
             for wanted in missing {
@@ -1324,22 +1324,24 @@ impl EffectPipelines {
 
 impl WantedPipeline {
     /// Returns the pipeline, and builds it if it doesn't exist. Other threads can use the cache meanwhile.
-    fn pipeline(
-        self,
-        pipelines: &Mutex<EffectPipelines>,
-        device: &wgpu::Device,
-    ) -> Result<Pipeline> {
+    fn pipeline(self, shared: &SharedPipelines, device: &wgpu::Device) -> Result<Pipeline> {
+        let pipelines = &shared.effects;
         if let Some(pipeline) = pipelines.lock().get(&self.key) {
             return pipeline.clone().map_err(anyhow::Error::msg);
         }
         let pipeline = self
             .module(pipelines, device)
             .and_then(|module| match &self.key {
-                PipelineKey::Draw(key) => draw_pipeline(device, self.source.label(), &module, key),
+                PipelineKey::Draw(key) => {
+                    draw_pipeline(device, self.source.label(), &module, key, shared.cache())
+                }
                 PipelineKey::Compute(key) => {
-                    compute_pipeline(device, self.source.label(), &module, key)
+                    compute_pipeline(device, self.source.label(), &module, key, shared.cache())
                 }
             });
+        if pipeline.is_ok() {
+            shared.pipeline_created();
+        }
         let mut pipelines = pipelines.lock();
         pipelines.watch(&self.source);
         pipelines.building.remove(&self.key);
@@ -1377,6 +1379,7 @@ fn compute_pipeline(
     label: &str,
     module: &wgpu::ShaderModule,
     (_, entry, entries): &ComputeKey,
+    cache: Option<&wgpu::PipelineCache>,
 ) -> Result<Pipeline, String> {
     checked(device, || {
         let (layout, bindings) = pipeline_layout(device, entries);
@@ -1386,7 +1389,7 @@ fn compute_pipeline(
             module,
             entry_point: Some(entry),
             compilation_options: Default::default(),
-            cache: None,
+            cache,
         });
         Pipeline::Compute(pipeline, bindings)
     })
@@ -1398,6 +1401,7 @@ fn draw_pipeline(
     label: &str,
     module: &wgpu::ShaderModule,
     (_, vertex, fragment, blend, format, entries): &DrawKey,
+    cache: Option<&wgpu::PipelineCache>,
 ) -> Result<Pipeline, String> {
     checked(device, || {
         let (layout, bindings) = pipeline_layout(device, entries);
@@ -1432,7 +1436,7 @@ fn draw_pipeline(
             depth_stencil: None,
             multisample: Default::default(),
             multiview_mask: None,
-            cache: None,
+            cache,
         });
         Pipeline::Draw(pipeline, bindings)
     })
@@ -2349,7 +2353,7 @@ mod tests {
         let mut second =
             WgpuHeadlessRenderer::with_context(first.context.clone(), first.core.target_format);
         let compiled = |window: &WgpuHeadlessRenderer| {
-            let pipelines = window.core.effects.pipelines.lock();
+            let pipelines = window.core.effects.shared.effects.lock();
             let shader = FILL.source.as_ptr() as usize;
             pipelines.draws.keys().filter(|key| key.0 == shader).count()
         };
@@ -2438,7 +2442,7 @@ mod tests {
             .map_err(|_| anyhow::anyhow!("the build failed"))?;
         let shader = Arc::as_ptr(&program) as usize;
         let built = |window: &WgpuHeadlessRenderer| {
-            let pipelines = window.core.effects.pipelines.lock();
+            let pipelines = window.core.effects.shared.effects.lock();
             pipelines.draws.keys().filter(|key| key.0 == shader).count()
         };
         assert_eq!(built(&renderer), 1);
@@ -2543,7 +2547,7 @@ mod tests {
         let shader = Arc::as_ptr(&program) as usize;
         let kept_shader = Arc::as_ptr(&kept) as usize;
         let cached = |renderer: &WgpuHeadlessRenderer, shader: usize| {
-            let pipelines = renderer.core.effects.pipelines.lock();
+            let pipelines = renderer.core.effects.shared.effects.lock();
             [
                 pipelines.programs.contains_key(&shader),
                 pipelines.modules.contains_key(&shader),
