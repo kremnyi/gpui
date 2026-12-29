@@ -12,7 +12,7 @@ use objc2_foundation::{
     NSDictionary, NSObject, NSObjectProtocol, NSRunLoop, NSRunLoopCommonModes, NSSet, NSString,
     NSUserActivity, NSUserActivityTypeBrowsingWeb,
 };
-use objc2_quartz_core::CADisplayLink;
+use objc2_quartz_core::{CADisplayLink, CAFrameRateRange};
 use objc2_ui_kit::{
     UIApplication, UIApplicationDelegate, UIApplicationLaunchOptionsKey, UIOpenURLContext, UIScene,
     UISceneConfiguration, UISceneConnectionOptions, UISceneDelegate, UISceneSession, UIWindowScene,
@@ -333,6 +333,9 @@ define_class!(
                 let display_link =
                     CADisplayLink::displayLinkWithTarget_selector(self, sel!(renderFrame:));
                 display_link.setPaused(true);
+                display_link.setPreferredFrameRateRange(preferred_frame_rate_range(
+                    scene.screen().maximumFramesPerSecond() as f32,
+                ));
                 display_link.addToRunLoop_forMode(
                     &NSRunLoop::mainRunLoop(),
                     NSRunLoopCommonModes,
@@ -397,6 +400,14 @@ define_class!(
     }
 );
 
+/// Asks for the screen's full rate. Without a range, iOS runs a display link at 60 Hz on
+/// 120 Hz iPhones, even if the app's `Info.plist` sets `CADisableMinimumFrameDurationOnPhone`.
+fn preferred_frame_rate_range(screen_maximum: f32) -> CAFrameRateRange {
+    // Apple recommends 80 to 120 Hz for content that needs the full rate of a 120 Hz screen.
+    let minimum = screen_maximum.min(80.);
+    CAFrameRateRange::new(minimum, screen_maximum, screen_maximum)
+}
+
 impl SceneDelegate {
     fn platform_for_scene(&self, scene: &UIScene) -> Option<Rc<IosPlatformState>> {
         let platform = self.ivars().upgrade()?;
@@ -443,6 +454,18 @@ mod tests {
         unrelated.setWebpageURL(Some(&url));
         state.continue_user_activity(&unrelated);
         assert_eq!(*received.borrow(), vec![url_string.to_string()]);
+    }
+
+    #[test]
+    fn display_link_prefers_the_screens_full_rate() {
+        assert_eq!(
+            preferred_frame_rate_range(120.),
+            CAFrameRateRange::new(80., 120., 120.)
+        );
+        assert_eq!(
+            preferred_frame_rate_range(60.),
+            CAFrameRateRange::new(60., 60., 60.)
+        );
     }
 
     #[test]

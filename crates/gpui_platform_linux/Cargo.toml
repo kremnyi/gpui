@@ -19,7 +19,8 @@ path = "src/gpui_platform_linux.rs"
 doctest = false
 
 [features]
-default = ["wayland", "x11"]
+default = ["keyring", "wayland", "x11"]
+keyring = ["dep:oo7"]
 test-support = ["gpui/test-support", "gpui_renderer_wgpu?/test-support"]
 # Shape text with cosmic-text. Without it, every character has the same width.
 text-system = ["gpui_renderer_wgpu"]
@@ -76,11 +77,12 @@ smallvec.workspace = true
 url.workspace = true
 uuid.workspace = true
 
-# Always used
-oo7 = { workspace = true, features = [
+oo7 = { workspace = true, optional = true, features = [
     "async-std",
     "native_crypto",
 ] }
+
+# Always used
 calloop = "0.14.3"
 notify-rust.workspace = true
 raw-window-handle.workspace = true
