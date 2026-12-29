@@ -4,7 +4,11 @@
 /// and make the element's value differ from the text that was written, so a space stands in for
 /// each `\r`.
 pub(crate) fn mirrored_text(document_text: String) -> String {
-    document_text.replace('\r', " ")
+    if document_text.contains('\r') {
+        document_text.replace('\r', " ")
+    } else {
+        document_text
+    }
 }
 
 #[cfg(test)]

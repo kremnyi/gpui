@@ -504,6 +504,7 @@ fn move_selection_within_window(
         })
         .flatten()
         .unwrap_or_default();
+    let document_text = crate::line_endings::mirrored_text(document_text);
     let document_text_length = document_text.encode_utf16().count();
     let window_at_right_boundary = document_text_length == stored_length
         || editable_range.is_some_and(|range| window_start + stored_length >= range.end);
@@ -608,7 +609,7 @@ fn is_consistent(
         })
         .flatten()
         .unwrap_or_default();
-    if document_text != stored_text {
+    if crate::line_endings::mirrored_text(document_text) != stored_text {
         return false;
     }
     if mirror.element.value() != stored_text {
