@@ -1101,6 +1101,7 @@ fn isolated_display_reports_a_pointer_that_moved_during_a_grab() {
 fn isolated_display_follows_the_window_scaling_factor() {
     let mut display = Display::connect();
     let window = display.open_window(1);
+    let initial_scale = window.window.scale_factor();
     let desktop = OtherProgram::open_window(Bounds::new(point(600, 400), size(50, 50)));
     desktop.own_xsettings();
     for factor in [2, 3] {
@@ -1115,6 +1116,35 @@ fn isolated_display_follows_the_window_scaling_factor() {
     replacement.own_xsettings();
     display.wait_until("the new settings are in use", || {
         window.window.scale_factor() == 2.
+    });
+
+    let release = replacement.connection.set_selection_owner(
+        x11rb::NONE,
+        replacement.atom("_XSETTINGS_S0"),
+        x11rb::CURRENT_TIME,
+    );
+    release.unwrap().check().unwrap();
+    display.wait_until("the settings manager released the selection", || {
+        window.window.scale_factor() == initial_scale
+    });
+
+    replacement.own_xsettings();
+    display.wait_until("the settings manager restarted", || {
+        window.window.scale_factor() == 2.
+    });
+    let destroy = replacement.connection.destroy_window(replacement.window);
+    destroy.unwrap().check().unwrap();
+    display.wait_until("the settings window was destroyed", || {
+        window.window.scale_factor() == initial_scale
+    });
+
+    desktop.own_xsettings();
+    display.wait_until("the first settings manager returned", || {
+        window.window.scale_factor() == 3.
+    });
+    drop(desktop);
+    display.wait_until("the settings manager disconnected", || {
+        window.window.scale_factor() == initial_scale
     });
 }
 

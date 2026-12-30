@@ -2063,7 +2063,9 @@ impl X11Client {
                 drop(state);
                 // The desktop's settings manager started, or another one replaced it. It may set its
                 // settings later.
-                if watch_xsettings_of(&connection, event.owner, settings) {
+                if event.owner == x11rb::NONE
+                    || watch_xsettings_of(&connection, event.owner, settings)
+                {
                     self.follow_desktop_settings();
                 }
                 return Some(());
@@ -4930,7 +4932,9 @@ fn watch_xsettings(
     );
     let selection = reply.log_err()?.atom;
     let root = xcb_connection.setup().roots[screen_index].root;
-    let events = xfixes::SelectionEventMask::SET_SELECTION_OWNER;
+    let events = xfixes::SelectionEventMask::SET_SELECTION_OWNER
+        | xfixes::SelectionEventMask::SELECTION_WINDOW_DESTROY
+        | xfixes::SelectionEventMask::SELECTION_CLIENT_CLOSE;
     let watch = xfixes::query_version(xcb_connection, 1, 0)
         .and_then(|_| xfixes::select_selection_input(xcb_connection, root, selection, events));
     check_reply(|| "Failed to watch the X11 settings manager", watch).log_err();
